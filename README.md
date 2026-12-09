@@ -1,4 +1,4 @@
-﻿# Actmodo
+# Actmodo
 
 Approved landing: https://www.actmodo.xyz | Contact: hello@actmodo.xyz
 Repository: https://github.com/s1zeNof/Actmodo
@@ -63,7 +63,7 @@ Preserve Hostinger mailbox MX/SPF/DKIM/DMARC. Configure future .com DNS at its a
 
 ## Brand assets
 
-src/mockups contains local candidates, archives and an account screenshot and is ignored by Git. Only reviewed public/brand assets are published. The dark wordmark from actmodo-color (6).svg is used provisionally, not final logo approval. The loop symbol provides the lime SVG, ICO and Apple icons. Other mockups are not inserted into the approved landing.
+src/mockups contains local candidates, archives and an account screenshot and is ignored by Git. Only reviewed public/brand assets are published. The lime wordmark from actmodo-color (1).svg (without its presentation background) is used provisionally, not final logo approval. The loop symbol provides the lime SVG, ICO and Apple icons. Other mockups are not inserted into the approved landing.
 
 `npm run brand:icons` regenerates app/icon.svg, multi-resolution app/favicon.ico and app/apple-icon.png from public/brand/icon.svg. scripts/generate-og.cjs regenerates the domain-neutral social image against a local production server.
 

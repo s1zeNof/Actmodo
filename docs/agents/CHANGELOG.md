@@ -21,3 +21,8 @@
 - Validation passed: TypeScript, production build, formatting, 21 mocked Brevo tests and production browser smoke (desktop/mobile 320/390/768, form success/error, FAQ, tabs, SEO endpoints, social image, no page errors).
 - No live Brevo call was made: owner credentials are not configured. Production setup remains pending owner.
 - Source pushed to GitHub main and remote SHA verified: e9d2e83c38aeed4c4911a3b7fa0f144e94d1431a. Staged-file audit excluded secrets, local environments, participant exports and build/dependency artifacts.
+
+## 2026-12-09 - Lime logo preference
+
+- Owner requested the lime logo instead of the dark version. Use supplied actmodo-color (1).svg paths without its presentation background; preserve wordmark geometry and all other page styles.
+- Updated shared wordmark and social image. Existing lime-backed icons unchanged.
