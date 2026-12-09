@@ -1,0 +1,27 @@
+# Image generation prompts
+
+Generated using the built-in image_gen tool, with the repository Actmodo wordmark as reference. No CLI/API key workflow used.
+Final exports are resized proportionally to 1500 x 500 from 3:1 originals; composition/content are unchanged.
+
+## Variant 1
+
+Use case: ads-marketing.
+Create ONE finished professional X/Twitter profile banner, exact canvas 1500 x 500 pixels, 3:1 landscape, edge-to-edge, no mockup or browser frame.
+Brand: Actmodo, premium AI-native Web3 SaaS. Input reference is the actual Actmodo wordmark: preserve its distinctive rounded letterforms and looped d; do not invent a new logo.
+VARIANT 1: EDITORIAL / CLARITY. Very light cool #F7F9FC background, ink #111827 typography, restrained #C6F432 lime accent. Sophisticated sparse typographic composition, not a generic crypto graphic. Actmodo wordmark small at upper right with 85px right/top clearance. Large confident left-aligned headline at x460 y175, split in two lines: "Don't wait." then "Just ACT." in crisp Space Grotesk-like typography. Thin lime rectangular underline underneath ACT, not neon. Below the headline, smaller readable text exactly "Activate. Create. Transform." Include a very small text line "The AI operating system for Web3" at lower right above y400. On far left a minimal abstract lime cutout/arc derived from the loop of the logo, partly cropped at edge; it is supporting art only.
+Composition: protect bottom-left x0-340 y280-500 from important content because profile avatar overlaps there. Keep all text inside x420-1415 and y75-400. Generous whitespace, professional designer spacing, flat vector-like precision, subtle fine grid only in the left graphic. No dark background, no financial imagery, no fake UI, no stock photos, no loud gradient, no additional text. Text must be exact and readable. Output only the single final banner at 1500x500.
+
+## Variant 2
+
+Use case: ads-marketing. Create ONE final professional X/Twitter profile header for Actmodo, 1500x500 pixels, 3:1 extremely wide canvas. Not a mockup.
+Reference image is the actual Actmodo wordmark. Preserve it exactly, dark ink, small upper left or upper middle, do not redesign letters.
+VARIANT 2: MOMENTUM / CONNECTED ACTION. Premium light SaaS editorial design, #F7F9FC cool white, #111827 ink, #C6F432 lime and very light gray hairlines. Text block on left-center, all critical type in x400-970 y95-360. Wordmark above the headline. Exact headline in two lines "Don't wait." and "Just ACT." Strong Space Grotesk-like display typography, restrained not huge. Exact secondary line "ACT — Activate. Create. Transform." in smaller crisp sans.
+On the RIGHT third, a beautiful sculptural ribbon inspired by the logo's looping d, a continuous luminous-matte lime strip making one flowing loop, crossing three fine translucent frosted-glass planes; subtle studio light, believable elegant material, no chrome, no rainbow or crypto neon. The ribbon is the memorable graphic, suggesting ideas turning into actions. It must not overlap text. Small understated caption at lower right: "Turn community into action."
+Bottom-left x0-340 y280-500 must be spacious and contain no important text or icon because X profile avatar overlaps there. Leave generous outer safe margins. No domain URL because future domain migration. No invented UI, tokens, coins, people, stock photos, promises, extra words or watermarks. High-end professional brand campaign with precise typography and ample empty space. Deliver the single banner only, exactly 1500x500.
+
+## Variant 3
+
+Use case: ads-marketing. Deliver ONE finished Actmodo X/Twitter profile banner at exactly 1500x500 pixels, 3:1 wide, no presentation mockup.
+Input reference is actual Actmodo wordmark, preserve this black wordmark with the special looped d.
+VARIANT 3: THE ACT SYSTEM. A light architectural graphic brand identity, distinct from a giant headline and distinct from a 3D ribbon. Cool white #F7F9FC ground. On the left upper quadrant, compact actual Actmodo wordmark at x85 y75, then small copy "The AI operating system for Web3". Keep bottom-left x0-340 y280-500 empty for profile avatar overlap. At center/right x440-1400 create a horizontal triptych of three connected stages with one tiny elegant line joining them. Large bold geometric letters "A" "C" "T", each roughly 115px tall, aligned horizontally with room between; under each its full word, respectively "Activate." "Create." "Transform." The A is in ink on a small light-lime panel, C is dark ink on white with fine circular construction line accents, T is dark ink in an outlined very light gray panel. The stages feel like a thoughtful graphic designer's typographic system, not dashboard cards or a diagram with numbered steps. A subtle elongated lime line traverses the three stages to signal action and continuity.
+Below stages, put headline exactly "Don't wait. Just ACT." in dark ink with strong but smaller crisp typography, around x450 y365; ample clearance to bottom. Aim timeless, flat precise vector-like print quality, sophisticated editorial alignment, Space Grotesk-inspired headings and Inter body. White and very light neutral space dominate; lime is controlled. No dark background, no stock photos, no 3D, no coins, no fabricated product screens, no domain URL, no invented claims, no additional words or watermark. Important text clear and inside safe center. Exact text spelling. Final output only the banner.

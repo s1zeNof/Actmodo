@@ -1,0 +1,41 @@
+# Actmodo marketing strategy
+
+## Approved brand concept
+
+Owner-approved on 2026-12-09:
+
+**ACT — Activate. Create. Transform.**
+
+Primary slogan: **Don't wait. Just ACT.**
+
+ACT is the approved marketing framework, not a new product name. Keep the order and spelling: Activate, Create, Transform. Typographic apostrophes are acceptable in artwork; the wording and capitalization must remain consistent.
+
+- **Activate:** give communities a clear next step through onboarding, learning and purposeful participation.
+- **Create:** help teams turn project knowledge and ideas into campaigns and experiences with AI assistance.
+- **Transform:** turn participation and structured feedback into better community and product experiences. Do not imply guaranteed commercial or financial results.
+
+Supporting positioning remains **The AI operating system for Web3**. Supporting message: **Turn community into action.** This concept guides social creative, copy and future campaigns. It does not authorize changes to the approved landing or implementation of planned SaaS features.
+
+## Voice and visual identity
+
+Confident, concise, practical B2B English. Favor concrete actions and useful outcomes over hype. No profit promises, token speculation, invented traction or claims that unimplemented features are live.
+
+Light cool surfaces (#F7F9FC, white), ink typography (#111827), restrained lime (#C6F432), subtle borders and spacious layouts. Site typography: Space Grotesk and Inter. Use the current approved repository wordmark with its exact geometry. Preserve the dark default / lime compact-header behavior on the website. Avoid dark crypto-neon aesthetics and random replacement logos.
+
+## Social state
+
+The owner has created the official X/Twitter profile and Telegram channel. Instagram is being configured. URLs/handles have not been supplied: do not invent them or replace footer placeholders with guesses. No profile changes/posts are authorized by asset creation alone.
+
+Three X profile banner candidates are saved in marketing/x-profile, each exactly 1500 x 500 PNG. They are proposals awaiting owner selection, not three approved campaign identities. Keep critical content away from the lower-left avatar overlap and review the selected artwork in the actual desktop/mobile X crop before applying it.
+
+No domain appears in these banners because actmodo.com is pending activation. Website migration, contact email and infrastructure state remain governed by docs/domains.md and docs/agents/STATUS.md.
+
+The first launch series is in marketing/launch-series: Introduction, Brand Manifesto and Product Vision, with X/Telegram/Instagram feed/story exports and six reusable content-rubric templates. Exact logo/text are editable SVG composition, with separately generated supporting art and embedded site typography. Product Vision is explicitly planned/in development; private Application Foundation work does not mean the full SaaS is publicly available.
+
+## Current banner directions
+
+1. Editorial: headline and oversized cropped loop, closest to the landing's typographic simplicity.
+2. Momentum: lime ribbon and translucent planes communicating connected action; recommended candidate for a distinctive profile.
+3. ACT system: explicit Activate / Create / Transform framework, strongest emphasis on the new concept.
+
+Generation method, full prompts, originals and export details are retained alongside the final assets. Only the owner-selected version should become the profile banner.

@@ -21,7 +21,9 @@ Allowed origins include canonical and legacy xyz apex/www aliases. Unconfigured 
 7. Only with owner permission submit an owner-controlled address and verify new ACTMODO_SOURCE. Do not bulk rewrite existing contacts or their historical sources.
 8. Update social links, email templates if created, search engine properties/sitemap and external public references.
 
-## Future authentication (not implemented)
+## Authentication (Application Foundation)
+
+Supabase PKCE callback now exists at /auth/callback. It derives its trusted deployment origin from SITE_URL, with an optional explicit APP_AUTH_ORIGIN override (local HTTP is local-only). Update Supabase Auth Site URL and exact redirect allowlists on migration. Closed-access accounts require confirmed email and a private operator-managed approval grant. See docs/supabase-setup.md.
 
 Use publicUrl with the exact callback route chosen when auth is built. Register provider callback/logout URLs separately. Use explicit preview allowlists. Review cookies, CSRF/trusted origins, invitation/reset URLs and wallet auth origin rules. Sessions/cookies do not transfer automatically between xyz and com: plan reauthentication. Remove old provider allowlists only after migration checks pass.
 

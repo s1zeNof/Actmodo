@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-09 - Phase 2 Foundation and launch creative kit
+
+- Begin explicitly authorized private /app foundation without editing landing components/styles, waitlist, logo or production domain.
+- Implement Supabase SSR/PKCE structure, closed/invite-only gate, onboarding, workspaces/projects, saved context, team invitations, settings, role-aware data/actions and honest dashboard states.
+- Add transactional SQL migration, RLS, operator-only access grants, locked plans/flags/usage/audit foundations and quota enforcement. Test actual PostgreSQL isolation/roles/mutations through embedded PGlite.
+- Prepare provider-independent AI contract with calls disabled. No provider keys, billing service or paid request enabled.
+- Append only missing blank application env fields; document exact Supabase owner steps and unresolved live email/persistence checks.
+- Record official X/Telegram and Instagram setup state. Build three branded posts in four formats and six reusable rubric templates in four formats: 36 PNGs + editable SVGs, content manifest, renderer, licensed fonts and local gallery. No account publication.
+- Release checks passed: TypeScript (regenerated route types, non-incremental check), 40 automated tests including real embedded PostgreSQL RLS/role/quota/invitation checks, production build, formatting, application preview browser checks at 320/390/768/1440 and landing regression smoke.
+- Simulated Vercel checks passed: preview is blocked with HTTP 404 even with its flag enabled, closed private routes redirect, no public login/signup, no-store responses and no callback open redirect. Preview denial is enforced before streaming, not only by page notFound.
+- Verified 12 campaign PNGs and 24 template preview PNGs against exact dimensions and corresponding editable SVGs; corrected portrait artwork/text layering during visual review. Generated outputs stay local; art/fonts/renderer are reproducible source.
+- Hosted Supabase auth/email/persistence remain unverified pending owner setup. No paid providers, social publication, domain changes or production Brevo contacts.
+
+## 2026-12-09 - ACT marketing concept and X banners
+
+- Record owner-approved ACT — Activate. Create. Transform. and primary slogan Don't wait. Just ACT. in shared strategy/memory.
+- Owner reports official X profile exists; no handle provided and no social links guessed.
+- Generate three distinct light/lime X banner candidates with the built-in image_gen tool and supplied logo reference. Save originals, exact prompts and final 1500 x 500 PNG exports in marketing/x-profile.
+- Verify final dimensions, legible copy and composition. No website change, social upload or production contact creation.
+
 ## 2026-12-09 - Interaction polish
 
 - Smooth logo crossfade, header/navigation/CTA hover and focus colors, mobile dropdown transitions and responsive menu reset.

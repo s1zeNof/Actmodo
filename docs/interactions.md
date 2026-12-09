@@ -14,6 +14,6 @@ Preserve approved layouts, palette, hero entry and typing animation. Use restrai
 
 ## Future pages and navigation
 
-The current landing is one page with section anchors, not a multi-route app. Do not add fake page loaders or delay navigation for animation. /app remains out of scope until requested.
+The landing remains one page with section anchors. Phase 2 now authorizes a separate /app with real loading/error boundaries. Do not add fake page loaders or delay navigation for animation. See docs/application-foundation.md.
 
 When routes are introduced: use Next.js Link for internal navigation and preserve browser back/forward, URLs and focus behavior. Add route-level loading.tsx/Suspense only for genuine asynchronous work; skeletons should match destination layout dimensions. Add meaningful error/retry and empty states. Existing page content should remain usable during transitions; avoid blank full-screen overlays and artificial minimum loading delays. Route transitions, if justified, must respect reduced motion, avoid delaying content and be checked on slow/mobile networks. Auth and callback decisions still follow docs/domains.md.

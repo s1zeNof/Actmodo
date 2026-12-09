@@ -1,15 +1,27 @@
 ﻿# Architecture
 
-Next.js App Router, TypeScript, Tailwind, Framer Motion, Lucide, Radix/CVA Button; Node 22.x and npm lockfile. Read installed guides in node_modules/next/dist/docs.
+Next.js App Router, TypeScript, Tailwind, Framer Motion, Lucide and Radix/CVA. Node 22.x, npm lockfile. Read installed Next.js guides.
 
-- app/page.tsx renders the approved components/landing.tsx. app/globals.css preserves its design; only logo-specific sizing is added.
-- lib/site-config.ts validates/constructs site configuration and local-only absolute public links. lib/site.ts consumes server-side SITE_URL (default https://www.actmodo.xyz), exports publicUrl and explicit origin validation. lib/brand.ts owns the independent contact email.
-- app/layout.tsx, app/robots.ts and app/sitemap.ts consume SITE_URL. Social image public/og.png is domain-neutral. Preview indexing remains disabled.
-- app/api/waitlist/route.ts wraps lib/waitlist.ts: bounded JSON, origin/email/consent/honeypot checks, server-only Brevo upsert with timeout; no disk fallback or personal-data logs.
-- .env.local is local-only; .env.example documents Brevo key/list and optional SITE_URL.
-- scripts/check-waitlist.cjs performs GET list metadata and attributes only; no contacts retrieval or writes.
-- public/brand has reviewed SVG source; scripts/generate-icons.cjs uses sharp to generate icon.svg, favicon.ico and apple-icon.png. Original src/mockups remains local/ignored.
-- tests cover site migration/origin rules and mocked Brevo behavior. scripts/smoke.cjs mocks form submissions and checks responsive UI, metadata and asset endpoints.
-- docs/domains.md covers Vercel/DNS migration, email preservation, future auth callback/cookie review and rollback.
+## Marketing site
 
-No /app, auth, database, campaign backend or billing is implemented. Framework app/ directory is not the future /app URL. Auth callback paths are examples only, not existing routes.
+app/page.tsx + components/landing.tsx + app/globals.css remain unchanged. lib/site-config.ts and lib/site.ts centralize canonical/public URLs; lib/brand.ts owns contact email. Existing server Brevo waitlist is separate from application authentication. No domain migration or production contact tests were performed.
+
+## Private application
+
+- app/app layout: scoped CSS, private metadata, dynamic pages and real loading/error boundaries.
+- lib/application/config.ts: closed/invite-only config, non-service-role key validation, trusted auth origin and local-only preview gate.
+- lib/supabase/server.ts: server-only publishable-key SSR client with user cookies. proxy.ts refreshes only /app and /auth; authorization remains in pages/actions/RLS.
+- lib/application/data.ts: request-scoped requireUser/requireWorkspace, validated Supabase user and private Early Access grant, tenant-filtered data.
+- lib/application/actions.ts: Zod-validated mutations through authorized DB RPCs; no service-role client, no user-selected tenant trust.
+- lib/application/validation.ts/modules.ts: typed input boundaries and unreleased module registry.
+- components/application: shell, onboarding/action forms, dashboard, knowledge and honest empty states.
+- /auth/callback: PKCE code exchange, then getUser + Early Access approval. No arbitrary redirect destination.
+- supabase/migrations: profiles, workspaces, memberships, projects, knowledge, invitations, plans, flags, usage and audit. RLS plus narrow fixed-search-path security-definer RPCs. No API access to private allowlist.
+- lib/ai/provider.ts: provider-independent draft contract; current factory always rejects, preventing paid requests.
+- PGlite tests execute PostgreSQL migration with synthetic auth fixtures and roles. Browser preview smoke tests require no external accounts.
+
+Route map and security/technical-debt details: docs/application-foundation.md. Owner setup: docs/supabase-setup.md. Domain/auth migration: docs/domains.md.
+
+## Creative assets
+
+marketing/launch-series/content.json + render.cjs are reusable campaign source. Supporting illustrations are generated with built-in image_gen; exact logo/font/text composition is editable SVG. Renderer creates 36 verified PNG/SVG pairs and local gallery. Fonts carry OFL licenses. Raw src/mockups remains ignored because of private screenshots. Marketing files do not alter site styling.

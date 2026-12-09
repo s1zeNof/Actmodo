@@ -27,3 +27,10 @@ docs/mobile.png
 # Local brand references include archives and private account screenshots.
 # Only reviewed deployment assets under public/brand are published.
 src/mockups/
+# Reproducible campaign exports remain local; generator/art/fonts are source.
+marketing/launch-series/exports/
+marketing/launch-series/source/
+marketing/launch-series/templates/
+marketing/launch-series/template-previews/
+marketing/launch-series/index.html
+marketing/launch-series/manifest.json

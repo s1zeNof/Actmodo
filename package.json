@@ -6,15 +6,21 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit --incremental false",
     "test": "playwright test",
     "test:smoke": "node scripts/smoke.cjs",
-    "format:check": "prettier --check app components lib tests scripts playwright.config.ts",
+    "format:check": "prettier --check app components lib tests scripts proxy.ts playwright.config.ts",
     "check:waitlist": "node scripts/check-waitlist.cjs",
-    "brand:icons": "node scripts/generate-icons.cjs"
+    "brand:icons": "node scripts/generate-icons.cjs",
+    "dev:app": "node scripts/dev-application.cjs",
+    "test:app": "node scripts/app-smoke.cjs",
+    "marketing:render": "node marketing/launch-series/render.cjs",
+    "test:app:closed": "node scripts/closed-app-smoke.cjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.2",
@@ -22,9 +28,12 @@
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3"
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",

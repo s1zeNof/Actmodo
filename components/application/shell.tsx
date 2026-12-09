@@ -1,0 +1,314 @@
+"use client";
+import { useRef, useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  BookOpen,
+  Users,
+  Settings,
+  Search,
+  Bell,
+  ChevronDown,
+  Menu,
+  X,
+  LockKeyhole,
+  ArrowUpRight,
+  Sparkles,
+  LogOut,
+} from "lucide-react";
+import type { Workspace, Project, Event } from "../../lib/application/data";
+import { signOut } from "../../lib/application/actions";
+import { plannedModules } from "../../lib/application/modules";
+export function AppShell({
+  children,
+  workspaces,
+  current,
+  projects,
+  events,
+  name,
+  preview = false,
+}: {
+  children: React.ReactNode;
+  workspaces: Workspace[];
+  current: Workspace;
+  projects: Project[];
+  events: Event[];
+  name: string;
+  preview?: boolean;
+}) {
+  const path = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const base = `/app/w/${current.id}`;
+  const navigation = [
+    { title: "Overview", suffix: "", icon: LayoutDashboard },
+    { title: "Projects", suffix: "/projects", icon: FolderKanban },
+    { title: "Knowledge", suffix: "/knowledge", icon: BookOpen },
+    { title: "Team", suffix: "/team", icon: Users },
+    { title: "Settings", suffix: "/settings", icon: Settings },
+  ];
+  const results = [
+    ...navigation.map((n) => ({ title: n.title, href: base + n.suffix })),
+    ...projects.map((p) => ({
+      title: p.name,
+      href: `${base}/projects/${p.id}`,
+    })),
+  ].filter((r) => r.title.toLowerCase().includes(query.toLowerCase()));
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        menuToggle.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  return (
+    <div className="a-shell">
+      {open && (
+        <button
+          aria-label="Close sidebar"
+          className="a-overlay"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        id="workspace-navigation"
+        className={`a-sidebar ${open ? "open" : ""}`}
+      >
+        <Link className="a-brand" href={preview ? "/app/preview" : "/app"}>
+          <img
+            src="/brand/wordmark.svg"
+            alt="Actmodo"
+            width={145}
+            height={39}
+          />
+        </Link>
+        <label className="a-workspace-select">
+          <span className="a-workspace-avatar">
+            {preview ? (
+              <LockKeyhole size={18} />
+            ) : (
+              current.name.slice(0, 1).toUpperCase()
+            )}
+          </span>
+          <span>
+            <small>Workspace</small>
+            <select
+              aria-label="Switch workspace"
+              value={current.id}
+              disabled={preview}
+              onChange={(e) => {
+                setOpen(false);
+                router.push(`/app/w/${e.target.value}`);
+              }}
+            >
+              {workspaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </span>
+          <ChevronDown size={14} />
+        </label>
+        <span className="a-nav-label">Your workspace</span>
+        <nav aria-label="Workspace navigation">
+          {navigation.map(({ title, suffix, icon: Icon }) =>
+            preview ? (
+              <span
+                key={title}
+                className={`a-nav-item ${title === "Overview" ? "active" : "disabled"}`}
+                aria-disabled={title !== "Overview"}
+              >
+                <Icon size={18} />
+                {title}
+                {title !== "Overview" && <LockKeyhole size={12} />}
+              </span>
+            ) : (
+              <Link
+                onClick={() => setOpen(false)}
+                className={`a-nav-item ${path === base + suffix || (suffix === "/projects" && path.startsWith(base + "/projects/")) ? "active" : ""}`}
+                key={title}
+                href={base + suffix}
+              >
+                <Icon size={18} />
+                {title}
+              </Link>
+            ),
+          )}
+        </nav>
+        <span className="a-nav-label a-future-label">The next chapter</span>
+        <div className="a-planned-nav">
+          {plannedModules.map((n) => (
+            <span
+              className="a-nav-item disabled"
+              key={n.key}
+              aria-disabled="true"
+            >
+              <Sparkles size={16} />
+              {n.name}
+              <small>Planned</small>
+            </span>
+          ))}
+        </div>
+        <div className="a-sidebar-bottom">
+          <span className="a-small-badge">Private Early Access</span>
+          <p>Activate. Create. Transform.</p>
+          <a href="mailto:hello@actmodo.xyz">
+            Share feedback <ArrowUpRight size={13} />
+          </a>
+        </div>
+      </aside>
+      <div className="a-main">
+        <header className="a-topbar">
+          <div className="a-breadcrumb">
+            <button
+              ref={menuToggle}
+              className="a-icon-button a-mobile-toggle"
+              aria-label={open ? "Close workspace menu" : "Open workspace menu"}
+              aria-expanded={open}
+              aria-controls="workspace-navigation"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <span>Workspace</span>
+            <span>/</span>
+            <strong>
+              {preview
+                ? "Design preview"
+                : navigation.find((n) => path === base + n.suffix)?.title ||
+                  "Project"}
+            </strong>
+          </div>
+          <div className="a-topbar-actions">
+            <button
+              className="a-search-button"
+              onClick={() => {
+                setQuery("");
+                search.current?.showModal();
+                searchInput.current?.focus();
+              }}
+              aria-label="Search projects and pages"
+            >
+              <Search size={16} />
+              <span>Search your workspace</span>
+            </button>
+            <details className="a-popover">
+              <summary aria-label="Recent workspace activity">
+                <Bell size={19} />
+              </summary>
+              <div className="a-popover-content">
+                <strong>Recent activity</strong>
+                {events.length ? (
+                  events.slice(0, 5).map((e) => (
+                    <p key={e.id}>
+                      {e.event_type.replaceAll(".", " ")}
+                      <small>
+                        {new Date(e.created_at).toLocaleDateString("en-GB")}
+                      </small>
+                    </p>
+                  ))
+                ) : (
+                  <p>No workspace activity yet.</p>
+                )}
+              </div>
+            </details>
+            <details className="a-popover">
+              <summary aria-label="Account menu">
+                <span className="a-user-avatar">
+                  {preview ? "P" : name.slice(0, 1).toUpperCase()}
+                </span>
+              </summary>
+              <div className="a-popover-content">
+                <strong>{name}</strong>
+                <p>
+                  {preview
+                    ? "Local layout preview. No account session."
+                    : "Private Early Access"}
+                </p>
+                {preview ? (
+                  <Link href="/">Back to website</Link>
+                ) : (
+                  <>
+                    <Link href="/app/invitations">Your invitations</Link>
+                    <Link href="/app/onboarding">Create workspace</Link>
+                    <form action={signOut}>
+                      <button className="a-button secondary">
+                        <LogOut size={14} />
+                        Sign out
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
+            </details>
+          </div>
+        </header>
+        {preview && (
+          <div className="a-preview-banner">
+            <LockKeyhole size={14} />
+            <strong>Local design preview</strong> No backend connection, account
+            or saved data. Editing is disabled.
+          </div>
+        )}
+        <main className="a-content" id="app-content">
+          {children}
+        </main>
+      </div>
+      <dialog
+        className="a-search-dialog"
+        ref={search}
+        onClick={(e) => {
+          if (e.target === search.current) search.current.close();
+        }}
+      >
+        <div>
+          <div className="a-dialog-heading">
+            <Search size={19} />
+            <input
+              ref={searchInput}
+              aria-label="Find a project or page"
+              placeholder="Find a project or page…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button
+              className="a-icon-button"
+              aria-label="Close search"
+              onClick={() => search.current?.close()}
+            >
+              <X size={19} />
+            </button>
+          </div>
+          <p>Search covers available projects and workspace pages.</p>
+          {preview ? (
+            <p>No connected workspace to search.</p>
+          ) : results.length ? (
+            results.map((r) => (
+              <Link
+                key={r.href}
+                href={r.href}
+                onClick={() => search.current?.close()}
+              >
+                {r.title}
+                <ArrowUpRight size={15} />
+              </Link>
+            ))
+          ) : (
+            <p>No matching projects or pages.</p>
+          )}
+        </div>
+      </dialog>
+    </div>
+  );
+}

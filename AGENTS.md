@@ -18,12 +18,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Actmodo shared instructions (all agents)
 
-Read docs/agents/README.md and linked memory before work. Preserve approved landing design, colors, styling and animations. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Current scope is production landing/Brevo; /app follows launch setup.
+Read docs/agents/README.md and linked memory before work. Preserve approved landing design, logo, colors, styling, animations and header behavior. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Phase 2 Application Foundation is explicitly authorized; read docs/application-foundation.md and docs/supabase-setup.md.
 
 Live: https://www.actmodo.xyz on Vercel; xyz DNS/mail at Hostinger. actmodo.com is pending IONOS review: no .com redirects yet. SITE_URL in lib/site.ts owns canonical origin; use publicUrl for absolute links and future callbacks. Contact remains hello@actmodo.xyz. Read docs/domains.md before domain changes.
 
-Brevo list, attributes and Production variables are configured per owner; sender authentication is pending. Never create production test contacts without explicit permission. npm run check:waitlist is read-only. Preserve existing .env.local secrets. Do not start /app until explicitly requested.
+Brevo list, attributes and Production variables are configured per owner; sender authentication is pending. Never create production test contacts without explicit permission. npm run check:waitlist is read-only. Preserve existing .env.local secrets. Application access must stay closed by default, with no public registration; only owner-approved confirmed Supabase accounts may use invite-only mode. No service-role client or paid AI service.
 
-src/mockups includes private account screenshots and must not be staged. Only reviewed public/brand assets are deployable. Supplied wordmark/icons are provisional, not final approval. Preserve all other landing styling and animations.
+src/mockups includes private account screenshots and must not be staged. Only reviewed public/brand assets are deployable. Current wordmark and header logo switching must be preserved. Marketing assets do not authorize website redesign.
 
-Follow docs/interactions.md for smooth state transitions, hover/focus colors, mobile navigation, real loading/error states and future routing. Respect reduced motion; do not introduce fake page loaders or start /app without a request.
+Follow docs/interactions.md for smooth state transitions, hover/focus colors, mobile navigation and real loading/error states. Respect reduced motion; do not introduce fake page loaders or pretend planned modules work. Local /app/preview is read-only, clearly labeled and forbidden on Vercel.
+
+Approved marketing framework: ACT — Activate. Create. Transform. Primary slogan: Don't wait. Just ACT. Read docs/marketing-strategy.md. Official X and Telegram channel exist; Instagram setup is ongoing. URLs/handles are not supplied. Assets/templates live in marketing/x-profile and marketing/launch-series. Do not guess social links or publish to accounts without instructions.

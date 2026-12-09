@@ -1,0 +1,92 @@
+{
+  "posts": [
+    {
+      "id": "01-introduction",
+      "kind": "intro",
+      "eyebrow": "Introducing Actmodo",
+      "headline": ["It's time", "to ACT."],
+      "body": ["The AI operating system", "for Web3 teams."],
+      "art": "01",
+      "caption": "It's time to ACT. Introducing Actmodo — an AI-native workspace being built to help Web3 teams activate communities, create meaningful campaigns and turn participation into product insight. Don't wait. Just ACT. Follow our journey and join the waitlist on our website. Private application development is underway; public access is not open yet."
+    },
+    {
+      "id": "02-brand-manifesto",
+      "kind": "manifesto",
+      "eyebrow": "The Actmodo manifesto",
+      "headline": ["Activate.", "Create.", "Transform."],
+      "body": ["Three principles.", "One way forward."],
+      "art": "02",
+      "caption": "ACT — Activate. Create. Transform. Activate communities with clear next steps. Create experiences grounded in your project's own knowledge. Transform participation and feedback into better product experiences. This is the idea behind Actmodo. Don't wait. Just ACT."
+    },
+    {
+      "id": "03-product-vision",
+      "kind": "vision",
+      "eyebrow": "The product vision",
+      "headline": ["One connected", "workspace."],
+      "body": ["From community activation", "to product feedback."],
+      "art": "03",
+      "modules": [
+        "AI Campaign Builder",
+        "Community Activation",
+        "Knowledge Engine",
+        "Testnet Lab",
+        "Learning Flows",
+        "Growth Intelligence"
+      ],
+      "caption": "One connected workspace for Web3 teams. Our product vision brings together AI Campaign Builder, Community Activation, Knowledge Engine, Testnet Lab, Learning Flows and Growth Intelligence. These are planned capabilities, not a list of live features. We are building the private Application Foundation first: workspaces, projects and shared context. Follow along as the platform takes shape. ACT — Activate. Create. Transform."
+    }
+  ],
+  "templates": [
+    {
+      "id": "product-updates",
+      "eyebrow": "Product update",
+      "headline": ["A clearer", "next step."],
+      "body": [
+        "Replace with the verified change.",
+        "Explain the benefit in one sentence."
+      ]
+    },
+    {
+      "id": "feature-announcements",
+      "eyebrow": "Feature announcement",
+      "headline": ["Meet your next", "building block."],
+      "body": [
+        "Replace with the feature name.",
+        "State availability accurately."
+      ]
+    },
+    {
+      "id": "development-progress",
+      "eyebrow": "Development progress",
+      "headline": ["Building", "in the open."],
+      "body": [
+        "Replace with a completed milestone.",
+        "Separate shipped work from plans."
+      ]
+    },
+    {
+      "id": "coming-soon",
+      "eyebrow": "Coming soon",
+      "headline": ["The next", "chapter."],
+      "body": [
+        "Replace with the planned capability.",
+        "Do not invent a launch date."
+      ]
+    },
+    {
+      "id": "early-access",
+      "eyebrow": "Early Access",
+      "headline": ["Be part of", "what's next."],
+      "body": [
+        "Replace with current access terms.",
+        "Use only a verified application URL."
+      ]
+    },
+    {
+      "id": "educational-content",
+      "eyebrow": "Learn with Actmodo",
+      "headline": ["Make your next", "move clearer."],
+      "body": ["Replace with one useful lesson.", "Keep the takeaway concrete."]
+    }
+  ]
+}

@@ -2,7 +2,21 @@
 
 Approved landing: https://www.actmodo.xyz | Contact: hello@actmodo.xyz
 Repository: https://github.com/s1zeNof/Actmodo
-Preserve approved layout, colors, typography and animations. Only the provisional logo/icon has been updated from owner-supplied assets.
+Preserve approved layout, logo, colors, typography, animations and header behavior.
+
+## Phase 2 — Application Foundation
+
+Application development is now explicitly authorized. Read [application architecture](docs/application-foundation.md) and [exact Supabase setup instructions](docs/supabase-setup.md).
+
+Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, real-data overview and audit activity. The SQL migration/RLS and security tests are in supabase/ and tests/. Supabase credentials have not been provided: hosted sign-in and persistence need owner setup. No paid service is connected. Public registration stays closed. Marketing landing/waitlist are unchanged.
+
+For local design review run `npm run dev:app`, then open http://127.0.0.1:3000/app/preview. This is an explicitly labeled empty-state preview, with no accounts/sample metrics or writes. It cannot run on Vercel. Real login at /app/login requires configured Supabase, APP_ACCESS_MODE=invite-only, a confirmed account and an operator-managed Early Access grant. APP_ACCESS_MODE blank/closed disables application access even if keys exist.
+
+New empty fields are appended to .env.local without modifying existing values: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_ACCESS_MODE, APP_PREVIEW_ENABLED, APP_AUTH_ORIGIN. Never use service-role/secret keys. Production APP_AUTH_ORIGIN normally stays unset to inherit SITE_URL; local testing uses a configured HTTP localhost origin and exact allowed callback. Plans/limits are DB-enforced; AI is disabled and cannot incur provider charges.
+
+## Marketing creative kit
+
+[Launch series gallery](marketing/launch-series/index.html) (generated locally), [editable kit instructions](marketing/launch-series/README.md), [marketing strategy](docs/marketing-strategy.md). Three posts have X/Telegram/Instagram feed/story exports plus six reusable rubric templates. Regenerate with `npm run marketing:render`. No social account changes/publication were made.
 
 ## Current infrastructure
 
@@ -57,13 +71,13 @@ Read [docs/domains.md](docs/domains.md). lib/site-config.ts validates SITE_URL; 
 
 The default follows www.actmodo.xyz; xyz aliases are allowed origins. .com becomes allowed only when SITE_URL is deliberately changed. Local/protected-preview requests may use their exact own origin. No automatic domain redirects are introduced. Contact email is independent in lib/brand.ts. The social share image is domain-neutral.
 
-Future auth is not implemented: provider callback/logout allowlists, trusted origins, cookie domain and invitation/reset links must be reviewed when auth is added. Cookies cannot be assumed to transfer from xyz to com.
+Supabase PKCE callback is now implemented at /auth/callback with a trusted configured origin. Update Supabase callback allowlists and any APP_AUTH_ORIGIN override when migrating. Cookies cannot be assumed to transfer from xyz to com. See docs/supabase-setup.md.
 
 Preserve Hostinger mailbox MX/SPF/DKIM/DMARC. Configure future .com DNS at its actual authoritative DNS provider using exact Vercel values. Do not assume Hostinger manages the IONOS domain. Do not reset xyz DNS or replace nameservers to connect the website. Do not add duplicate SPF policies.
 
 ## Brand assets
 
-src/mockups contains local candidates, archives and an account screenshot and is ignored by Git. Only reviewed public/brand assets are published. The dark wordmark is used by default; only the compact scrolled header uses the supplied lime variant on a dark background. Both remain provisional, not final logo approval. The loop symbol provides the lime SVG, ICO and Apple icons. Other mockups are not inserted into the approved landing.
+src/mockups contains local candidates, archives and an account screenshot and is ignored by Git. Only reviewed public/brand assets are published. The approved dark wordmark is used by default; only the compact scrolled header uses the lime variant on a dark background. The loop symbol provides the lime SVG, ICO and Apple icons. Other mockups are not inserted into the approved landing.
 
 `npm run brand:icons` regenerates app/icon.svg, multi-resolution app/favicon.ico and app/apple-icon.png from public/brand/icon.svg. scripts/generate-og.cjs regenerates the domain-neutral social image against a local production server.
 
@@ -85,7 +99,7 @@ Provider tests mock Brevo. Browser smoke mocks successful/failed submissions (ne
 
 ## Agent handoff and next tasks
 
-Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared Markdown memory after meaningful work. Finish Brevo authentication, controlled waitlist verification with permission, legal content, social accounts and final logo approval. Migrate .com only after activation and owner approval. Do not start /app without a new explicit request.
+Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared Markdown memory after meaningful work. Phase 2 supersedes the earlier /app prohibition. Next: owner configures Supabase and validates hosted sign-in/persistence, then the first end-to-end campaign slice. Keep public registration and paid AI disabled. Finish Brevo authentication/legal/social tasks separately. Migrate .com only after activation and owner approval.
 
 ## Official references
 

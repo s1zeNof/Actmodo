@@ -1,5 +1,19 @@
 # Decisions
 
+## Current Phase 2 authorization (supersedes earlier scope restrictions)
+
+- Owner explicitly authorized Application Foundation under /app. Keep approved landing/logo/header/waitlist and production domain unchanged.
+- Supabase Free is the proposed/implemented backend adapter; account/project setup is owner-controlled. No paid AI or billing integration.
+- Use confirmed existing accounts, disabled public signup, private DB approval grants and invite-only mode. Default mode stays closed; local design preview never runs on Vercel.
+- Tenant reads use user sessions and RLS. Writes use narrowly authorized transactional RPCs; no service-role client. Plans and usage tables cannot be altered by ordinary members/admins.
+- Workspaces/projects/shared context come first. Campaign generation/publishing/participation remain next-slice work, not fake completed modules.
+- Owner reports X and Telegram created; Instagram is being configured. Prepare local editable assets, never publish/guess profile handles.
+- Keep ACT — Activate. Create. Transform. as the campaign framework; distinguish product vision from live capabilities.
+
+Earlier entries below are historical and do not override this authorization.
+
+- 2026-12-09: Owner approved ACT — Activate. Create. Transform. as the marketing framework; primary slogan remains Don't wait. Just ACT. See docs/marketing-strategy.md. X banner proposals do not constitute final logo approval or permission to publish.
+
 - 2026-12-09: Landing visually approved; preserve design and motion. Only requested deployment/contact/SEO changes in this stage.
 - Domain actmodo.xyz, contact hello@actmodo.xyz, registrar/DNS Hostinger, hosting Vercel, repository GitHub main.
 - No filesystem fallback for waitlist: Brevo owns persistent contacts. Failures remain failures in the UI.

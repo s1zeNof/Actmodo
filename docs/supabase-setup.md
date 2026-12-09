@@ -1,0 +1,75 @@
+# Supabase setup — owner steps
+
+Nothing has been created in your Supabase account by the agent. Use a Free project first; no paid services have been enabled. Do not paste passwords, secret/service-role keys or management tokens into chat/Git.
+
+## 1. Create project and schema
+
+1. Create a new Supabase project for Actmodo, choose the appropriate region and keep the generated database password private.
+2. In SQL Editor run the complete committed migration supabase/migrations/202612090001_foundation.sql once. It is transactional. It creates the application tables/RPCs/RLS and a locked early_access plan; it does not change the marketing waitlist or create users.
+3. Alternatively, with Supabase CLI installed/authenticated: link the project and run `supabase db push`. Keep migrations in source control. Do not rerun a migration already applied via SQL Editor without reconciling CLI migration history.
+4. Keep only public/graphql_public exposed in the Data API; do not expose private. No browser/service-role database client is needed.
+
+## 2. Close public registration
+
+In Authentication settings disable **Allow new users to sign up** (and anonymous sign-ins). Keep email auth enabled. Do not add public social/OAuth signup at this stage. The application has no signup form and also sets shouldCreateUser:false.
+
+Set Auth Site URL to https://www.actmodo.xyz for production. Add the exact redirect https://www.actmodo.xyz/auth/callback. Add http://127.0.0.1:3000/auth/callback (or your actual local port) only for controlled local testing. Avoid wildcard production callbacks. Keep default magic-link template using ConfirmationURL for the PKCE flow; links should be opened in the same browser that requested them.
+
+Use Supabase's test email delivery within its Free limits initially. It has restrictions and is not a production email service guarantee. Do not connect a paid SMTP plan without approval. Brevo domain authentication is a separate existing task; this release does not connect Brevo as the Supabase SMTP server.
+
+## 3. Provision approved testers
+
+Create the tester's email account through Supabase Authentication > Users > Add user (confirmed email, under owner control). Do not create a fictional production account to test. There is no public registration route. If your dashboard offers invitation instead of direct creation, complete its confirmation flow first and ensure email_confirmed_at is set.
+
+Then use SQL Editor as the project operator to explicitly approve that email:
+
+```sql
+insert into private.early_access(email,enabled)
+values (lower('YOUR_APPROVED_EMAIL'),true)
+on conflict(email) do update set enabled=true;
+```
+
+Replace the placeholder before running. Keep the allowlist private and never commit real tester addresses. To revoke access:
+
+```sql
+update private.early_access set enabled=false
+where email=lower('YOUR_APPROVED_EMAIL');
+```
+
+Workspace invitations do not grant application-level Early Access. Every invited teammate must have both a confirmed account and an explicit enabled grant. The owner can then save workspace invitations and the approved teammate accepts them at /app/invitations. Invitation creation does not send email yet.
+
+## 4. Environment variables
+
+Copy **Project URL** and **publishable API key** from Project Settings / API keys or Connect. The legacy anon key is also supported. Never use sb_secret or service_role: the app rejects them. No database password is used by the Next.js application.
+
+Fill only the added empty entries in .env.local:
+
+```env
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+APP_ACCESS_MODE=invite-only
+APP_AUTH_ORIGIN=http://127.0.0.1:3000
+APP_PREVIEW_ENABLED=
+```
+
+APP_AUTH_ORIGIN must match the local URL and exact allowed callback. On Vercel put SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and APP_ACCESS_MODE=invite-only in the intended environment. Leave APP_AUTH_ORIGIN unset in Production so SITE_URL controls it. Leave APP_PREVIEW_ENABLED unset; preview is local-only regardless. Redeploy. Do not overwrite existing Brevo variables, SITE_URL or credentials.
+
+For a safe disabled deployment, keep APP_ACCESS_MODE blank/closed. Even with correct keys, the application stays closed. Do not open public access after connecting keys; only approved confirmed testers can enter.
+
+## 5. Real verification after owner setup
+
+1. Request a sign-in link at /app/login using an owner-approved email. Open it in the same browser. If it fails, check Auth URL configuration, the approved confirmed account, allowed redirect and email service limits.
+2. Complete onboarding. Verify profile, workspace, owner membership, first project and audit events exist together.
+3. Create a project, add a note/URL, reload and verify persistence. URL storage does not crawl/index its content.
+4. Approve a second tester and test viewer/member roles in another workspace. Verify no data is visible cross-tenant and viewer writes are rejected.
+5. Save a workspace invitation, sign in as the exact approved email and accept it. Confirm quota and expiry behavior.
+6. Revoke an Early Access grant and verify protected routes/data are blocked even with an existing session.
+7. Keep landing/waitlist checks separate. Do not create Brevo test contacts without separate permission.
+
+Hosted login/PKCE/email and real persistence are **not yet verified** by the agent because credentials were not supplied. The SQL migration has been tested independently with embedded PostgreSQL; no external account configuration was inferred from those tests.
+
+## Future .com migration
+
+After IONOS and Vercel activation/owner approval, follow docs/domains.md. Update SITE_URL and Supabase Auth Site URL/redirect allowlist together. Remove obsolete APP_AUTH_ORIGIN overrides. Plan a fresh login on .com; cookies cannot transfer from xyz to com. hello@actmodo.xyz remains unchanged.
+
+Official references: https://supabase.com/docs/guides/auth/server-side/nextjs, https://supabase.com/docs/guides/database/postgres/row-level-security, https://supabase.com/docs/guides/auth/auth-email-passwordless.
