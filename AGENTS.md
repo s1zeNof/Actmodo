@@ -25,3 +25,5 @@ Live: https://www.actmodo.xyz on Vercel; xyz DNS/mail at Hostinger. actmodo.com 
 Brevo list, attributes and Production variables are configured per owner; sender authentication is pending. Never create production test contacts without explicit permission. npm run check:waitlist is read-only. Preserve existing .env.local secrets. Do not start /app until explicitly requested.
 
 src/mockups includes private account screenshots and must not be staged. Only reviewed public/brand assets are deployable. Supplied wordmark/icons are provisional, not final approval. Preserve all other landing styling and animations.
+
+Follow docs/interactions.md for smooth state transitions, hover/focus colors, mobile navigation, real loading/error states and future routing. Respect reduced motion; do not introduce fake page loaders or start /app without a request.

@@ -17,6 +17,45 @@
   width: 118px;
   height: 30px;
 }
+.logo-switch {
+  display: grid;
+}
+.logo-switch .logo-image {
+  grid-area: 1 / 1;
+  transition: opacity 0.24s ease;
+}
+.logo-switch .logo-lime {
+  opacity: 0;
+}
+.header.compact .logo-switch .logo-image:not(.logo-lime) {
+  opacity: 0;
+}
+.header.compact .logo-switch .logo-lime {
+  opacity: 1;
+}
+.loading-spinner {
+  animation: loading-spin 1s linear infinite;
+}
+.side-link,
+.use-case-tabs button {
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.side-link:hover:not(.selected) {
+  background: #f0f3ea;
+  color: #35441b;
+}
+.use-case-tabs button:hover:not([aria-selected="true"]) {
+  background: #edf1e6;
+  color: #344222;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 * {
   box-sizing: border-box;
 }
@@ -35,6 +74,10 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 button,
 input {
@@ -134,7 +177,9 @@ svg {
   font-size: 13px;
   transition:
     background 0.2s,
-    box-shadow 0.2s;
+    box-shadow 0.2s,
+    color 0.2s,
+    border-color 0.2s;
 }
 .button-primary {
   background: var(--lime);
@@ -171,10 +216,10 @@ svg {
 }
 .header.compact .nav {
   color: #d1d5db;
-  background: #111827;
   border-color: #334155;
 }
-.header.compact .nav a:hover {
+.header.compact .nav a:hover,
+.header.compact .nav a:focus-visible {
   color: var(--lime);
 }
 .header.compact .menu-toggle {
@@ -234,6 +279,10 @@ svg {
   font-size: 12px;
   font-weight: 500;
   color: #606775;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 .nav a:hover {
   color: #111827;
@@ -247,6 +296,18 @@ svg {
   display: none;
   background: none;
   border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+.menu-toggle:hover {
+  background: #1118270a;
+}
+.header.compact .menu-toggle:hover {
+  color: var(--lime);
+  background: #ffffff12;
 }
 .hero {
   padding-top: 64px;
@@ -1550,7 +1611,20 @@ h1 {
     width: 20px;
   }
   .nav {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0.2s,
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
     position: absolute;
     left: 0;
     right: 0;
@@ -1560,9 +1634,13 @@ h1 {
     padding: 22px;
   }
   .nav.open {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .header.compact .nav {
+    background: #111827;
   }
   .hero {
     padding-top: 47px;

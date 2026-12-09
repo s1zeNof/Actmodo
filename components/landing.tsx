@@ -1,9 +1,10 @@
 "use client";
 import { CONTACT_EMAIL } from "../lib/brand";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
+  LoaderCircle,
   ArrowRight,
   Sparkles,
   Check,
@@ -141,16 +142,26 @@ const faqs = [
     "A public launch date has not been announced. Waitlist members will receive updates as the first version becomes ready to test.",
   ],
 ];
-function Logo({ lime = false }: { lime?: boolean }) {
+function Logo({ adaptive = false }: { adaptive?: boolean }) {
   return (
-    <span className="logo">
+    <span className={adaptive ? "logo logo-switch" : "logo"}>
       <img
-        src={lime ? "/brand/wordmark-lime.svg" : "/brand/wordmark.svg"}
+        src="/brand/wordmark.svg"
         alt="Actmodo"
         width={148}
         height={38}
         className="logo-image"
       />
+      {adaptive && (
+        <img
+          src="/brand/wordmark-lime.svg"
+          alt=""
+          aria-hidden="true"
+          width={148}
+          height={38}
+          className="logo-image logo-lime"
+        />
+      )}
     </span>
   );
 }
@@ -406,6 +417,7 @@ function Waitlist() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(data)),
+        signal: AbortSignal.timeout(12000),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Please try again.");
@@ -414,14 +426,21 @@ function Waitlist() {
     } catch (error) {
       setState("error");
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not save your request. Please try again.",
+        error instanceof Error &&
+          (error.name === "TimeoutError" || error.name === "AbortError")
+          ? "This is taking longer than expected. Please try again shortly."
+          : error instanceof Error
+            ? error.message
+            : "Could not save your request. Please try again.",
       );
     }
   }
   return (
-    <form className="waitlist-form" onSubmit={submit}>
+    <form
+      className="waitlist-form"
+      onSubmit={submit}
+      aria-busy={state === "loading"}
+    >
       <label htmlFor="email">Work email</label>
       <div className="email-row">
         <input
@@ -440,7 +459,13 @@ function Waitlist() {
             : state === "success"
               ? "You’re on the list"
               : "Join Waitlist"}
-          {state === "success" ? (
+          {state === "loading" ? (
+            <LoaderCircle
+              size={17}
+              className="loading-spinner"
+              aria-hidden="true"
+            />
+          ) : state === "success" ? (
             <Check size={17} />
           ) : (
             <ArrowUpRight size={17} />
@@ -456,16 +481,18 @@ function Waitlist() {
           type="checkbox"
           name="consent"
           required
-          disabled={state === "success"}
+          disabled={state === "success" || state === "loading"}
         />
         I agree to receive Actmodo early access updates. Unsubscribe anytime.
       </label>
       <p className={`form-message ${state}`} role="status">
-        {state === "success"
-          ? "You’re on the waitlist. We’ll be in touch when early access is ready."
-          : state === "error"
-            ? message
-            : "No wallet needed. Just a little ambition."}
+        {state === "loading"
+          ? "Saving your place on the waitlist…"
+          : state === "success"
+            ? "You’re on the waitlist. We’ll be in touch when early access is ready."
+            : state === "error"
+              ? message
+              : "No wallet needed. Just a little ambition."}
       </p>
     </form>
   );
@@ -474,7 +501,26 @@ export default function Landing() {
   const [menu, setMenu] = useState(false);
   const [audience, setAudience] = useState(0);
   const [compact, setCompact] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!menu) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenu(false);
+        menuButton.current?.focus({ preventScroll: true });
+      }
+    };
+    const closeOnResize = () => {
+      if (window.innerWidth > 760) setMenu(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnResize);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnResize);
+    };
+  }, [menu]);
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 24);
     onScroll();
@@ -496,9 +542,10 @@ export default function Landing() {
       <header className={compact ? "header compact" : "header"}>
         <div className="container header-inner">
           <a href="#" aria-label="Actmodo home">
-            <Logo lime={compact} />
+            <Logo adaptive />
           </a>
           <nav
+            id="main-navigation"
             className={menu ? "nav open" : "nav"}
             aria-label="Main navigation"
           >
@@ -514,9 +561,11 @@ export default function Landing() {
             </a>
           </Button>
           <button
+            ref={menuButton}
             className="menu-toggle"
             aria-label={menu ? "Close navigation" : "Open navigation"}
             aria-expanded={menu}
+            aria-controls="main-navigation"
             onClick={() => setMenu(!menu)}
           >
             {menu ? <X /> : <Menu />}

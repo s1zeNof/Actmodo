@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 - Interaction polish
+
+- Smooth logo crossfade, header/navigation/CTA hover and focus colors, mobile dropdown transitions and responsive menu reset.
+- Escape closes mobile menu and restores toggle focus. Loading form exposes busy/status feedback, disables controls and recovers from timeout/errors without losing values.
+- Document future real route loading/error behavior in docs/interactions.md; no new routes or /app created.
+- TypeScript/build and browser checks passed for normal/reduced motion, scroll logo states, Escape/focus/resize and mocked loading/error recovery. No contacts created.
+
 ## 2026-12-09 - Domain readiness and provisional branding
 
 - Owner reports successful Vercel deployment, Hostinger xyz DNS and Brevo list/attributes/Production variables configured. IONOS .com review and Brevo sender authentication remain pending.

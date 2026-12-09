@@ -18,6 +18,7 @@ Updated: 2026-12-09 (Europe/Kyiv).
 - Read-only npm run check:waitlist checks list metadata and contact attribute definitions without retrieving/creating contacts.
 - Reviewed provisional dark wordmark by default, lime wordmark only in the dark compact header; SVG/ICO/Apple icons from owner assets. Raw src/mockups is ignored because it contains archives/account screenshots.
 - Domain migration/auth callback runbook: docs/domains.md.
+- Interaction rules: docs/interactions.md. Header logos crossfade; mobile menu animates and supports Escape/focus restoration and desktop reset. Form has busy/spinner/status/timeout/retry states; reduced motion is supported.
 
 ## Verification boundaries
 
