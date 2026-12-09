@@ -1,0 +1,26 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+.vercel/
+.env*
+!.env.example
+# Personal data, exports and local secrets
+data/
+*waitlist*.jsonl
+*.csv
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+# Generated visual checks, not required to deploy
+docs/desktop.png
+docs/mobile.png
