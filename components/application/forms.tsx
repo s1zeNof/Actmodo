@@ -12,11 +12,13 @@ export function ActionForm({
   action,
   children,
   label = "Save changes",
+  pendingLabel = "Saving…",
   className = "",
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   children: ReactNode;
   label?: string;
+  pendingLabel?: string;
   className?: string;
 }) {
   const [state, dispatch, pending] = useActionState(action, {});
@@ -34,7 +36,7 @@ export function ActionForm({
         {children}
         <button className="a-button" type="submit">
           {pending ? <LoaderCircle className="a-spin" size={16} /> : null}
-          {pending ? "Saving…" : label}
+          {pending ? pendingLabel : label}
           {!pending && <ArrowRight size={15} />}
         </button>
       </fieldset>

@@ -15,7 +15,8 @@
     "dev:app": "node scripts/dev-application.cjs",
     "test:app": "node scripts/app-smoke.cjs",
     "marketing:render": "node marketing/launch-series/render.cjs",
-    "test:app:closed": "node scripts/closed-app-smoke.cjs"
+    "test:app:closed": "node scripts/closed-app-smoke.cjs",
+    "test:auth": "node scripts/test-auth-local.cjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",

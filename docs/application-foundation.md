@@ -18,7 +18,7 @@ Use the landing's cloud/white surfaces, ink text, lime action color, Space Grote
 | --------------------------------------- | ---------------------------------------------------------------- |
 | /                                       | Existing public marketing site                                   |
 | /app                                    | Closed-access page by default; approved users choose a workspace |
-| /app/login                              | Invited existing-account magic-link sign-in; no sign-up          |
+| /app/login                              | Google/Discord and invited email links; no public sign-up        |
 | /auth/callback                          | PKCE code exchange; validates user and database access grant     |
 | /app/access                             | Access-not-approved explanation                                  |
 | /app/onboarding                         | Authenticated three-step workspace/project creation              |
@@ -36,6 +36,8 @@ Future public campaign routes will be separate from /app (for example /p/:projec
 ## Authentication and authorization
 
 APP_ACCESS_MODE must explicitly equal invite-only; every other value (including blank/public) leaves access closed. Supabase sign-up must also be disabled remotely. signInWithOtp uses shouldCreateUser:false. Accounts are provisioned by the owner in Supabase; there is no public account creation endpoint. Built-in Supabase email quotas apply; do not assume production email delivery has been tested.
+
+Login now supports Google/Discord in addition to email. Initiation allowlists providers, requests identity/email scopes only and redirects to the configured Supabase authorize endpoint. All methods share code exchange -> getUser -> explicit boolean has_early_access approval. Denied/unverifiable sessions are signed out locally. Callback error descriptions and arbitrary next URLs are not rendered/used. OAuth cancellation is retryable. Provider secrets remain in Supabase; actual consent/linking requires an approved-account test.
 
 requireUser validates auth.getUser against Supabase, then the authenticated has_early_access RPC. The RPC matches the confirmed auth.users email against private.early_access. A session alone is not sufficient. Every protected page/data function and mutation action rechecks access. The route-scoped Next.js proxy only refreshes sessions; it is not the authorization boundary. Revoking an access grant blocks subsequent RLS reads/writes even with an existing JWT.
 

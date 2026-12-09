@@ -6,6 +6,7 @@ import { supabaseServer } from "../supabase/server";
 import { SITE_URL } from "../site";
 import { applicationConfig, authOrigin } from "./config";
 import { requireUser, requireWorkspace } from "./data";
+import { socialProvider, validAuthorizationUrl } from "./auth-flow";
 import {
   onboardingSchema,
   projectSchema,
@@ -84,6 +85,51 @@ export async function signOut() {
     await db.auth.signOut();
   }
   redirect("/app/login");
+}
+export async function requestOAuthSignIn(
+  _previous: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const config = applicationConfig();
+  if (!config.enabled || !config.configured)
+    return { error: "Early Access sign-in is not available yet." };
+  const provider = socialProvider(form.get("provider"));
+  if (!provider) return { error: "Choose Google or Discord to continue." };
+  let destination: string;
+  try {
+    const db = await supabaseServer();
+    const origin = authOrigin(
+      SITE_URL,
+      process.env.APP_AUTH_ORIGIN,
+      Boolean(process.env.VERCEL),
+    );
+    const { data, error } = await db.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${origin}/auth/callback`,
+        scopes:
+          provider === "discord" ? "identify email" : "openid email profile",
+        skipBrowserRedirect: true,
+      },
+    });
+    if (
+      error ||
+      !data.url ||
+      !validAuthorizationUrl(data.url, process.env.SUPABASE_URL!)
+    )
+      return {
+        error:
+          "This sign-in method is unavailable. Please try again or use an email link.",
+      };
+    destination = data.url;
+  } catch {
+    return {
+      error:
+        "Sign-in could not be started. Please try again or use an email link.",
+    };
+  }
+  // Keep redirect outside the catch: Next.js implements it by throwing a control signal.
+  redirect(destination);
 }
 export async function createWorkspace(
   _previous: ActionState,

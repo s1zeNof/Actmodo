@@ -2,6 +2,7 @@ import Link from "next/link";
 import { applicationConfig } from "../../../lib/application/config";
 import { AppGate } from "../../../components/application/ui";
 import { ActionForm } from "../../../components/application/forms";
+import { SocialSignIn } from "../../../components/application/social-sign-in";
 import { requestSignIn } from "../../../lib/application/actions";
 export default async function Login({
   searchParams,
@@ -39,16 +40,32 @@ export default async function Login({
         <span className="a-small-badge">Private Early Access</span>
         <h2>Welcome to your next move.</h2>
         <p>
-          Sign in with the email linked to your invited account. Public
-          registration is not open.
+          Choose Google, Discord or an email link. Use the email linked to your
+          approved account. Public registration is not open.
         </p>
-        {status === "expired" && (
-          <p className="a-message error">
-            That sign-in link is missing, expired or already used. Request
-            another in this browser.
-          </p>
-        )}
-        <ActionForm action={requestSignIn} label="Send sign-in link">
+        {status &&
+          ["expired", "cancelled", "failed", "unavailable"].includes(
+            status,
+          ) && (
+            <p className="a-message error">
+              {status === "expired"
+                ? "That sign-in link is missing, expired or already used. Request another in this browser."
+                : status === "cancelled"
+                  ? "Sign-in was cancelled. You can try again when you’re ready."
+                  : status === "unavailable"
+                    ? "We couldn’t verify access right now. Please try again shortly."
+                    : "We couldn’t complete sign-in. Please try again."}
+            </p>
+          )}
+        <SocialSignIn />
+        <div className="a-auth-divider">
+          <span>or continue with email</span>
+        </div>
+        <ActionForm
+          action={requestSignIn}
+          label="Send sign-in link"
+          pendingLabel="Sending…"
+        >
           <label>
             Email address
             <input

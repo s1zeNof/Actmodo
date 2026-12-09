@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 - Google, Discord and email sign-in
+
+- Implement social provider buttons alongside email links, preserving invite-only/configured gates and approved landing/header/waitlist.
+- Add provider/authorize-URL validation and shared PKCE/getUser/Early Access completion; sign denied sessions out locally and map cancellation/expired/errors to safe retry pages.
+- Add pending/sending feedback, local vector icons and mobile login overflow correction.
+- TypeScript/build and 51 automated tests passed. Browser checks passed for server-action redirects/PKCE cookies, email create_user:false, provider tampering, cancellation, mobile/desktop and no browser errors. Loopback fixtures only, no real accounts/emails/contacts.
+- Local Supabase app variables are still unset; hosted consent/linking/delivery/access remain unverified. No remote schema/provider changes.
+
 ## 2026-12-09 - Phase 2 Foundation and launch creative kit
 
 - Begin explicitly authorized private /app foundation without editing landing components/styles, waitlist, logo or production domain.

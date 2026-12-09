@@ -6,6 +6,10 @@ Preserve approved layout, logo, colors, typography, animations and header behavi
 
 ## Phase 2 — Application Foundation
 
+Sign-in now offers **Google, Discord and email links** at /app/login. Each uses Supabase PKCE and the same confirmed-session / private Early Access check. Keep public signup disabled and APP_ACCESS_MODE closed until application variables/schema/access grants are ready. Provider client secrets stay in Supabase; there are no new Google/Discord app environment variables. The application never bypasses RLS because of a successful provider login.
+
+After a production build, `npm run test:auth` runs isolated loopback browser tests with synthetic local fixtures. It verifies provider redirects, PKCE cookies, email create_user:false, error/cancellation states and mobile layout. It does not contact hosted providers or send real email. See docs/supabase-setup.md for hosted callback settings and live verification boundaries.
+
 Application development is now explicitly authorized. Read [application architecture](docs/application-foundation.md) and [exact Supabase setup instructions](docs/supabase-setup.md).
 
 Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, real-data overview and audit activity. The SQL migration/RLS and security tests are in supabase/ and tests/. Supabase credentials have not been provided: hosted sign-in and persistence need owner setup. No paid service is connected. Public registration stays closed. Marketing landing/waitlist are unchanged.

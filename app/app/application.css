@@ -959,6 +959,65 @@
 .a-login-form .a-form {
   margin-top: 35px;
 }
+.a-social-sign-in {
+  margin-top: 27px;
+}
+.a-social-sign-in fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+.a-social-button {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #dfe5eb;
+  border-radius: 9px;
+  background: white;
+  color: #34432c;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.a-social-button img {
+  object-fit: contain;
+}
+.a-social-button.google:hover:not(:disabled) {
+  background: #f6f9f0;
+  border-color: #c4d4ad;
+}
+.a-social-button.discord:hover:not(:disabled) {
+  background: #f5f6ff;
+  border-color: #bdc4f8;
+}
+.a-social-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.a-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 27px;
+  color: #8b9581;
+  font-size: 9px;
+}
+.a-auth-divider::before,
+.a-auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #e6ebdf;
+}
+.a-login-form .a-auth-divider + .a-form {
+  margin-top: 24px;
+}
 .a-onboarding {
   max-width: 790px;
   margin: auto;
@@ -1216,9 +1275,6 @@
   }
   .a-login-story h1 {
     font-size: 42px;
-  }
-  .a-login-story h1 br {
-    display: none;
   }
   .a-login-story > span {
     display: none;

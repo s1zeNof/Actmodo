@@ -2,6 +2,8 @@
 
 ## Current Phase 2 authorization (supersedes earlier scope restrictions)
 
+- Owner requested Google/Discord OAuth and email after enabling providers in Supabase. All use PKCE and the same access grant/RLS checks. Keep public signup disabled and provider secrets outside the app. Automated tests must not create real accounts/emails.
+
 - Owner explicitly authorized Application Foundation under /app. Keep approved landing/logo/header/waitlist and production domain unchanged.
 - Supabase Free is the proposed/implemented backend adapter; account/project setup is owner-controlled. No paid AI or billing integration.
 - Use confirmed existing accounts, disabled public signup, private DB approval grants and invite-only mode. Default mode stays closed; local design preview never runs on Vercel.

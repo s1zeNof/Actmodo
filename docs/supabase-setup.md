@@ -1,5 +1,17 @@
 # Supabase setup — owner steps
 
+## Known project and Google OAuth preparation
+
+Owner supplied project ref **wcekxmdvmtnuevgydyvf**, URL https://wcekxmdvmtnuevgydyvf.supabase.co and Google provider callback https://wcekxmdvmtnuevgydyvf.supabase.co/auth/v1/callback. Local Codex Supabase MCP registration and CLI OAuth login succeeded; this does not mean hosted schema, provider configuration or application API variables have been applied.
+
+Google credentials are created in Google Cloud Console > Google Auth Platform > Clients > Create client > Web application. Configure Branding/Audience (External/Testing with chosen test users for private testing) and basic identity scopes. Use the current site origin https://www.actmodo.xyz, optionally the exact localhost origin for development. Authorized redirect URI in Google is the **Supabase** callback above. Copy Client ID and Client Secret into Supabase Authentication > Sign-in providers > Google. Do not commit/share the secret or put it in browser/Vercel client variables.
+
+Separately, Supabase Auth URL configuration uses the **Actmodo** callback https://www.actmodo.xyz/auth/callback (plus explicit local callback when testing), not the Supabase callback. Keep .com pending until domain activation. Google/Discord buttons are implemented alongside email links; all share PKCE/getUser/private Early Access checks.
+
+Owner reports Google and Discord providers configured. Discord Developer Portal redirect uses the same Supabase callback, with identify/email scopes. Provider secrets are stored only in Supabase, not .env or Vercel. Keep Allow new users to sign up disabled; OAuth does not have the email API's shouldCreateUser option. Invited users must use the same confirmed/approved email identity. Do not enable public registration to work around identity-linking issues; test with an approved account after deployment.
+
+Local Supabase application variables were still empty at the latest check; Production may be configured separately. No hosted provider configuration was inspected/changed. The isolated browser harness verifies real server-action initiation, PKCE cookies, cancellation and email existing-account semantics using only loopback fixtures. No real provider consent or email delivery is claimed. Run npm run build, then npm run test:auth (local ports 3108/3109; temporary child-process settings, no .env changes, automatic cleanup).
+
 Nothing has been created in your Supabase account by the agent. Use a Free project first; no paid services have been enabled. Do not paste passwords, secret/service-role keys or management tokens into chat/Git.
 
 ## 1. Create project and schema

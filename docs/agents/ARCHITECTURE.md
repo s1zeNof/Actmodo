@@ -15,7 +15,8 @@ app/page.tsx + components/landing.tsx + app/globals.css remain unchanged. lib/si
 - lib/application/actions.ts: Zod-validated mutations through authorized DB RPCs; no service-role client, no user-selected tenant trust.
 - lib/application/validation.ts/modules.ts: typed input boundaries and unreleased module registry.
 - components/application: shell, onboarding/action forms, dashboard, knowledge and honest empty states.
-- /auth/callback: PKCE code exchange, then getUser + Early Access approval. No arbitrary redirect destination.
+- lib/application/auth-flow.ts and /auth/callback: shared email/Google/Discord PKCE, getUser and explicit Early Access approval. Strict provider/authorize URL checks, local sign-out on denial, fixed retry destinations. No arbitrary redirects.
+- components/application/social-sign-in.tsx: provider pending/error states and local vector icons. scripts/test-auth-local.cjs runs loopback-only auth browser fixtures, with no real providers/accounts/email.
 - supabase/migrations: profiles, workspaces, memberships, projects, knowledge, invitations, plans, flags, usage and audit. RLS plus narrow fixed-search-path security-definer RPCs. No API access to private allowlist.
 - lib/ai/provider.ts: provider-independent draft contract; current factory always rejects, preventing paid requests.
 - PGlite tests execute PostgreSQL migration with synthetic auth fixtures and roles. Browser preview smoke tests require no external accounts.
