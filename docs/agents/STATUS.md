@@ -16,7 +16,7 @@ Updated: 2026-12-09 (Europe/Kyiv).
 - Central SITE_URL config defaults to the actual www.xyz production address; no .com redirects. SEO/public URLs/source/origin helpers share it.
 - Local .env.local created only if absent, ignored by Git. Existing secrets preserved. Local Brevo values are not supplied by the agent.
 - Read-only npm run check:waitlist checks list metadata and contact attribute definitions without retrieving/creating contacts.
-- Reviewed provisional lime wordmark from actmodo-color (1).svg, SVG/ICO/Apple icons from owner assets. Raw src/mockups is ignored because it contains archives/account screenshots.
+- Reviewed provisional dark wordmark by default, lime wordmark only in the dark compact header; SVG/ICO/Apple icons from owner assets. Raw src/mockups is ignored because it contains archives/account screenshots.
 - Domain migration/auth callback runbook: docs/domains.md.
 
 ## Verification boundaries

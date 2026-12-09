@@ -26,3 +26,9 @@
 
 - Owner requested the lime logo instead of the dark version. Use supplied actmodo-color (1).svg paths without its presentation background; preserve wordmark geometry and all other page styles.
 - Updated shared wordmark and social image. Existing lime-backed icons unchanged.
+
+## 2026-12-09 - Scroll-responsive header
+
+- Owner supersedes the all-lime logo choice: restore dark wordmark everywhere, including the share image.
+- At the existing scroll threshold the compact header becomes dark with lime wordmark, light navigation, adapted lime CTA, mobile menu and focus colors. Returning to top restores the initial light header/dark logo. Other landing styling is unchanged.
+- TypeScript and production build passed. Browser checks passed for desktop/mobile shrink, theme/logo switching and restoration, mobile menu colors and dark footer logo.

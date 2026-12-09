@@ -141,11 +141,11 @@ const faqs = [
     "A public launch date has not been announced. Waitlist members will receive updates as the first version becomes ready to test.",
   ],
 ];
-function Logo() {
+function Logo({ lime = false }: { lime?: boolean }) {
   return (
     <span className="logo">
       <img
-        src="/brand/wordmark.svg"
+        src={lime ? "/brand/wordmark-lime.svg" : "/brand/wordmark.svg"}
         alt="Actmodo"
         width={148}
         height={38}
@@ -496,7 +496,7 @@ export default function Landing() {
       <header className={compact ? "header compact" : "header"}>
         <div className="container header-inner">
           <a href="#" aria-label="Actmodo home">
-            <Logo />
+            <Logo lime={compact} />
           </a>
           <nav
             className={menu ? "nav open" : "nav"}

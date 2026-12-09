@@ -159,6 +159,38 @@ svg {
   background: #f7f9fce8;
   backdrop-filter: blur(16px);
   border-bottom: 1px solid #e5eaf080;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.header.compact {
+  background: #111827f5;
+  border-bottom-color: #334155;
+  box-shadow: 0 6px 24px #11182718;
+}
+.header.compact .nav {
+  color: #d1d5db;
+  background: #111827;
+  border-color: #334155;
+}
+.header.compact .nav a:hover {
+  color: var(--lime);
+}
+.header.compact .menu-toggle {
+  color: #f7f9fc;
+}
+.header.compact .header-cta {
+  background: var(--lime);
+  color: #111827;
+  border-color: #d8fb77;
+  box-shadow: none;
+}
+.header.compact .header-cta:hover {
+  background: #e3ff8a;
+}
+.header.compact :focus-visible {
+  outline-color: var(--lime);
 }
 .header-inner {
   height: 88px;
