@@ -8,6 +8,7 @@ Updated: 2026-12-09 (Europe/Kyiv).
 - Landing approved. Preserve layout, colors, typography, styling and animations.
 - Owner purchased actmodo.xyz at Hostinger and created hello@actmodo.xyz.
 - GitHub: https://github.com/s1zeNof/Actmodo; target branch main.
+- Source published to main; initial verified remote commit: e9d2e83c38aeed4c4911a3b7fa0f144e94d1431a. Deployment is still pending owner setup.
 - Owner chose Vercel and will connect GitHub/DNS personally.
 - Code uses server-side Brevo upsert instead of local-file storage.
 - Production SEO targets https://actmodo.xyz; previews are non-indexable.
