@@ -1,9 +1,9 @@
-import { SITE_URL } from "./site";
+import { isAllowedOrigin, publicUrl } from "./site";
+import { CONTACT_EMAIL } from "./brand";
 
 type Dependencies = { apiKey?: string; listId?: string; fetch: typeof fetch };
 const MAX_BYTES = 4096;
-const unavailable =
-  "We could not save your request. Please try again shortly or contact hello@actmodo.xyz.";
+const unavailable = `We could not save your request. Please try again shortly or contact ${CONTACT_EMAIL}.`;
 const reply = (body: object, status: number) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -13,7 +13,7 @@ export async function handleWaitlist(
 ): Promise<Response> {
   try {
     const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin && origin !== SITE_URL)
+    if (origin && !isAllowedOrigin(origin, request.url))
       return reply(
         { error: "Please submit the form from the Actmodo website." },
         403,
@@ -90,7 +90,7 @@ export async function handleWaitlist(
             ACTMODO_CONSENT: true,
             ACTMODO_CONSENT_AT: new Date().toISOString(),
             ACTMODO_CONSENT_VERSION: "early-access-v1",
-            ACTMODO_SOURCE: `${SITE_URL}/#waitlist`,
+            ACTMODO_SOURCE: publicUrl("/#waitlist"),
           },
         }),
         signal: AbortSignal.timeout(8000),

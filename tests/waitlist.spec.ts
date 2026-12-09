@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { handleWaitlist } from "../lib/waitlist";
+import { publicUrl } from "../lib/site";
 function request(
   body: unknown = { email: " Test@Example.com ", consent: "on" },
   headers: Record<string, string> = {},
@@ -36,6 +37,7 @@ test("persists to Brevo with consent and normalized email", async () => {
   expect(data.attributes.ACTMODO_CONSENT).toBe(true);
   expect(data.attributes.ACTMODO_CONSENT_AT).toMatch(/^\d{4}-/);
   expect(data.attributes.ACTMODO_CONSENT_VERSION).toBe("early-access-v1");
+  expect(data.attributes.ACTMODO_SOURCE).toBe(publicUrl("/#waitlist"));
   expect(data).not.toHaveProperty("emailBlacklisted");
   expect(await response.text()).not.toContain(deps.apiKey);
 });

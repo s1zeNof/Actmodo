@@ -1,5 +1,8 @@
 ﻿const { chromium } = require("@playwright/test");
 const assert = require("node:assert/strict");
+require("@next/env").loadEnvConfig(process.cwd());
+const expectedSite = new URL(process.env.SITE_URL || "https://www.actmodo.xyz")
+  .origin;
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
@@ -58,11 +61,11 @@ const assert = require("node:assert/strict");
   await page.unroute("**/api/waitlist");
   assert.equal(
     await page.locator('link[rel="canonical"]').getAttribute("href"),
-    "https://actmodo.xyz",
+    expectedSite,
   );
   assert.equal(
     await page.locator('meta[property="og:url"]').getAttribute("content"),
-    "https://actmodo.xyz",
+    expectedSite,
   );
   assert.equal(
     await page.locator('meta[name="twitter:card"]').getAttribute("content"),
@@ -74,13 +77,22 @@ const assert = require("node:assert/strict");
   );
   const robots = await page.request.get("http://127.0.0.1:3100/robots.txt");
   assert.equal(robots.status(), 200);
-  assert((await robots.text()).includes("https://actmodo.xyz/sitemap.xml"));
+  assert((await robots.text()).includes(`${expectedSite}/sitemap.xml`));
   const sitemap = await page.request.get("http://127.0.0.1:3100/sitemap.xml");
   assert.equal(sitemap.status(), 200);
-  assert((await sitemap.text()).includes("<loc>https://actmodo.xyz</loc>"));
+  assert((await sitemap.text()).includes(`<loc>${expectedSite}</loc>`));
   const og = await page.request.get("http://127.0.0.1:3100/og.png");
   assert.equal(og.status(), 200);
   assert(og.headers()["content-type"].includes("image/png"));
+  for (const path of [
+    "/favicon.ico",
+    "/icon.svg",
+    "/apple-icon.png",
+    "/brand/wordmark.svg",
+  ]) {
+    const asset = await page.request.get(`http://127.0.0.1:3100${path}`);
+    assert.equal(asset.status(), 200, path);
+  }
   for (const width of [390, 320, 768]) {
     await page.setViewportSize({ width, height: 844 });
     assert(

@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:smoke": "node scripts/smoke.cjs",
-    "format:check": "prettier --check app components lib tests scripts playwright.config.ts"
+    "format:check": "prettier --check app components lib tests scripts playwright.config.ts",
+    "check:waitlist": "node scripts/check-waitlist.cjs",
+    "brand:icons": "node scripts/generate-icons.cjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   },

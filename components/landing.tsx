@@ -1,4 +1,5 @@
 "use client";
+import { CONTACT_EMAIL } from "../lib/brand";
 import { useEffect, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -143,10 +144,13 @@ const faqs = [
 function Logo() {
   return (
     <span className="logo">
-      <span className="brand-icon">
-        <Zap size={21} fill="currentColor" />
-      </span>
-      actmodo<span className="logo-dot">.</span>
+      <img
+        src="/brand/wordmark.svg"
+        alt="Actmodo"
+        width={148}
+        height={38}
+        className="logo-image"
+      />
     </span>
   );
 }
@@ -1017,7 +1021,7 @@ export default function Landing() {
             <strong>Stay in the loop</strong>
             <a href="#waitlist">Get early access</a>
             <span>Social channels coming soon</span>
-            <a href="mailto:hello@actmodo.xyz">hello@actmodo.xyz</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           </div>
         </div>
         <div className="footer-bottom">

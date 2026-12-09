@@ -1,74 +1,78 @@
 ﻿# Actmodo
 
-Approved landing: https://actmodo.xyz | Contact: hello@actmodo.xyz
+Approved landing: https://www.actmodo.xyz | Contact: hello@actmodo.xyz
 Repository: https://github.com/s1zeNof/Actmodo
-Preserve the approved design, palette, typography and animations.
+Preserve approved layout, colors, typography and animations. Only the provisional logo/icon has been updated from owner-supplied assets.
 
-## Local development
+## Current infrastructure
 
-Node.js 22.x and npm. Run `npm ci`, copy `.env.example` to `.env.local`, fill the two server-only variables, then `npm run dev`. Open http://127.0.0.1:3000.
-Production locally: `npm run build`, then `npm start`.
-Builds do not require secrets. Without Brevo configuration waitlist returns 503 and the UI shows an error. There is no filesystem fallback.
+Vercel deployment is live. Hostinger manages xyz DNS and the hello@actmodo.xyz mailbox. Apex actmodo.xyz currently redirects to www.actmodo.xyz; the default canonical follows that actual destination.
 
-## Vercel deployment
+Per owner: Brevo Free, Actmodo Waitlist list, four attributes, Contacts > All API key and Production variables are configured. Sender domain authentication is in progress. Live contact persistence has not been verified by an agent; never create production test contacts without explicit owner permission.
 
-1. Import `s1zeNof/Actmodo`; Production Branch: `main`.
-2. Framework: Next.js; Root Directory: repository root; Node.js: 22.x.
-3. Install: `npm ci`; Build: `npm run build`; keep default Next.js output settings. Do not select static export.
-4. Add the variables below to Production, then deploy. For Preview use a separate test list/key or leave them unset to prevent collecting real contacts.
-5. Add `actmodo.xyz` in Settings > Domains. Optionally add `www.actmodo.xyz` and redirect it to the apex domain.
-6. Redeploy after changing environment variables.
+actmodo.com was ordered through Brevo / Entri / IONOS and is pending IONOS review. It is the intended future primary domain, not active production configuration. No redirects to .com are configured by this code. Email remains hello@actmodo.xyz.
 
-| Variable                 | Purpose                                                        |
-| ------------------------ | -------------------------------------------------------------- |
-| `BREVO_API_KEY`          | API v3 key, server-only; use sensitive storage where available |
-| `BREVO_WAITLIST_LIST_ID` | Positive numeric ID of the dedicated Actmodo list              |
+## Local development and variables
 
-Both are required for a working waitlist. Never prefix them with `NEXT_PUBLIC_`. Never commit `.env.local` or paste keys into docs. No SMTP password, public API key or filesystem path is needed.
+Use Node.js 22.x and npm. Run `npm ci`, fill `.env.local`, then `npm run dev` and open http://127.0.0.1:3000. Production locally: `npm run build`, then `npm start`.
 
-Vercel supplies `VERCEL_ENV`. Preview/development deployments emit noindex metadata and disallow crawling; production targets https://actmodo.xyz. Keep Vercel Deployment Protection enabled for previews. Robots is not access control.
+.env.local has been created with blank Brevo entries if missing. Never overwrite an existing file or print its values. Git ignores all .env files except the blank .env.example template.
 
-## Brevo setup
+| Variable               | Purpose                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| BREVO_API_KEY          | Required for contact persistence, server-only Brevo API v3 key                |
+| BREVO_WAITLIST_LIST_ID | Required positive numeric ID of the dedicated list                            |
+| SITE_URL               | Optional non-secret HTTPS primary origin; defaults to https://www.actmodo.xyz |
 
-1. Create a dedicated **Actmodo Waitlist** list and note its numeric ID.
-2. Create these exact contact attributes before accepting submissions. Brevo can ignore unknown/mistyped attributes: verify them on a real test contact after launch.
+Never prefix Brevo variables with NEXT_PUBLIC_. Build requires no secrets. Without valid Brevo configuration the form returns 503, not false success; there is no disk fallback.
+SITE_URL is resolved at build time for SEO; redeploy after changing it. Keep it unset or on the current xyz URL until .com is approved and serving HTTPS.
 
-| Contact attribute         | Brevo type | Meaning                              |
-| ------------------------- | ---------- | ------------------------------------ |
-| `ACTMODO_CONSENT`         | Boolean    | Early-access update consent          |
-| `ACTMODO_CONSENT_AT`      | Text       | Latest submission timestamp, ISO UTC |
-| `ACTMODO_CONSENT_VERSION` | Text       | `early-access-v1`                    |
-| `ACTMODO_SOURCE`          | Text       | Landing waitlist URL                 |
+## Vercel
 
-3. Generate an API v3 key under SMTP & API / API Keys and enter it in Vercel, never GitHub/client code.
-4. Verify sender **Actmodo <hello@actmodo.xyz>** and authenticate the domain using the DNS records Brevo displays.
-5. The endpoint upserts via `POST https://api.brevo.com/v3/contacts`, adds the configured list and preserves blacklist/unsubscribe status. Repeat submissions update latest consent; this is not an immutable audit log.
-6. **Single opt-in** uses the existing required checkbox. No emails, double opt-in or welcome automations are sent/created by this integration. Set those up separately if needed. Future marketing campaigns must include unsubscribe handling and respect Brevo blocklists.
-7. Before public traffic, configure a Vercel Firewall rate limit for POST `/api/waitlist` using your plan's capabilities. Input limits, origin checks and honeypot are included; they do not replace distributed abuse protection.
+Framework Next.js; repository root; Node 22.x; branch main; install npm ci; build npm run build; default Next.js output (no static export).
+Both Brevo variables are already configured in Production per owner. After pushing verify the automatic deployment. Preview should use a separate test list/key or no Brevo values. VERCEL_ENV disables preview indexing. Keep Deployment Protection enabled; robots is not access control.
 
-No contact bodies, keys or provider errors are logged by the application. Provider failures/timeouts return generic 503 for retry. Brevo holds contacts, not the Vercel filesystem.
+## Brevo setup and read-only readiness
 
-## Hostinger DNS and mailbox
+The existing required checkbox uses single opt-in. Server POST /api/waitlist upserts via /v3/contacts with updateEnabled and the configured list. Existing blacklist/unsubscribe status is not reset. Consent fields:
 
-Keep registration/DNS at Hostinger. Add/change apex and optional www web records using the exact values Vercel displays for this project. Do not copy an IP from an old tutorial.
+| Attribute               | Type    | Meaning                        |
+| ----------------------- | ------- | ------------------------------ |
+| ACTMODO_CONSENT         | Boolean | Explicit early-access consent  |
+| ACTMODO_CONSENT_AT      | Text    | Latest ISO UTC timestamp       |
+| ACTMODO_CONSENT_VERSION | Text    | early-access-v1                |
+| ACTMODO_SOURCE          | Text    | Configured public waitlist URL |
 
-Preserve mailbox MX, SPF, DKIM and DMARC for hello@actmodo.xyz. Add Brevo verification/DKIM records as provided. Do not create two SPF TXT records at the same hostname; follow provider instructions if merging is necessary. Do not reset the zone or replace nameservers to connect the site.
+These attributes must exist; Brevo may ignore unknown/mistyped attributes. Repeat submissions update latest consent, not an immutable audit trail. No confirmation email, double opt-in or welcome automation is sent by this integration.
 
-Wait for Vercel DNS validation and HTTPS. Verify sending/receiving email still work. If restrictive CAA records exist, follow Vercel certificate guidance.
+After filling local credentials run `npm run check:waitlist`. This makes GET requests for list metadata and attribute definitions only. It never retrieves or changes contacts and never prints keys. Read-only checks cannot prove write access. Missing credentials produce an explicit configuration message.
 
-## SEO and launch checks
+Production secrets are not inspectable from page HTML. Agent checks use read-only pages and invalid input rejected before Brevo. Actual end-to-end persistence remains unverified until the owner permits a controlled submission. When permitted, use an owner-controlled email and inspect membership/consent fields in Brevo.
 
-Canonical, Open Graph, Twitter large image and metadata target actmodo.xyz. `public/og.png` is a static 1200x630 share image, separate from landing UI. `/robots.txt` allows the production landing and excludes API/future app paths. `/sitemap.xml` lists only the existing public landing.
+Finish sender hello@actmodo.xyz verification/domain authentication for future emails. This is separate from contact storage. Future campaigns need unsubscribe handling. Application code does not log contacts, API keys or provider error bodies. Provider/network failures show a retryable generic error. Configure a Vercel Firewall rate limit for POST /api/waitlist using your plan's capabilities before promotion; honeypot/input/origin checks are not distributed bot protection.
 
-After deployment check HTTPS, domain redirect, mailto contact, metadata, robots, sitemap and social image. Submit one address you control; verify Brevo membership and consent fields. Test duplicate submission and retry behavior before promotion.
+## Domains and future auth
 
-Legal/social footer placeholders remain pending. Supply approved privacy/terms content and actual social URLs before promoting the public waitlist. No policies, legal identity or social accounts were fabricated.
+Read [docs/domains.md](docs/domains.md). lib/site-config.ts validates SITE_URL; lib/site.ts exports SITE_URL, SITE_HOSTNAME, publicUrl(path) and origin validation. SEO metadata, canonical, Open Graph, sitemap, robots and Brevo source use this configuration. New public links and future auth callbacks must use publicUrl, never hardcoded hosts or request Host headers.
+
+The default follows www.actmodo.xyz; xyz aliases are allowed origins. .com becomes allowed only when SITE_URL is deliberately changed. Local/protected-preview requests may use their exact own origin. No automatic domain redirects are introduced. Contact email is independent in lib/brand.ts. The social share image is domain-neutral.
+
+Future auth is not implemented: provider callback/logout allowlists, trusted origins, cookie domain and invitation/reset links must be reviewed when auth is added. Cookies cannot be assumed to transfer from xyz to com.
+
+Preserve Hostinger mailbox MX/SPF/DKIM/DMARC. Configure future .com DNS at its actual authoritative DNS provider using exact Vercel values. Do not assume Hostinger manages the IONOS domain. Do not reset xyz DNS or replace nameservers to connect the website. Do not add duplicate SPF policies.
+
+## Brand assets
+
+src/mockups contains local candidates, archives and an account screenshot and is ignored by Git. Only reviewed public/brand assets are published. The dark wordmark from actmodo-color (6).svg is used provisionally, not final logo approval. The loop symbol provides the lime SVG, ICO and Apple icons. Other mockups are not inserted into the approved landing.
+
+`npm run brand:icons` regenerates app/icon.svg, multi-resolution app/favicon.ico and app/apple-icon.png from public/brand/icon.svg. scripts/generate-og.cjs regenerates the domain-neutral social image against a local production server.
 
 ## Validation
 
 ```sh
 npm run typecheck
 npm test
+npm run format:check
 npm run build
 npx playwright install chromium
 # Separate terminal after build:
@@ -77,12 +81,11 @@ node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100
 npm run test:smoke
 ```
 
-Unit tests mock Brevo and cover persistence, repeats, validation, consent, configuration, provider failures and payload bounds. Browser smoke mocks submissions (no synthetic contacts are sent) and checks mobile/desktop, UI interactions and SEO. Screenshots/test artifacts are ignored.
+Provider tests mock Brevo. Browser smoke mocks successful/failed submissions (never creates contacts), tests UI/mobile/SEO and icon endpoints. Screenshots/test artifacts are ignored. After deployment verify canonical, og:url, robots, sitemap, contact and HTTPS.
 
-## Agent handoff
+## Agent handoff and next tasks
 
-Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Shared Markdown memory works for any AI assistant; update it after meaningful work.
-Next sequence: deploy landing, configure/test Brevo, domain, social accounts, then `/app`. SaaS/auth/database are not implemented here.
+Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared Markdown memory after meaningful work. Finish Brevo authentication, controlled waitlist verification with permission, legal content, social accounts and final logo approval. Migrate .com only after activation and owner approval. Do not start /app without a new explicit request.
 
 ## Official references
 

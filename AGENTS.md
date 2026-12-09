@@ -19,3 +19,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Actmodo shared instructions (all agents)
 
 Read docs/agents/README.md and linked memory before work. Preserve approved landing design, colors, styling and animations. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Current scope is production landing/Brevo; /app follows launch setup.
+
+Live: https://www.actmodo.xyz on Vercel; xyz DNS/mail at Hostinger. actmodo.com is pending IONOS review: no .com redirects yet. SITE_URL in lib/site.ts owns canonical origin; use publicUrl for absolute links and future callbacks. Contact remains hello@actmodo.xyz. Read docs/domains.md before domain changes.
+
+Brevo list, attributes and Production variables are configured per owner; sender authentication is pending. Never create production test contacts without explicit permission. npm run check:waitlist is read-only. Preserve existing .env.local secrets. Do not start /app until explicitly requested.
+
+src/mockups includes private account screenshots and must not be staged. Only reviewed public/brand assets are deployable. Supplied wordmark/icons are provisional, not final approval. Preserve all other landing styling and animations.

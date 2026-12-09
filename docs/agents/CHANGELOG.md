@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 - Domain readiness and provisional branding
+
+- Owner reports successful Vercel deployment, Hostinger xyz DNS and Brevo list/attributes/Production variables configured. IONOS .com review and Brevo sender authentication remain pending.
+- Create .env.local only when absent and confirm Git exclusion; never overwrite/read out secrets.
+- Centralize SITE_URL with current live www.xyz default, public URL builder and explicit allowed origins. Document .com migration, auth callbacks, contact independence and rollback; no premature redirects.
+- Add read-only Brevo readiness command; no production test contacts created.
+- Apply reviewed supplied wordmark and derive vector, multi-resolution ICO and Apple icons. Keep raw mockups/account screenshots local. Share image becomes domain-neutral.
+- Validation: TypeScript, production build, formatting, 34 unit/contract tests and desktop/mobile browser smoke passed. ICO verified at 16/32/48/64/128/256 and Apple icon at 180px.
+- Production read-only pages and invalid email/missing-consent submissions returned expected 200/400 responses; neither submission reaches Brevo contact creation. No test contacts created.
+- Local readiness command correctly reported missing credentials; .env.local contains owner-fillable blanks. Actual Brevo persistence remains unverified.
+
 ## 2026-12-09 - Production preparation
 
 - Preserve landing visuals; contact changed to hello@actmodo.xyz.

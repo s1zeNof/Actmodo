@@ -1,26 +1,30 @@
-# Current state
+﻿# Current state
 
 Updated: 2026-12-09 (Europe/Kyiv).
 
-## Confirmed
+## Confirmed by owner
 
-- Local project: D:/My IT Projects/Actmodo.
-- Landing approved. Preserve layout, colors, typography, styling and animations.
-- Owner purchased actmodo.xyz at Hostinger and created hello@actmodo.xyz.
-- GitHub: https://github.com/s1zeNof/Actmodo; target branch main.
-- Source published to main; initial verified remote commit: e9d2e83c38aeed4c4911a3b7fa0f144e94d1431a. Deployment is still pending owner setup.
-- Owner chose Vercel and will connect GitHub/DNS personally.
-- Code uses server-side Brevo upsert instead of local-file storage.
-- Production SEO targets https://actmodo.xyz; previews are non-indexable.
+- Landing approved; preserve design/colors/motion. Provisional supplied logo/icon replacement is authorized but not final logo approval.
+- Source: https://github.com/s1zeNof/Actmodo, main; local D:/My IT Projects/Actmodo.
+- Vercel deployed successfully; xyz DNS at Hostinger. Live https://www.actmodo.xyz.
+- Contact hello@actmodo.xyz remains unchanged during any website migration.
+- Brevo Free, Actmodo Waitlist list, all four attributes, Contacts > All API key and both Production variables configured. Sender authentication still in progress.
+- actmodo.com ordered through Brevo / Entri / IONOS; IONOS review pending. Intended future primary domain, not active yet.
 
-## External setup pending owner
+## Implemented
 
-Vercel Git integration, Brevo list/attributes/key, Vercel variables, DNS, sender authentication, live waitlist test, privacy/terms content and social accounts. Credentials were not provided. Live Brevo persistence is not verified.
+- Central SITE_URL config defaults to the actual www.xyz production address; no .com redirects. SEO/public URLs/source/origin helpers share it.
+- Local .env.local created only if absent, ignored by Git. Existing secrets preserved. Local Brevo values are not supplied by the agent.
+- Read-only npm run check:waitlist checks list metadata and contact attribute definitions without retrieving/creating contacts.
+- Reviewed provisional wordmark, SVG/ICO/Apple icons from owner assets. Raw src/mockups is ignored because it contains archives/account screenshots.
+- Domain migration/auth callback runbook: docs/domains.md.
 
-## Next scope
+## Verification boundaries
 
-Publish/verify landing, configure waitlist and create social accounts first. Then start /app: project -> context -> AI campaign draft -> editor -> public campaign -> participation/feedback. Auth/database choices remain proposals.
+Read-only live checks confirm xyz redirects to www.xyz and landing/robots/sitemap are reachable. No production test contacts are authorized. Live Brevo writes and private Vercel values are not verified. Unit/browser tests use mocks. Local readiness check requires owner-filled credentials.
 
-## Validation
+Latest checks: TypeScript/build/formatting, 34 unit tests, responsive browser smoke and icon endpoints pass. Production invalid email and missing-consent requests returned 400 before any provider call. Local read-only Brevo check reports missing credentials as expected.
 
-TypeScript, production build, formatting, 21 mocked Brevo tests and production browser smoke passed on 2026-12-09. See CHANGELOG.md. Browser submissions must be mocked or use a controlled test list, never generated contacts in production.
+## Remaining owner tasks
+
+Complete Brevo authentication, optionally permit an owner-controlled persistence test, final logo approval, legal content/social accounts, await IONOS and connect .com to Vercel before approving migration. /app is explicitly out of scope until a new request.

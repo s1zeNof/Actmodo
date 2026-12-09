@@ -7,6 +7,16 @@
   --border: #e5eaf0;
   --lime: #c6f432;
 }
+.logo-image {
+  display: block;
+  width: 148px;
+  height: 38px;
+  object-fit: contain;
+}
+.sidebar .logo-image {
+  width: 118px;
+  height: 30px;
+}
 * {
   box-sizing: border-box;
 }

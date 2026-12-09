@@ -24,3 +24,6 @@ Thumbs.db
 # Generated visual checks, not required to deploy
 docs/desktop.png
 docs/mobile.png
+# Local brand references include archives and private account screenshots.
+# Only reviewed deployment assets under public/brand are published.
+src/mockups/
