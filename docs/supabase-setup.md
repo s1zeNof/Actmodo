@@ -17,7 +17,7 @@ Nothing has been created in your Supabase account by the agent. Use a Free proje
 ## 1. Create project and schema
 
 1. Create a new Supabase project for Actmodo, choose the appropriate region and keep the generated database password private.
-2. In SQL Editor run the complete committed migration supabase/migrations/202612090001_foundation.sql once. It is transactional. It creates the application tables/RPCs/RLS and a locked early_access plan; it does not change the marketing waitlist or create users.
+2. In SQL Editor run the complete committed migrations in order (`supabase/migrations/202612090001_foundation.sql`, then `supabase/migrations/202612090002_campaigns.sql`). They are transactional and create the application tables/RPCs/RLS (foundation + campaigns/budget ledger) without changing the marketing waitlist or creating users.
 3. Alternatively, with Supabase CLI installed/authenticated: link the project and run `supabase db push`. Keep migrations in source control. Do not rerun a migration already applied via SQL Editor without reconciling CLI migration history.
 4. Keep only public/graphql_public exposed in the Data API; do not expose private. No browser/service-role database client is needed.
 

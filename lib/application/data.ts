@@ -1,7 +1,8 @@
 import "server-only";
+import { workspaceLogoUrl } from "./logo-url";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { supabaseServer } from "../supabase/server";
+import { supabasePublic, supabaseServer } from "../supabase/server";
 import { applicationConfig } from "./config";
 export const requireUser = cache(async () => {
   const config = applicationConfig();
@@ -25,6 +26,8 @@ export type Workspace = {
   name: string;
   slug: string;
   plan_key: string;
+  logo_path?: string | null;
+  logo_url?: string | null;
 };
 export type Project = {
   id: string;
@@ -44,6 +47,58 @@ export type Source = {
   created_at: string;
 };
 export type Event = { id: number; event_type: string; created_at: string };
+export type Campaign = {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  title: string;
+  slug: string;
+  goal: string;
+  summary: string;
+  status: "draft" | "published" | "archived";
+  draft_source: "manual" | "template" | "ai";
+  published_at: string | null;
+  published_slug: string | null;
+  published_revision: number;
+  created_at: string;
+  updated_at: string;
+};
+export type CampaignTask = {
+  id: string;
+  campaign_id: string;
+  position: number;
+  kind: "learn" | "test" | "action" | "feedback";
+  title: string;
+  instruction: string;
+  required: boolean;
+};
+export type CampaignSubmission = {
+  id: string;
+  campaign_id: string;
+  review_status: "new" | "reviewed" | "needs_followup";
+  campaign_revision: number;
+  task_snapshot: { id: string; title: string }[];
+  participant_name: string;
+  participant_contact: string;
+  completed_task_ids: string[];
+  feedback: string;
+  created_at: string;
+};
+export type PublishedCampaign = {
+  workspace_name: string;
+  workspace_logo_path?: string | null;
+  workspace_slug: string;
+  project_name: string;
+  campaign: {
+    id: string;
+    title: string;
+    slug: string;
+    goal: string;
+    summary: string;
+    published_at: string | null;
+  };
+  tasks: Omit<CampaignTask, "campaign_id">[];
+};
 function checked<T>(result: { data: T | null; error: unknown }): T {
   if (result.error || !result.data)
     throw new Error("Workspace data is unavailable. Please retry.");
@@ -51,12 +106,13 @@ function checked<T>(result: { data: T | null; error: unknown }): T {
 }
 export const workspaceList = cache(async () => {
   const { db } = await requireUser();
-  return checked(
+  const rows = checked(
     await db
       .from("workspaces")
-      .select("id,name,slug,plan_key")
+      .select("id,name,slug,plan_key,logo_path")
       .order("created_at"),
   ) as Workspace[];
+  return rows.map(w => ({...w, logo_url: workspaceLogoUrl(w.logo_path, process.env.SUPABASE_URL)}));
 });
 export const requireWorkspace = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -72,10 +128,11 @@ export const requireWorkspace = cache(async (id: string) => {
   const workspace = checked(
     await db
       .from("workspaces")
-      .select("id,name,slug,plan_key")
+      .select("id,name,slug,plan_key,logo_path")
       .eq("id", id)
       .single(),
   ) as Workspace;
+  workspace.logo_url = workspaceLogoUrl(workspace.logo_path, process.env.SUPABASE_URL);
   return { db, user, workspace, role: member.data.role as string };
 });
 export const workspaceData = cache(async (id: string) => {
@@ -128,3 +185,85 @@ export const workspaceData = cache(async (id: string) => {
     },
   };
 });
+export const workspaceCampaigns = cache(async (id: string) => {
+  const access = await requireWorkspace(id);
+  const [campaigns, tasks, submissions] = await Promise.all([
+    access.db
+      .from("campaigns")
+      .select("*")
+      .eq("workspace_id", id)
+      .order("updated_at", { ascending: false }),
+    access.db
+      .from("campaign_tasks")
+      .select("id,campaign_id")
+      .eq("workspace_id", id),
+    access.db
+      .from("campaign_submissions")
+      .select("id,campaign_id")
+      .eq("workspace_id", id),
+  ]);
+  return {
+    campaigns: checked(campaigns) as Campaign[],
+    taskRows: checked(tasks) as { id: string; campaign_id: string }[],
+    submissionRows: checked(submissions) as {
+      id: string;
+      campaign_id: string;
+    }[],
+  };
+});
+export const workspaceCampaignDetail = cache(
+  async (workspaceId: string, campaignId: string) => {
+    if (!/^[0-9a-f-]{36}$/i.test(campaignId)) notFound();
+    const access = await requireWorkspace(workspaceId);
+    const [campaign, tasks, submissions] = await Promise.all([
+      access.db
+        .from("campaigns")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .eq("id", campaignId)
+        .maybeSingle(),
+      access.db
+        .from("campaign_tasks")
+        .select("id,campaign_id,position,kind,title,instruction,required")
+        .eq("workspace_id", workspaceId)
+        .eq("campaign_id", campaignId)
+        .order("position"),
+      access.db
+        .from("campaign_submissions")
+        .select(
+          "*",
+        )
+        .eq("workspace_id", workspaceId)
+        .eq("campaign_id", campaignId)
+        .order("created_at", { ascending: false })
+        .limit(100),
+    ]);
+    if (campaign.error)
+      throw new Error("Campaign data is unavailable. Please retry.");
+    if (!campaign.data) notFound();
+    return {
+      ...access,
+      campaign: campaign.data as Campaign,
+      tasks: checked(tasks) as CampaignTask[],
+      submissions: checked(submissions) as CampaignSubmission[],
+    };
+  },
+);
+export const publishedCampaign = cache(
+  async (workspaceSlug: string, campaignSlug: string) => {
+    const config = applicationConfig();
+    if (!config.enabled || !config.configured) return null;
+    if (
+      !/^[a-z0-9][a-z0-9-]{1,47}$/.test(workspaceSlug) ||
+      !/^[a-z0-9][a-z0-9-]{1,47}$/.test(campaignSlug)
+    )
+      return null;
+    const db = supabasePublic();
+    const { data, error } = await db.rpc("get_published_campaign", {
+      p_workspace_slug: workspaceSlug,
+      p_campaign_slug: campaignSlug,
+    });
+    if (error || !data) return null;
+    return data as PublishedCampaign;
+  },
+);

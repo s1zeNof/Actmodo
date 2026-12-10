@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
+  Megaphone,
   BookOpen,
   Users,
   Settings,
@@ -49,6 +50,7 @@ export function AppShell({
   const navigation = [
     { title: "Overview", suffix: "", icon: LayoutDashboard },
     { title: "Projects", suffix: "/projects", icon: FolderKanban },
+    { title: "Campaigns", suffix: "/campaigns", icon: Megaphone },
     { title: "Knowledge", suffix: "/knowledge", icon: BookOpen },
     { title: "Team", suffix: "/team", icon: Users },
     { title: "Settings", suffix: "/settings", icon: Settings },
@@ -97,7 +99,7 @@ export function AppShell({
             {preview ? (
               <LockKeyhole size={18} />
             ) : (
-              current.name.slice(0, 1).toUpperCase()
+              current.logo_url ? <img src={current.logo_url} alt="" width={36} height={36} /> : current.name.slice(0, 1).toUpperCase()
             )}
           </span>
           <span>
@@ -136,7 +138,7 @@ export function AppShell({
             ) : (
               <Link
                 onClick={() => setOpen(false)}
-                className={`a-nav-item ${path === base + suffix || (suffix === "/projects" && path.startsWith(base + "/projects/")) ? "active" : ""}`}
+                className={`a-nav-item ${path === base + suffix || (suffix === "/projects" && path.startsWith(base + "/projects/")) || (suffix === "/campaigns" && path.startsWith(base + "/campaigns/")) ? "active" : ""}`}
                 key={title}
                 href={base + suffix}
               >
@@ -186,8 +188,12 @@ export function AppShell({
             <strong>
               {preview
                 ? "Design preview"
-                : navigation.find((n) => path === base + n.suffix)?.title ||
-                  "Project"}
+                : navigation.find(
+                    (n) =>
+                      path === base + n.suffix ||
+                      (n.suffix !== "" &&
+                        path.startsWith(`${base}${n.suffix}/`)),
+                  )?.title || "Project"}
             </strong>
           </div>
           <div className="a-topbar-actions">

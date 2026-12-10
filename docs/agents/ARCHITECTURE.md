@@ -17,8 +17,9 @@ app/page.tsx + components/landing.tsx + app/globals.css remain unchanged. lib/si
 - components/application: shell, onboarding/action forms, dashboard, knowledge and honest empty states.
 - lib/application/auth-flow.ts and /auth/callback: shared email/Google/Discord PKCE, getUser and explicit Early Access approval. Strict provider/authorize URL checks, local sign-out on denial, fixed retry destinations. No arbitrary redirects.
 - components/application/social-sign-in.tsx: provider pending/error states and local vector icons. scripts/test-auth-local.cjs runs loopback-only auth browser fixtures, with no real providers/accounts/email.
-- supabase/migrations: profiles, workspaces, memberships, projects, knowledge, invitations, plans, flags, usage and audit. RLS plus narrow fixed-search-path security-definer RPCs. No API access to private allowlist.
-- lib/ai/provider.ts: provider-independent draft contract; current factory always rejects, preventing paid requests.
+- supabase/migrations: `202612090001_foundation.sql` (profiles, workspaces, memberships, projects, knowledge, invitations, plans, flags, usage, audit) and `202612090002_campaigns.sql` (campaigns, campaign_tasks, campaign_submissions, atomic `reserve_ai_budget`, and narrow anon-callable `get_published_campaign` / `submit_campaign_entry` RPCs). No direct anon table access.
+- app/p/[workspaceSlug]/[campaignSlug]: public participant page for published campaigns only, using scoped `app/p/campaign.css` and `supabasePublic()` publishable-key RPC client.
+- lib/ai/provider.ts: provider-independent draft contract (paid factory still rejects) plus deterministic `buildStructuredDraft` grounded in saved project context.
 - PGlite tests execute PostgreSQL migration with synthetic auth fixtures and roles. Browser preview smoke tests require no external accounts.
 
 Route map and security/technical-debt details: docs/application-foundation.md. Owner setup: docs/supabase-setup.md. Domain/auth migration: docs/domains.md.

@@ -1,5 +1,4 @@
 export const plannedModules = [
-  { key: "campaigns", name: "Campaigns", group: "Create" },
   { key: "testnet", name: "Testnet Lab", group: "Activate" },
   { key: "learning", name: "Learning flows", group: "Activate" },
   { key: "analytics", name: "Growth intelligence", group: "Transform" },
@@ -10,6 +9,7 @@ export const plannedModules = [
 export const releasedModules = new Set([
   "overview",
   "projects",
+  "campaigns",
   "knowledge",
   "team",
   "settings",

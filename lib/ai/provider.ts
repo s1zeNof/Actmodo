@@ -6,7 +6,12 @@ export interface CampaignBrief {
 export interface CampaignDraft {
   title: string;
   description: string;
-  tasks: { title: string; instruction: string }[];
+  tasks: {
+    kind: "learn" | "test" | "action" | "feedback";
+    title: string;
+    instruction: string;
+    required: boolean;
+  }[];
 }
 export interface CampaignProvider {
   readonly id: string;
@@ -17,10 +22,60 @@ export interface CampaignProvider {
 }
 export class AiUnavailableError extends Error {
   constructor() {
-    super("AI generation is not enabled in Application Foundation.");
+    super("AI generation is not enabled in Early Access yet.");
   }
 }
 export function getCampaignProvider(): CampaignProvider {
-  // No paid provider can be selected or called in this stage.
+  // No paid provider can be selected or called without explicit owner approval & non-zero AI budget.
   throw new AiUnavailableError();
+}
+
+/** Deterministic structured draft built locally from saved project context (no paid AI calls). */
+export function buildStructuredDraft(input: {
+  projectName: string;
+  projectDescription: string;
+  goal: string;
+  sourceTitles: string[];
+}): CampaignDraft {
+  const goal =
+    input.goal.trim() ||
+    `Introduce ${input.projectName} and gather early product feedback`;
+  const contextLine = input.sourceTitles.length
+    ? `Grounded in project context: ${input.sourceTitles.slice(0, 3).join(", ")}.`
+    : input.projectDescription.trim() ||
+      `Help community members understand ${input.projectName}, try a concrete step, and report what worked.`;
+  return {
+    title: `${input.projectName}: ${goal.slice(0, 72)}`,
+    description: `${goal}. ${contextLine}`.slice(0, 2000),
+    tasks: [
+      {
+        kind: "learn",
+        title: `Understand ${input.projectName}`,
+        instruction: input.sourceTitles[0]
+          ? `Review "${input.sourceTitles[0]}" and note the main problem ${input.projectName} solves.`
+          : `Read the project overview and confirm what ${input.projectName} helps your team do.`,
+        required: true,
+      },
+      {
+        kind: "test",
+        title: "Complete the core product flow",
+        instruction: `Walk through the primary flow for "${goal}" and check where friction appears.`,
+        required: true,
+      },
+      {
+        kind: "action",
+        title: "Share a concrete takeaway",
+        instruction:
+          "Write down one step that felt clear and one step that felt confusing.",
+        required: false,
+      },
+      {
+        kind: "feedback",
+        title: "Submit structured feedback",
+        instruction:
+          "Use the feedback box below to report bugs, unclear copy, or missing steps.",
+        required: true,
+      },
+    ],
+  };
 }

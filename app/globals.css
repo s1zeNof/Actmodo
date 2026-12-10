@@ -17,8 +17,8 @@
   width: 118px;
   height: 30px;
 }
-.logo-switch {
-  display: grid;
+.logo.logo-switch {
+  display: inline-grid;
 }
 .logo-switch .logo-image {
   grid-area: 1 / 1;

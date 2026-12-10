@@ -2,11 +2,13 @@
 import {
   useActionState,
   startTransition,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
 import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 import type { ActionState } from "../../lib/application/validation";
+import { LogoPicker } from "./workspace-logo";
 import { createWorkspace } from "../../lib/application/actions";
 export function ActionForm({
   action,
@@ -14,16 +16,25 @@ export function ActionForm({
   label = "Save changes",
   pendingLabel = "Saving…",
   className = "",
+  secondaryAction,
+  hideSubmit = false,
+  externalError = "",
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   children: ReactNode;
   label?: string;
   pendingLabel?: string;
   className?: string;
+  secondaryAction?: ReactNode;
+  hideSubmit?: boolean;
+  externalError?: string;
 }) {
   const [state, dispatch, pending] = useActionState(action, {});
+  const message = externalError || state.error || state.success || "";
+  const isError = Boolean(externalError || state.error);
   return (
     <form
+      noValidate
       className={`a-form ${className}`}
       aria-busy={pending}
       onSubmit={(event) => {
@@ -34,43 +45,162 @@ export function ActionForm({
     >
       <fieldset disabled={pending}>
         {children}
-        <button className="a-button" type="submit">
-          {pending ? <LoaderCircle className="a-spin" size={16} /> : null}
-          {pending ? pendingLabel : label}
-          {!pending && <ArrowRight size={15} />}
-        </button>
+        {(secondaryAction || !hideSubmit) && (
+          <div className="a-form-actions">
+            {secondaryAction}
+            {!hideSubmit && (
+              <button className="a-button" type="submit">
+                {pending ? <LoaderCircle className="a-spin" size={16} /> : null}
+                {pending ? pendingLabel : label}
+                {!pending && <ArrowRight size={15} />}
+              </button>
+            )}
+          </div>
+        )}
       </fieldset>
-      <p
-        className={state.error ? "a-message error" : "a-message"}
-        role="status"
-      >
-        {state.error || state.success || ""}
+      <p className={isError ? "a-message error" : "a-message"} role="status">
+        {message}
       </p>
     </form>
   );
 }
+const ONBOARDING_STORAGE_KEY = "actmodo:onboarding-draft";
+const EMPTY_ONBOARDING = {
+  displayName: "",
+  workspaceName: "",
+  workspaceSlug: "",
+  projectName: "",
+};
 export function OnboardingForm() {
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState({
-    displayName: "",
-    workspaceName: "",
-    workspaceSlug: "",
-    projectName: "",
-  });
-  const update = (key: keyof typeof values, value: string) =>
+  const [values, setValues] = useState(EMPTY_ONBOARDING);
+  const [stepError, setStepError] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(ONBOARDING_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          step?: number;
+          values?: Partial<typeof EMPTY_ONBOARDING>;
+        };
+        if (parsed.values) {
+          setValues({
+            displayName: String(parsed.values.displayName || ""),
+            workspaceName: String(parsed.values.workspaceName || ""),
+            workspaceSlug: String(parsed.values.workspaceSlug || ""),
+            projectName: String(parsed.values.projectName || ""),
+          });
+        }
+        if (
+          typeof parsed.step === "number" &&
+          parsed.step >= 0 &&
+          parsed.step <= 2
+        ) {
+          setStep(parsed.step);
+        }
+      }
+    } catch {
+      /* Ignore storage access errors in private browsing. */
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.sessionStorage.setItem(
+        ONBOARDING_STORAGE_KEY,
+        JSON.stringify({ step, values }),
+      );
+    } catch {
+      /* Ignore storage quota errors. */
+    }
+  }, [hydrated, step, values]);
+
+  const update = (key: keyof typeof values, value: string) => {
+    setStepError("");
     setValues((previous) => ({ ...previous, [key]: value }));
+  };
+
+  const nextStep = () => {
+    if (step === 0) {
+      if (!values.displayName.trim()) {
+        setStepError("Enter your name to continue.");
+        return;
+      }
+      if (values.workspaceName.trim().length < 2) {
+        setStepError("Workspace name must be at least 2 characters.");
+        return;
+      }
+      if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(values.workspaceSlug.trim())) {
+        setStepError(
+          "Workspace handle must use 2–48 lowercase letters, numbers, or hyphens.",
+        );
+        return;
+      }
+    }
+    if (step === 1 && values.projectName.trim().length < 2) {
+      setStepError("Project name must be at least 2 characters.");
+      return;
+    }
+    setStepError("");
+    setStep(step + 1);
+  };
+
   const labels = ["Your workspace", "Your first project", "Ready to begin"];
   return (
     <div className="a-onboarding-form">
-      <div className="a-steps">
-        {labels.map((label, index) => (
-          <span key={label} className={index <= step ? "active" : ""}>
-            <i>{index < step ? <Check size={12} /> : index + 1}</i>
-            {label}
-          </span>
-        ))}
+      <div className="a-steps" aria-label="Onboarding progress">
+        {labels.map((label, index) => {
+          const stateClass =
+            index < step ? "done" : index === step ? "current" : "";
+          return (
+            <div key={label} className={`a-step-item ${stateClass}`}>
+              <span className="a-step-node">
+                <i>{index < step ? <Check size={12} /> : index + 1}</i>
+                <span>{label}</span>
+              </span>
+              {index < labels.length - 1 && (
+                <span
+                  className={`a-step-line ${index < step ? "done" : ""}`}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
-      <ActionForm action={createWorkspace} label="Create workspace">
+      <ActionForm
+        action={createWorkspace}
+        label="Create workspace"
+        hideSubmit={step < 2}
+        externalError={stepError}
+        secondaryAction={
+          <>
+            {step > 0 && (
+              <button
+                type="button"
+                className="a-button secondary"
+                onClick={() => {
+                  setStepError("");
+                  setStep(step - 1);
+                }}
+              >
+                Back
+              </button>
+            )}
+            {step < 2 && (
+              <button type="button" className="a-button" onClick={nextStep}>
+                Continue <ArrowRight size={15} />
+              </button>
+            )}
+          </>
+        }
+      >
+        <div hidden={step !== 0}><LogoPicker /></div>
         {step !== 0 && (
           <>
             <input
@@ -172,30 +302,6 @@ export function OnboardingForm() {
             </p>
           </div>
         )}
-        <div className="a-form-navigation">
-          {step > 0 && (
-            <button
-              type="button"
-              className="a-button secondary"
-              onClick={() => setStep(step - 1)}
-            >
-              Back
-            </button>
-          )}
-          {step < 2 && (
-            <button
-              type="button"
-              className="a-button"
-              onClick={(e) => {
-                const form = e.currentTarget.closest("form");
-                if (form?.reportValidity()) setStep(step + 1);
-              }}
-            >
-              Continue <ArrowRight size={15} />
-            </button>
-          )}
-        </div>
-        <style>{`.a-onboarding-form ${step < 2 ? '.a-form fieldset > button[type="submit"]{display:none}' : ".a-form-navigation{margin-bottom:16px}"}`}</style>
       </ActionForm>
     </div>
   );

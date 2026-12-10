@@ -2,8 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { supabaseServer } from "../supabase/server";
+import { supabasePublic, supabaseServer } from "../supabase/server";
 import { SITE_URL } from "../site";
+import { buildTemplateDraft } from "./campaign-templates";
+import { updateWorkspaceLogo } from "./branding-actions";
+import { normalizeLogo } from "./logo-image";
 import { applicationConfig, authOrigin } from "./config";
 import { requireUser, requireWorkspace } from "./data";
 import { socialProvider, validAuthorizationUrl } from "./auth-flow";
@@ -12,6 +15,10 @@ import {
   projectSchema,
   sourceSchema,
   invitationSchema,
+  createCampaignSchema,
+  updateCampaignSchema,
+  campaignStatusSchema,
+  publicSubmissionSchema,
   type ActionState,
 } from "./validation";
 
@@ -139,6 +146,10 @@ export async function createWorkspace(
   const input = onboardingSchema.safeParse(Object.fromEntries(form));
   if (!input.success) return { error: input.error.issues[0].message };
   const i = input.data;
+  const logo = form.get("logo");
+  if (logo instanceof File && logo.size) {
+    try { await normalizeLogo(logo); } catch { return { error: "Choose a valid PNG, JPEG or WebP smaller than 2 MB." }; }
+  }
   const { data, error } = await db.rpc("create_workspace", {
     p_name: i.workspaceName,
     p_slug: i.workspaceSlug,
@@ -147,6 +158,11 @@ export async function createWorkspace(
   });
   if (error || !data) return failure(error || {});
   revalidatePath("/app");
+  if (logo instanceof File && logo.size) {
+    const upload = new FormData(); upload.set("workspaceId", data); upload.set("logo", logo);
+    const result = await updateWorkspaceLogo({}, upload);
+    if (result.error) redirect(`/app/w/${data}/settings?logo=retry`);
+  }
   redirect(`/app/w/${data}`);
 }
 export async function createProject(
@@ -242,4 +258,211 @@ export async function acceptInvitation(
   if (error || !data) return failure(error || {});
   revalidatePath("/app");
   redirect(`/app/w/${data}`);
+}
+export async function createCampaign(
+  _previous: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const input = createCampaignSchema.safeParse({
+    workspaceId: form.get("workspaceId"),
+    projectId: form.get("projectId"),
+    title: form.get("title"),
+    slug: form.get("slug"),
+    goal: String(form.get("goal") || ""),
+    summary: String(form.get("summary") || ""),
+    draftSource: form.get("templateId") === "blank" ? "manual" : "template",
+    templateId: form.get("templateId"),
+  });
+  if (!input.success) return { error: input.error.issues[0].message };
+  const i = input.data;
+  const { db, role } = await requireWorkspace(i.workspaceId);
+  if (role === "viewer") return { error: "Your role is read-only." };
+
+  let title = i.title;
+  let summary = i.summary;
+  let tasks: {
+    kind: "learn" | "test" | "action" | "feedback";
+    title: string;
+    instruction: string;
+    required: boolean;
+  }[] = [];
+
+  if (i.draftSource === "template") {
+    const [projectRes, sourcesRes] = await Promise.all([
+      db
+        .from("projects")
+        .select("name,description")
+        .eq("workspace_id", i.workspaceId)
+        .eq("id", i.projectId)
+        .maybeSingle(),
+      db
+        .from("knowledge_sources")
+        .select("title")
+        .eq("workspace_id", i.workspaceId)
+        .eq("project_id", i.projectId)
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+    if (projectRes.error || !projectRes.data)
+      return { error: "Select a valid project in this workspace." };
+    const draft = buildTemplateDraft(i.templateId, {
+      projectName: projectRes.data.name,
+      description: projectRes.data.description,
+      goal: i.goal || i.title,
+      sourceTitles: (sourcesRes.data || []).map((s) => s.title),
+    });
+    title = i.title || draft.title;
+    summary = i.summary || draft.description;
+    tasks = draft.tasks;
+  }
+
+  const { data, error } = await db.rpc("create_campaign", {
+    p_workspace_id: i.workspaceId,
+    p_project_id: i.projectId,
+    p_title: title,
+    p_slug: i.slug,
+    p_goal: i.goal,
+    p_summary: summary,
+    p_draft_source: i.draftSource,
+    p_tasks: tasks,
+  });
+  if (error || !data) return failure(error || {});
+  revalidatePath(`/app/w/${i.workspaceId}`);
+  revalidatePath(`/app/w/${i.workspaceId}/campaigns`);
+  redirect(`/app/w/${i.workspaceId}/campaigns/${data}`);
+}
+export async function updateCampaign(
+  _previous: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  let parsedTasks: unknown = [];
+  try {
+    parsedTasks = JSON.parse(String(form.get("tasks") || "[]"));
+  } catch {
+    return { error: "Invalid campaign tasks format." };
+  }
+  const input = updateCampaignSchema.safeParse({
+    workspaceId: form.get("workspaceId"),
+    campaignId: form.get("campaignId"),
+    title: form.get("title"),
+    slug: form.get("slug"),
+    goal: String(form.get("goal") || ""),
+    summary: String(form.get("summary") || ""),
+    tasks: parsedTasks,
+  });
+  if (!input.success) return { error: input.error.issues[0].message };
+  const i = input.data;
+  const { db, role, workspace } = await requireWorkspace(i.workspaceId);
+  if (role === "viewer") return { error: "Your role is read-only." };
+  const { error } = await db.rpc("update_campaign", {
+    p_workspace_id: i.workspaceId,
+    p_campaign_id: i.campaignId,
+    p_title: i.title,
+    p_slug: i.slug,
+    p_goal: i.goal,
+    p_summary: i.summary,
+    p_tasks: i.tasks,
+  });
+  if (error) {
+    if (error.message?.includes("at least one task"))
+      return { error: "Published campaigns require at least one task." };
+    return failure(error);
+  }
+  revalidatePath(`/app/w/${i.workspaceId}/campaigns`);
+  revalidatePath(`/app/w/${i.workspaceId}/campaigns/${i.campaignId}`);
+  revalidatePath(`/p/${workspace.slug}/${i.slug}`);
+  return { success: "Campaign changes saved." };
+}
+export async function setCampaignStatus(
+  _previous: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const input = campaignStatusSchema.safeParse({
+    workspaceId: form.get("workspaceId"),
+    campaignId: form.get("campaignId"),
+    status: form.get("status"),
+  });
+  if (!input.success) return { error: input.error.issues[0].message };
+  const i = input.data;
+  const { db, role, workspace } = await requireWorkspace(i.workspaceId);
+  if (role === "viewer") return { error: "Your role is read-only." };
+  const { error } = await db.rpc("set_campaign_status", {
+    p_workspace_id: i.workspaceId,
+    p_campaign_id: i.campaignId,
+    p_status: i.status,
+  });
+  if (error) {
+    if (error.message?.includes("at least one task"))
+      return { error: "Add at least one task before publishing." };
+    return failure(error);
+  }
+  revalidatePath(`/app/w/${i.workspaceId}`);
+  revalidatePath(`/app/w/${i.workspaceId}/campaigns`);
+  revalidatePath(`/app/w/${i.workspaceId}/campaigns/${i.campaignId}`);
+  revalidatePath(`/p/${workspace.slug}`);
+  return {
+    success:
+      i.status === "published"
+        ? "Campaign published. Participants can now open the public link."
+        : i.status === "archived"
+          ? "Campaign archived and removed from public access."
+          : "Campaign moved back to draft.",
+  };
+}
+export async function submitCampaignEntry(
+  _previous: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const config = applicationConfig();
+  if (!config.enabled || !config.configured)
+    return { error: "Public campaigns are not enabled yet." };
+  const completedTaskIds = form
+    .getAll("completedTaskIds")
+    .map((v) => String(v))
+    .filter(Boolean);
+  const input = publicSubmissionSchema.safeParse({
+    workspaceSlug: form.get("workspaceSlug"),
+    campaignSlug: form.get("campaignSlug"),
+    participantName: String(form.get("participantName") || ""),
+    participantContact: String(form.get("participantContact") || ""),
+    completedTaskIds,
+    feedback: String(form.get("feedback") || ""),
+  });
+  if (!input.success) return { error: input.error.issues[0].message };
+  const i = input.data;
+  try {
+    const db = supabasePublic();
+    const { error } = await db.rpc("submit_campaign_entry", {
+      p_workspace_slug: i.workspaceSlug,
+      p_campaign_slug: i.campaignSlug,
+      p_participant_name: i.participantName,
+      p_participant_contact: i.participantContact,
+      p_completed_task_ids: i.completedTaskIds,
+      p_feedback: i.feedback,
+    });
+    if (error) {
+      if (error.message?.includes("required tasks"))
+        return { error: "Complete all required tasks before submitting." };
+      if (error.code === "42501")
+        return { error: "This campaign is no longer accepting submissions." };
+      return { error: "Could not submit your response. Please try again." };
+    }
+    return {
+      success: "Submission recorded. Thank you for helping shape this product.",
+    };
+  } catch {
+    return { error: "Campaign submission is temporarily unavailable." };
+  }
+}
+
+export async function reviewCampaignSubmission(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ workspaceId: z.uuid(), submissionId: z.uuid(), status: z.enum(["new", "reviewed", "needs_followup"]) }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: "Choose a valid response and review status." };
+  const { workspaceId, submissionId, status } = input.data;
+  const { db, role } = await requireWorkspace(workspaceId);
+  if (role === "viewer") return { error: "Your role is read-only." };
+  const { error } = await db.rpc("review_campaign_submission", { p_workspace_id: workspaceId, p_submission_id: submissionId, p_status: status });
+  if (error) return failure(error);
+  revalidatePath(`/app/w/${workspaceId}/campaigns`, "layout");
+  return { success: "Review status saved." };
 }

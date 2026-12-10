@@ -50,4 +50,42 @@ export const invitationSchema = z.object({
   email: z.email().max(254),
   role: z.enum(["admin", "member", "viewer"]),
 });
+export const campaignTaskSchema = z.object({
+  kind: z.enum(["learn", "test", "action", "feedback"]),
+  title: z.string().trim().min(2).max(120),
+  instruction: z.string().trim().max(1000),
+  required: z.boolean(),
+});
+export const createCampaignSchema = z.object({
+  workspaceId: z.uuid(),
+  projectId: z.uuid(),
+  title: z.string().trim().min(2).max(120),
+  slug,
+  goal: z.string().trim().max(500),
+  summary: z.string().trim().max(2000),
+  draftSource: z.enum(["manual", "template"]),
+  templateId: z.enum(["onboarding", "feedback", "testnet", "learning", "blank"]),
+});
+export const updateCampaignSchema = z.object({
+  workspaceId: z.uuid(),
+  campaignId: z.uuid(),
+  title: z.string().trim().min(2).max(120),
+  slug,
+  goal: z.string().trim().max(500),
+  summary: z.string().trim().max(2000),
+  tasks: z.array(campaignTaskSchema).max(12),
+});
+export const campaignStatusSchema = z.object({
+  workspaceId: z.uuid(),
+  campaignId: z.uuid(),
+  status: z.enum(["draft", "published", "archived"]),
+});
+export const publicSubmissionSchema = z.object({
+  workspaceSlug: slug,
+  campaignSlug: slug,
+  participantName: z.string().trim().max(80),
+  participantContact: z.string().trim().max(160),
+  completedTaskIds: z.array(z.uuid()).max(50),
+  feedback: z.string().trim().min(2).max(2000),
+});
 export type ActionState = { error?: string; success?: string };

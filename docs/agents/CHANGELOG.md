@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 - Header logo-switch fix and Campaigns vertical slice
+
+- Fix landing header regression in `app/globals.css` by specifying `.logo.logo-switch { display: inline-grid; }` so `.logo { display: inline-flex }` no longer places both wordmark SVGs side-by-side (restoring desktop nav centering, fixed-position scroll crossfade and mobile header fit).
+- Implement Campaigns vertical slice (`202612090002_campaigns.sql`, workspace `/app/w/:workspaceId/campaigns` and `/campaigns/:campaignId` editor, public `/p/:workspaceSlug/:campaignSlug` participant checklist & feedback route, deterministic `buildStructuredDraft`, and atomic `reserve_ai_budget` SQL ledger).
+- Keep paid AI providers disabled (`ai_request_limit = 0`, `getCampaignProvider()` rejects) and keep `/p/` closed when `APP_ACCESS_MODE` is closed or campaign is not `published`.
+
 ## 2026-12-09 - Google, Discord and email sign-in
 
 - Implement social provider buttons alongside email links, preserving invite-only/configured gates and approved landing/header/waitlist.

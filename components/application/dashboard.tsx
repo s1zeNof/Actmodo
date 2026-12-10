@@ -79,7 +79,8 @@ export function Dashboard({
           <p>
             Your workspace and project context come first.
             <br />
-            Campaigns and AI-assisted creation are the next chapter.
+            Build campaign drafts from your project context and publish when
+            ready.
           </p>
           <span className="a-progress-caption">
             {steps.filter((s) => s.done).length} of 3 foundation steps complete
