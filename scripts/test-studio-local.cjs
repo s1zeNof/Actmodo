@@ -52,6 +52,7 @@ async function freePort(port) {
         ].join("_"),
         APP_ACCESS_MODE: "invite-only",
         APP_AUTH_ORIGIN: "http://127.0.0.1:3110",
+        ANALYTICS_ENABLED: "true",
         AI_CAMPAIGN_ENABLED: "true",
         AI_CONTEXT_SHARING_APPROVED: "true",
         AI_PROVIDER: "openai",

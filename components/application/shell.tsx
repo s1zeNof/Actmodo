@@ -30,6 +30,7 @@ export function AppShell({
   events,
   name,
   preview = false,
+  platformAdmin = false,
 }: {
   children: React.ReactNode;
   workspaces: Workspace[];
@@ -38,6 +39,7 @@ export function AppShell({
   events: Event[];
   name: string;
   preview?: boolean;
+  platformAdmin?: boolean;
 }) {
   const path = usePathname();
   const router = useRouter();
@@ -252,6 +254,9 @@ export function AppShell({
                   <>
                     <Link href="/app/invitations">Your invitations</Link>
                     <Link href="/app/onboarding">Create workspace</Link>
+                    {platformAdmin && (
+                      <Link href="/app/admin">Platform administration</Link>
+                    )}
                     <form action={signOut}>
                       <button className="a-button secondary">
                         <LogOut size={14} />

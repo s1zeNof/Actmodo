@@ -42,12 +42,13 @@ const add = (name, ok, detail) => checks.push({ name, ok, detail });
     add(
       "Database release schema",
       response.ok &&
-        data?.schema_version >= 7 &&
+        data?.schema_version >= 8 &&
+        data?.platform_admin_pipeline &&
         data?.ai_draft_pipeline &&
         data?.campaign_snapshots &&
         data?.participation_guards &&
         data?.rls_enabled,
-      "Apply all outstanding migrations in filename order, including 202612110003_ai_draft_requests.sql.",
+      "Apply all outstanding migrations in filename order, including 202612110004_platform_admin.sql.",
     );
     add(
       "Logo bucket verification",

@@ -22,6 +22,7 @@ Keep application access closed during the schema/deployment transition. Apply on
 5. `202612110001_empty_draft_snapshots.sql`
 6. `202612110002_mvp_participation.sql`
 7. `202612110003_ai_draft_requests.sql`
+8. `202612110004_platform_admin.sql`
 
 Use Supabase SQL Editor or the existing migration workflow, reconciling history rather than rerunning files. Migration 6 preserves existing responses and replaces the public submission RPC signature. Old open participant tabs must reload after the rollout. The manual campaign flow needs no new paid service, service-role key or environment variable. Real AI drafting additionally needs the explicitly approved settings in [AI drafting](ai-drafting.md); all remain disabled by default.
 
@@ -67,3 +68,7 @@ Before inviting external testers, the owner must also resolve the existing priva
 `npm test` validates PostgreSQL migrations/RLS and submission/idempotency/version/consent/rate boundaries, plus CSV/validation/image/template helpers. `npm run build` then `npm run test:studio` exercises real Next UI/actions against a loopback-only synthetic backend, including participation, evidence, review/filter/pagination, streamed CSV above 4.5 MB, viewer denial, timezone differences and mocked AI generation with no external provider calls. These are local release checks; they do not replace the owner acceptance flow on hosted Supabase.
 
 CSV uses a streaming Response so large exports are not assembled into one buffered Vercel response. Interrupted downloads must be retried. Implementation reference: [Vercel response-size guidance](https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions).
+
+## Administration and analytics rollout
+
+Follow [platform administrator bootstrap](platform-admin.md) after migration 8; no account is promoted automatically. Review [Google tag settings and activation](analytics.md) before setting `ANALYTICS_ENABLED=true` in Vercel Production. Confirm real permissions and GA4 Realtime separately from local fixtures.

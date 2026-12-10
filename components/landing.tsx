@@ -1,5 +1,6 @@
 "use client";
 import { CONTACT_EMAIL } from "../lib/brand";
+import { analyticsEvent } from "../lib/analytics/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -422,9 +423,11 @@ function Waitlist() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Please try again.");
       setState("success");
+      analyticsEvent("generate_lead", { section: "waitlist" });
       form.reset();
     } catch (error) {
       setState("error");
+      analyticsEvent("waitlist_error", { section: "waitlist" });
       setMessage(
         error instanceof Error &&
           (error.name === "TimeoutError" || error.name === "AbortError")

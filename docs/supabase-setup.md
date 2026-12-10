@@ -108,3 +108,7 @@ Run `npm run check:mvp` after applying it, then follow [MVP release and owner ac
 ## AI draft pipeline migration (disabled by default)
 
 Apply `supabase/migrations/202612110003_ai_draft_requests.sql` after the previous six files. It adds request reservation/completion/failure RPCs and updates read-only readiness metadata; it does not enable AI, modify plans/features or make provider calls. Provider/model/context-sharing/budget approval and per-workspace operator enablement are documented in [AI drafting](ai-drafting.md). Never increase allowances globally just to make a smoke test pass.
+
+## Platform administrator migration
+
+Apply `202612110004_platform_admin.sql` after the previous seven files. It adds guarded administration RPCs, private role/audit tables and schema version 8 readiness. It grants nobody administrator access automatically. Follow [Platform administrator bootstrap](platform-admin.md) for an existing confirmed owner account. No service-role key is needed.

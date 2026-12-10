@@ -733,6 +733,110 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
       schema_version: 7,
       ai_draft_pipeline: true,
     });
+    // Platform administration is a separate operator grant, never a workspace-owner shortcut.
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110004_platform_admin.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    expect(
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.is_platform_admin() as ok",
+        )
+      ).rows[0].ok,
+    ).toBe(false);
+    await expect(db.query("select public.admin_overview()")).rejects.toThrow(
+      /Access denied/,
+    );
+    await expect(
+      db.query("select public.admin_set_workspace($1,'early_access',false)", [
+        bw,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role");
+    await db.query(
+      "insert into private.platform_admins(user_id,enabled) values($1,true)",
+      [a],
+    );
+    await asUser(a);
+    const overview = (
+      await db.query<{
+        data: { users: number; workspaces: number; responses: number };
+      }>("select public.admin_overview() as data")
+    ).rows[0].data;
+    expect(overview.users).toBe(3);
+    expect(overview.workspaces).toBe(2);
+    expect(overview.responses).toBe(1025);
+    expect(
+      (await db.query("select * from public.workspaces")).rows,
+    ).toHaveLength(1);
+    await expect(
+      db.query("select * from private.platform_admins"),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.query("select public.admin_set_access($1,false)", [a]),
+    ).rejects.toThrow(/project operator/);
+    await db.query("select public.admin_set_access($1,false)", [b]);
+    await asUser(b);
+    expect(
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.has_early_access() as ok",
+        )
+      ).rows[0].ok,
+    ).toBe(false);
+    await asUser(a);
+    await db.query("select public.admin_set_access($1,true)", [b]);
+    await db.query(
+      "select public.admin_set_workspace($1,'early_access',false)",
+      [bw],
+    );
+    await db.query("select public.admin_set_campaign($1,'archived')", [cid]);
+    expect(
+      (
+        await db.query<{ data: unknown }>(
+          "select public.get_published_campaign('alpha','changed-handle') as data",
+        )
+      ).rows[0].data,
+    ).toBeNull();
+    await expect(
+      db.query("select public.admin_set_campaign($1,'published')", [cid]),
+    ).rejects.toThrow(/only archive/);
+    const audit = (
+      await db.query<{ data: { total: number } }>(
+        "select public.admin_directory('audit',1) as data",
+      )
+    ).rows[0].data;
+    expect(audit.total).toBe(4);
+    for (const section of ["users", "workspaces", "campaigns"])
+      expect(
+        (
+          await db.query<{ data: { total: number } }>(
+            "select public.admin_directory($1,1) as data",
+            [section],
+          )
+        ).rows[0].data.total,
+      ).toBeGreaterThan(0);
+    await asUser(b);
+    await expect(
+      db.query("select public.admin_directory('users',1)"),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role; set role anon");
+    await expect(db.query("select public.admin_overview()")).rejects.toThrow(
+      /permission denied/,
+    );
+    await db.exec("reset role");
+    await db.query(
+      "update private.early_access set enabled=false where email='a@example.invalid'",
+    );
+    await asUser(a);
+    await expect(db.query("select public.admin_overview()")).rejects.toThrow(
+      /Access denied/,
+    );
   } finally {
     await db.close();
   }

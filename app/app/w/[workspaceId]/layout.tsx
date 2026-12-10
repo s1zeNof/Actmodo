@@ -1,5 +1,6 @@
 import { AppShell } from "../../../../components/application/shell";
 import { workspaceData, workspaceList } from "../../../../lib/application/data";
+import { platformAdminStatus } from "../../../../lib/admin/data";
 export default async function WorkspaceLayout({
   children,
   params,
@@ -17,6 +18,7 @@ export default async function WorkspaceLayout({
       projects={data.projects}
       events={data.events}
       name={data.displayName}
+      platformAdmin={await platformAdminStatus()}
     >
       {children}
     </AppShell>

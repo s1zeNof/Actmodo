@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 - Platform administration and consented analytics
+
+- Add separately granted platform administration, real SQL counts, paginated directories, audited access/plan/feature/moderation controls and migration 8.
+- Add confirmed GA4/GTM configuration, runtime opt-in, consent controls and public-only sanitized events. Keep real collection off pending operator Google settings review; no hosted grant or production contact created.
+- Verify 67 automated tests and isolated admin/analytics browser flows, including responsive layouts, permission denial, consent and event sanitization.
+
+
 ## 2026-12-11 - MVP participation and response operations
 
 - Add version-bound, consented participant responses with task notes/evidence, idempotent request replay and atomic database rate/volume limits.

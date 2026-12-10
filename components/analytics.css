@@ -1,0 +1,71 @@
+.analytics-consent {
+  position: fixed;
+  z-index: 100;
+  bottom: 24px;
+  left: 24px;
+  width: min(420px, calc(100vw - 36px));
+  padding: 22px;
+  background: #fff;
+  color: #172016;
+  border: 1px solid #dce5d1;
+  border-radius: 16px;
+  box-shadow: 0 16px 60px #17201620;
+  font:
+    14px/1.6 var(--font-inter),
+    sans-serif;
+}
+.analytics-consent strong {
+  font:
+    600 18px var(--font-space),
+    sans-serif;
+}
+.analytics-consent p {
+  margin: 12px 0 18px;
+}
+.analytics-consent > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.analytics-consent button {
+  padding: 10px 14px;
+  border: 1px solid #d6e1ca;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #f6f9f1;
+  color: #172016;
+  font: inherit;
+}
+.analytics-consent button:last-child {
+  background: #d0f34a;
+}
+.analytics-consent .analytics-close {
+  background: white !important;
+  margin-top: 10px;
+}
+.analytics-preferences {
+  position: fixed;
+  z-index: 90;
+  bottom: 10px;
+  left: 18px;
+  padding: 5px 10px;
+  background: #fff;
+  color: #4e603e;
+  border: 1px solid #dce5d1;
+  border-radius: 7px;
+  font:
+    11px var(--font-inter),
+    sans-serif;
+  cursor: pointer;
+}
+.analytics-consent button:focus-visible,
+.analytics-preferences:focus-visible {
+  outline: 2px solid #4e6a1d;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .analytics-consent {
+    left: 18px;
+    bottom: 42px;
+  }
+}

@@ -50,6 +50,9 @@ let published = null;
 let submissions = [];
 let fixtureRole = "owner";
 let aiEnabled = false;
+let fixtureAdmin = false;
+let teammateApproved = true;
+const adminEvents = [];
 let providerCalls = 0;
 const aiRequests = new Map();
 http
@@ -65,6 +68,10 @@ http
       body = JSON.parse(raw.toString() || "{}");
     } catch {
       /* Binary logo upload. */
+    }
+    if (url.pathname === "/__fixture/admin") {
+      fixtureAdmin = url.searchParams.get("enabled") === "true";
+      return send({ ok: true });
     }
     if (url.pathname === "/__fixture/enable-ai") {
       aiEnabled = true;
@@ -173,6 +180,93 @@ http
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const rpc = url.pathname.split("/").at(-1);
       if (rpc === "has_early_access") return send(true);
+      if (rpc === "is_platform_admin") return send(fixtureAdmin);
+      if (rpc.startsWith("admin_")) {
+        if (!fixtureAdmin) {
+          res.writeHead(403);
+          return send({ message: "Access denied" });
+        }
+        if (rpc === "admin_overview")
+          return send({
+            users: 2,
+            approved_users: teammateApproved ? 2 : 1,
+            workspaces: 1,
+            projects: 1,
+            published_campaigns: campaign.status === "published" ? 1 : 0,
+            responses: submissions.length,
+            ai_units: providerCalls,
+            failed_ai_requests: 0,
+            plans: [
+              {
+                key: "early_access",
+                project_limit: 3,
+                member_limit: 5,
+                ai_request_limit: 0,
+              },
+            ],
+          });
+        if (rpc === "admin_directory") {
+          const values =
+            body.p_section === "users"
+              ? [
+                  {
+                    id: userId,
+                    email: "studio@example.invalid",
+                    confirmed: true,
+                    approved: true,
+                    platform_admin: true,
+                  },
+                  {
+                    id: "10000000-0000-4000-8000-000000000002",
+                    email: "teammate@example.invalid",
+                    confirmed: true,
+                    approved: teammateApproved,
+                    platform_admin: false,
+                  },
+                ]
+              : body.p_section === "workspaces"
+                ? [
+                    {
+                      ...workspace,
+                      members: 2,
+                      projects: 1,
+                      ai_enabled: aiEnabled,
+                    },
+                  ]
+                : body.p_section === "campaigns"
+                  ? [
+                      {
+                        ...campaign,
+                        workspace_name: workspace.name,
+                        responses: submissions.length,
+                      },
+                    ]
+                  : adminEvents;
+          return send({
+            rows: values,
+            total: values.length,
+            page: 1,
+            page_size: 20,
+          });
+        }
+        if (rpc === "admin_set_access") teammateApproved = body.p_enabled;
+        if (rpc === "admin_set_workspace") {
+          workspace.plan_key = body.p_plan_key;
+          aiEnabled = body.p_ai_enabled;
+        }
+        if (rpc === "admin_set_campaign") campaign.status = body.p_status;
+        adminEvents.push({
+          id: adminEvents.length + 1,
+          actor_id: userId,
+          action: rpc,
+          target_id:
+            body.p_user_id || body.p_workspace_id || body.p_campaign_id,
+          details: { changed: true },
+          created_at: "2026-12-11T12:00:00Z",
+        });
+        return send(null);
+      }
+
       if (rpc === "begin_campaign_generation") {
         const existing = aiRequests.get(body.p_request_id);
         if (existing) return send({ started: false, ...existing });

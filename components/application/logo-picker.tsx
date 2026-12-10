@@ -5,6 +5,8 @@ export function LogoPicker({ currentUrl }: { currentUrl?: string | null }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   useEffect(() => {
     if (!file) {
       setPreview(null);
@@ -28,6 +30,7 @@ export function LogoPicker({ currentUrl }: { currentUrl?: string | null }) {
         Workspace logo (optional)
         <input
           type="file"
+          disabled={!hydrated}
           name="logo"
           accept="image/png,image/jpeg,image/webp"
           onChange={(event) => {

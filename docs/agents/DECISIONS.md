@@ -48,3 +48,9 @@ Earlier entries below are historical and do not override this authorization.
 - Launch evidence must distinguish code/local checks from hosted migrations, Production configuration, actual provider delivery and the owner acceptance flow. See docs/mvp-release.md.
 
 - The original Phase 2 brief requires AI-generated campaigns, so deterministic templates alone are a manual pilot, not the full stated MVP. Prepare provider-independent adapters now, but do not choose a provider/model, send real project context or enable paid use by inference from "continue". Owner provider/sharing/budget choice is pending. All flags and workspace allowances stay disabled by default.
+
+## Platform administration and analytics ? December 11
+
+- Owner authorized administration and Google analytics, then confirmed GA4 G-9CCP5BRBPP for GTM-5J853CM3. Platform administration requires a separate operator-created role and confirmed Early Access, never tenant owner status alone.
+- Use real SQL platform counts and auditable narrow mutations. Do not fabricate GA4 metrics or expose secrets/participant feedback in admin integration cards.
+- Track public pages only after consent with sanitized explicit events; no private app/auth/admin tracking. Keep deployment flag off until Google automatic/user-provided-data settings are reviewed. Static container flags do not prove data transmission. One GA4 event command per event; no duplicate forwarding tag.

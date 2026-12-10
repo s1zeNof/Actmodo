@@ -1,0 +1,110 @@
+.a-admin {
+  max-width: 1440px;
+  margin: auto;
+  padding: 28px clamp(18px, 4vw, 56px) 64px;
+  display: grid;
+  gap: 24px;
+}
+.a-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e1e7dd;
+}
+.a-admin-header > span {
+  color: #67745c;
+  flex: 1;
+}
+.a-admin-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.a-admin-metrics article {
+  display: grid;
+  gap: 14px;
+}
+.a-admin-metrics article > span {
+  color: #65725b;
+  font-size: 13px;
+}
+.a-admin-metrics strong {
+  font:
+    600 34px var(--font-space),
+    sans-serif;
+}
+.a-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.a-admin-tabs a {
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid #dfe7d6;
+}
+.a-admin-tabs [aria-current="page"] {
+  background: #d0f34a;
+  color: #17210a;
+}
+.a-admin-list {
+  display: grid;
+}
+.a-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr);
+  gap: 24px;
+  padding: 24px 0;
+  border-top: 1px solid #e5eadf;
+}
+.a-admin-row h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.a-admin-row p,
+.a-admin-row code {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.a-admin-confirm {
+  display: flex !important;
+  align-items: start;
+  gap: 10px !important;
+  font-weight: 400 !important;
+}
+.a-admin-confirm input {
+  width: 18px !important;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.a-admin-integrations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 20px 0;
+}
+.a-admin-integrations dt {
+  color: #65725b;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.a-admin-integrations dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .a-admin-row {
+    grid-template-columns: 1fr;
+  }
+  .a-admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .a-admin-integrations {
+    grid-template-columns: 1fr;
+  }
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { applicationConfig } from "../../lib/application/config";
 import { workspaceList } from "../../lib/application/data";
+import { platformAdminStatus } from "../../lib/admin/data";
 import {
   AppGate,
   WorkspaceCard,
@@ -11,7 +12,8 @@ export default async function AppPage() {
   const config = applicationConfig();
   if (!config.enabled || !config.configured) return <AppGate />;
   const workspaces = await workspaceList();
-  if (!workspaces.length) redirect("/app/onboarding");
+  const isAdmin = await platformAdminStatus();
+  if (!workspaces.length) redirect(isAdmin ? "/app/admin" : "/app/onboarding");
   return (
     <main className="a-workspace-chooser" id="app-content">
       <Link href="/">
@@ -28,6 +30,11 @@ export default async function AppPage() {
         ))}
       </div>
       <div className="a-inline-actions">
+        {isAdmin && (
+          <Link className="a-button secondary" href="/app/admin">
+            Platform administration
+          </Link>
+        )}
         <Link className="a-button" href="/app/onboarding">
           Create workspace
         </Link>

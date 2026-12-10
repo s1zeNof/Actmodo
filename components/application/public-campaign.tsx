@@ -4,11 +4,16 @@ import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import type { PublishedCampaign } from "../../lib/application/data";
 import { CampaignSteps } from "./campaign-presentation";
 import { submitCampaignEntry } from "../../lib/application/actions";
+import { analyticsEvent } from "../../lib/analytics/client";
 
 export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
   const [completed, setCompleted] = useState<string[]>([]);
   const [state, dispatch, pending] = useActionState(submitCampaignEntry, {});
   const [requestId, setRequestId] = useState("");
+  useEffect(() => {
+    if (state.success)
+      analyticsEvent("campaign_response_submit", { section: "campaign" });
+  }, [state.success]);
   useEffect(() => {
     setRequestId(crypto.randomUUID());
   }, []);

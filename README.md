@@ -12,7 +12,7 @@ After a production build, `npm run test:auth` runs isolated loopback browser tes
 
 Application development is now explicitly authorized. Read [application architecture](docs/application-foundation.md) and [exact Supabase setup instructions](docs/supabase-setup.md).
 
-Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, real-data overview and audit activity. The SQL migration/RLS and security tests are in supabase/ and tests/. Supabase credentials have not been provided: hosted sign-in and persistence need owner setup. No paid service is connected. Public registration stays closed. Marketing landing/waitlist are unchanged.
+Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, real-data overview and audit activity. The SQL migration/RLS and security tests are in supabase/ and tests/. Local server-only Supabase configuration is present; hosted schema, sign-in and persistence still need owner verification. No paid service is connected. Public registration stays closed. Marketing landing/waitlist are unchanged.
 
 For local design review run `npm run dev:app`, then open http://127.0.0.1:3000/app/preview. This is an explicitly labeled empty-state preview, with no accounts/sample metrics or writes. It cannot run on Vercel. Real login at /app/login requires configured Supabase, APP_ACCESS_MODE=invite-only, a confirmed account and an operator-managed Early Access grant. APP_ACCESS_MODE blank/closed disables application access even if keys exist.
 
@@ -127,3 +127,9 @@ The invite-only campaign MVP now includes version-bound participant feedback/tas
 Run `npm run check:mvp` for read-only deployment diagnostics. The complete rollout, acceptance flow, limits and unresolved hosted launch requirements are in [docs/mvp-release.md](docs/mvp-release.md). Passing local tests is not evidence that the hosted MVP is launched.
 
 The original Phase 2 MVP includes real AI generation. Gemini/OpenAI adapters and the seventh, disabled-by-default pipeline migration are prepared. Enablement requires explicit provider/model/sharing/budget approval, server-only AI variables, a workspace feature and a nonzero request allowance; no real AI call has been made. See [docs/ai-drafting.md](docs/ai-drafting.md). `check:mvp` includes AI configuration; `check:mvp -- --campaign-only` checks a manual pilot without calling a model.
+
+## Platform administration and analytics
+
+`/app/admin` provides guarded platform counts, existing-account Early Access management, workspace plan/feature controls, campaign moderation and an administrative audit. Apply the eighth migration and explicitly grant the existing confirmed operator account using [Platform admin setup](docs/platform-admin.md). Workspace roles do not grant platform access.
+
+GA4 `G-9CCP5BRBPP` / GTM `GTM-5J853CM3` integration includes consent preferences and explicit public-page/navigation/interaction/conversion events. It stays disabled by default and on Vercel previews. Review Google automatic/user-provided-data settings, then set `ANALYTICS_ENABLED=true` in Production and redeploy; see [Analytics activation and verification](docs/analytics.md). Private application/auth/admin routes are excluded. Actual Google delivery and hosted admin bootstrap remain owner acceptance steps.

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SITE_URL, IS_PREVIEW } from "../lib/site";
+import { Suspense } from "react";
+import { Analytics } from "../components/analytics";
+import { GTM_ID, GA4_ID } from "../lib/analytics/config";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
 export const metadata: Metadata = {
@@ -42,7 +45,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${space.variable}`}>{children}</body>
+      <body className={`${inter.variable} ${space.variable}`}>
+        {children}
+        <Suspense fallback={null}>
+          <Analytics gtmId={GTM_ID} measurementId={GA4_ID} origin={SITE_URL} />
+        </Suspense>
+      </body>
     </html>
   );
 }

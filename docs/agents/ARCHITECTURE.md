@@ -4,7 +4,7 @@ Next.js App Router, TypeScript, Tailwind, Framer Motion, Lucide and Radix/CVA. N
 
 ## Marketing site
 
-app/page.tsx + components/landing.tsx + app/globals.css remain unchanged. lib/site-config.ts and lib/site.ts centralize canonical/public URLs; lib/brand.ts owns contact email. Existing server Brevo waitlist is separate from application authentication. No domain migration or production contact tests were performed.
+The approved landing layout/styles remain unchanged; components/landing.tsx additionally emits allowlisted analytics events. lib/site-config.ts and lib/site.ts centralize canonical/public URLs; lib/brand.ts owns contact email. Existing server Brevo waitlist is separate from application authentication. No domain migration or production contact tests were performed.
 
 ## Private application
 
@@ -35,7 +35,7 @@ marketing/launch-series/content.json + render.cjs are reusable campaign source. 
 - `202612100001_campaign_studio.sql`: replaces campaign RPCs with separate published snapshot/slug/revision, embeds revision/task context in new submissions, and adds narrow response-review writes. Pre-existing responses receive best-available migration-time context and revision 0; exact historical task text cannot be recovered.
 - `202612100002_workspace_logos.sql`: Supabase-managed storage schema required; public brand-image bucket, workspace-prefix owner/admin insert/read/delete policies, no update/upsert grants. Application uploads unique object paths, sets pointer via RPC and removes previous object after success. An interrupted/concurrent upload can leave an unreferenced object; future maintenance can clean these. Never delete storage metadata using SQL.
 - Server `logo-image.ts` uses Sharp at runtime: 2 MB input, 16M pixel decode limit, raster formats only, orientation correction and re-encoding to <=512 px WebP. SVG uploads are rejected. Client receives public logo URLs computed from trusted Supabase origin, not arbitrary uploaded URLs.
-- `scripts/test-studio-local.cjs` / fixture backend / browser smoke isolate network to loopback. Browser fixture checks exercise real Next actions/components; database authorization is verified separately by PGlite against all seven migrations and a minimal Storage schema.
+- `scripts/test-studio-local.cjs` / fixture backend / browser smoke isolate network to loopback. Browser fixture checks exercise real Next actions/components; database authorization is verified separately by PGlite against all eight migrations and a minimal Storage schema.
 
 ## MVP participation/release
 
@@ -52,3 +52,9 @@ marketing/launch-series/content.json + render.cjs are reusable campaign source. 
 `202612110003_ai_draft_requests.sql` adds RLS-protected creator-bound generation attempts, workspace feature/quota gates and narrow begin/complete/fail RPCs. Failed attempts retain units; no refund/retry worker. The operator must approve and enable a specific workspace; migrations do not turn on features or raise plan allowances. `AiCampaignForm` remains unavailable until all gates pass and requires request-specific sharing consent. Real provider validation is still pending; docs/ai-drafting.md is the setup/limits record.
 
 The studio harness explicitly supplies synthetic AI env and a NODE_OPTIONS preload only to the local child. `tests/fixtures/ai-fetch.cjs` redirects provider fetch to loopback and blocks other external fetches; it is not imported by production application code. No real provider key is used by these tests.
+
+## Platform administration and public analytics
+
+Migration 8 adds private administrator grants/events and narrow guarded RPCs. `lib/admin` repeats server authorization; `/app/admin` is independent of tenant roles, with existing-account access, workspace settings and moderation actions. No service-role client or automatic administrator grant. See docs/platform-admin.md.
+
+`lib/analytics` centralizes public IDs, route/parameter allowlists and fixed traffic-channel attribution. The root consent component fetches a no-store runtime flag, loads one GTM script only after consent, and queues one explicit GA4 command per event. Private navigation unloads tracking. Dynamic public campaign IDs/query strings/field values are excluded from explicit payloads. Google container settings require operator review; analytics stays off by default and on previews. See docs/analytics.md.

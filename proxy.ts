@@ -20,6 +20,8 @@ export async function proxy(request: NextRequest) {
   if (
     (!config.enabled || !config.configured) &&
     (pathname.startsWith("/app/w/") ||
+      pathname === "/app/admin" ||
+      pathname.startsWith("/app/admin/") ||
       pathname === "/app/onboarding" ||
       pathname === "/app/invitations")
   ) {
