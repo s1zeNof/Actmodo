@@ -47,6 +47,11 @@ let tasks = [
   },
 ];
 let published = null;
+let submissions = [];
+let fixtureRole = "owner";
+let aiEnabled = false;
+let providerCalls = 0;
+const aiRequests = new Map();
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1:3111");
@@ -60,6 +65,96 @@ http
       body = JSON.parse(raw.toString() || "{}");
     } catch {
       /* Binary logo upload. */
+    }
+    if (url.pathname === "/__fixture/enable-ai") {
+      aiEnabled = true;
+      return send({ ok: true });
+    }
+    if (url.pathname === "/__fixture/ai-calls")
+      return send({ calls: providerCalls });
+    if (url.pathname === "/__fixture/ai-output") {
+      providerCalls++;
+      return send({
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: JSON.stringify({
+                  title: "Synthetic AI draft",
+                  description:
+                    "A structured draft generated only by the local fixture.",
+                  tasks: [
+                    {
+                      kind: "learn",
+                      title: "Read the project context",
+                      instruction:
+                        "Review the supplied synthetic project notes.",
+                      required: true,
+                    },
+                    {
+                      kind: "feedback",
+                      title: "Share useful feedback",
+                      instruction:
+                        "Explain what worked and what could be clearer.",
+                      required: true,
+                    },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      });
+    }
+    if (url.pathname === "/__fixture/role") {
+      fixtureRole =
+        url.searchParams.get("value") === "viewer" ? "viewer" : "owner";
+      return send({ ok: true });
+    }
+    if (url.pathname === "/__fixture/seed-responses") {
+      for (let i = 2; i <= 23; i++)
+        submissions.push({
+          id: `60000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+          workspace_id: workspaceId,
+          campaign_id: campaignId,
+          participant_name: `Synthetic participant ${i}`,
+          participant_contact: "",
+          completed_task_ids: [],
+          feedback: "Synthetic pagination fixture",
+          campaign_revision: 1,
+          task_snapshot: tasks,
+          task_responses: {},
+          review_status: "new",
+          created_at: `2026-12-10T12:00:${String(i).padStart(2, "0")}Z`,
+        });
+      return send({ ok: true });
+    }
+    if (url.pathname === "/__fixture/large-export") {
+      const answers = Object.fromEntries(
+        Array.from({ length: 12 }, (_, i) => [
+          `synthetic-task-${i}`,
+          "x".repeat(2000),
+        ]),
+      );
+      for (let i = 100; i < 340; i++)
+        submissions.push({
+          id: `60000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+          workspace_id: workspaceId,
+          campaign_id: campaignId,
+          participant_name: "Synthetic export-size fixture",
+          participant_contact: "",
+          completed_task_ids: [],
+          feedback: "Synthetic data only",
+          campaign_revision: 1,
+          task_snapshot: [],
+          task_responses: answers,
+          review_status: "new",
+          created_at: "2026-12-10T12:01:00Z",
+        });
+      return send({ ok: true });
     }
     if (url.pathname === "/auth/v1/user")
       return send({
@@ -78,6 +173,42 @@ http
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const rpc = url.pathname.split("/").at(-1);
       if (rpc === "has_early_access") return send(true);
+      if (rpc === "begin_campaign_generation") {
+        const existing = aiRequests.get(body.p_request_id);
+        if (existing) return send({ started: false, ...existing });
+        if (!aiEnabled) {
+          res.writeHead(400);
+          return send({ message: "AI generation is not enabled" });
+        }
+        aiRequests.set(body.p_request_id, { status: "reserved" });
+        return send({ started: true, status: "reserved" });
+      }
+      if (rpc === "complete_campaign_generation") {
+        campaign = {
+          ...campaign,
+          title: body.p_title,
+          slug: body.p_slug,
+          goal: body.p_goal,
+          summary: body.p_summary,
+          draft_source: "ai",
+          status: "draft",
+        };
+        tasks = body.p_tasks.map((task, index) => ({
+          ...task,
+          id: `50000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+          campaign_id: campaignId,
+          position: index,
+        }));
+        aiRequests.set(body.p_request_id, {
+          status: "completed",
+          campaign_id: campaignId,
+        });
+        return send(campaignId);
+      }
+      if (rpc === "fail_campaign_generation") {
+        aiRequests.set(body.p_request_id, { status: "failed" });
+        return send(null);
+      }
       if (rpc === "update_campaign") {
         campaign = {
           ...campaign,
@@ -103,7 +234,7 @@ http
             workspace_name: workspace.name,
             workspace_slug: workspace.slug,
             project_name: project.name,
-            campaign: { ...campaign },
+            campaign: { ...campaign, revision: campaign.published_revision },
             tasks: JSON.parse(JSON.stringify(tasks)),
           };
         }
@@ -116,34 +247,100 @@ http
         return send(null);
       }
       if (rpc === "create_campaign") return send(campaignId);
-      if (rpc === "submit_campaign_entry")
-        return send("60000000-0000-4000-8000-000000000001");
+      if (rpc === "submit_campaign_entry") {
+        if (
+          body.p_expected_revision !== campaign.published_revision ||
+          !body.p_consent
+        ) {
+          res.writeHead(400);
+          return send({ message: "Campaign version changed" });
+        }
+        const id = "60000000-0000-4000-8000-000000000001";
+        submissions.push({
+          id,
+          workspace_id: workspaceId,
+          campaign_id: campaignId,
+          participant_name: body.p_participant_name,
+          participant_contact: body.p_participant_contact,
+          completed_task_ids: body.p_completed_task_ids,
+          feedback: body.p_feedback,
+          campaign_revision: body.p_expected_revision,
+          task_snapshot: published.tasks,
+          task_responses: body.p_task_responses,
+          review_status: "new",
+          created_at: "2026-12-10T12:00:01Z",
+        });
+        return send(id);
+      }
+      if (rpc === "review_campaign_submission") {
+        const item = submissions.find((s) => s.id === body.p_submission_id);
+        if (item) item.review_status = body.p_status;
+        return send(null);
+      }
+      if (rpc === "campaign_response_stats")
+        return send({
+          total: submissions.length,
+          new: submissions.filter((s) => s.review_status === "new").length,
+          reviewed: submissions.filter((s) => s.review_status === "reviewed")
+            .length,
+          needs_followup: submissions.filter(
+            (s) => s.review_status === "needs_followup",
+          ).length,
+        });
+      if (rpc === "workspace_campaign_response_counts")
+        return send([
+          { campaign_id: campaignId, response_count: submissions.length },
+        ]);
       res.writeHead(400);
       return send({ message: `Unsupported fixture RPC ${rpc}` });
     }
     const rows = {
       workspaces: [workspace],
       workspace_memberships: [
-        { workspace_id: workspaceId, user_id: userId, role: "owner" },
+        { workspace_id: workspaceId, user_id: userId, role: fixtureRole },
       ],
       projects: [project],
       knowledge_sources: [],
       audit_events: [],
       profiles: [{ display_name: "Local tester" }],
-      plans: [{ project_limit: 3, member_limit: 5, ai_request_limit: 0 }],
+      plans: [
+        {
+          project_limit: 3,
+          member_limit: 5,
+          ai_request_limit: aiEnabled ? 2 : 0,
+        },
+      ],
       campaigns: [campaign],
       campaign_tasks: tasks,
-      campaign_submissions: [],
-      workspace_features: [],
+      campaign_submissions: submissions,
+      workspace_features: aiEnabled
+        ? [{ feature_key: "ai_campaigns", enabled: true }]
+        : [],
       workspace_invitations: [],
     };
     const table = url.pathname.replace("/rest/v1/", "");
-    if (rows[table])
+    if (rows[table]) {
+      let result = rows[table];
+      const status = url.searchParams.get("review_status");
+      if (status)
+        result = result.filter(
+          (row) => row.review_status === status.replace("eq.", ""),
+        );
+      const offset = Number(url.searchParams.get("offset") || 0),
+        limit = Number(url.searchParams.get("limit") || result.length || 1);
+      const total = result.length;
+      result = result.slice(offset, offset + limit);
+      if (req.headers.prefer?.includes("count=exact"))
+        res.setHeader(
+          "Content-Range",
+          `${offset}-${Math.max(offset, offset + result.length - 1)}/${total}`,
+        );
       return send(
         req.headers.accept?.includes("vnd.pgrst.object")
-          ? rows[table][0] || null
-          : rows[table],
+          ? result[0] || null
+          : result,
       );
+    }
     res.writeHead(404);
     send({ message: "Unknown local fixture route" });
   })

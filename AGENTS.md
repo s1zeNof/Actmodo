@@ -31,3 +31,7 @@ Follow docs/interactions.md for smooth state transitions, hover/focus colors, mo
 Approved marketing framework: ACT — Activate. Create. Transform. Primary slogan: Don't wait. Just ACT. Read docs/marketing-strategy.md. Official X and Telegram channel exist; Instagram setup is ongoing. URLs/handles are not supplied. Assets/templates live in marketing/x-profile and marketing/launch-series. Do not guess social links or publish to accounts without instructions.
 
 Campaign Studio follow-up is authorized: scenario starters, shared preview/public rendering, snapshot publishing, response review and organization logos. Read docs/campaign-studio.md before changing this flow. Apply migrations in order; never substitute hosted verification with local fixtures or enable paid AI without approval.
+
+MVP launch preparation: read docs/mvp-release.md. Keep invite-only access and distinguish local readiness from hosted launch. Participant schema now requires revision, request UUID and consent; use all seven migrations in order. Never log/export participant data to Git or enable paid AI/public signup by inference.
+
+AI drafting adapters are prepared but globally disabled. Read docs/ai-drafting.md. Both owner provider/sharing/budget approval and workspace-specific feature/allowance are required before real calls; "continue" alone does not authorize paid services. Test AI only through synthetic fetch/loopback fixtures until approval.

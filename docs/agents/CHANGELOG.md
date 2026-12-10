@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 - MVP participation and response operations
+
+- Add version-bound, consented participant responses with task notes/evidence, idempotent request replay and atomic database rate/volume limits.
+- Add exact response counts, status filtering, pagination, protected CSV export with formula neutralization, and publication/response overview progress.
+- Prepare approval-gated Gemini/OpenAI structured-output adapters, role/tenant-bound atomic AI attempt reservations, explicit sharing consent and an isolated mocked AI browser flow. No external AI requests or enabling real flags/allowances.
+- Verified 63 automated tests, production build, typecheck/formatting and loopback browser flows, including mocked AI, timezone differences, response review/pagination and streamed CSV above 4.5 MB.
+- Add read-only database/deployment readiness diagnosis and explicit MVP release/acceptance instructions. Production app remains closed at the time of the read-only check; no hosted migrations or real participant/account changes performed.
+
+
 ## 2026-12-11 - Campaign Studio continuation
 
 - Add organization logo onboarding/settings with safe raster normalization and workspace-scoped Supabase Storage policies.

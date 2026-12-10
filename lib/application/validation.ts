@@ -91,7 +91,15 @@ export const publicSubmissionSchema = z.object({
   campaignSlug: slug,
   participantName: z.string().trim().max(80),
   participantContact: z.string().trim().max(160),
-  completedTaskIds: z.array(z.uuid()).max(50),
+  completedTaskIds: z.array(z.uuid()).max(12),
   feedback: z.string().trim().min(2).max(2000),
+  revision: z.number().int().positive(),
+  requestId: z.uuid(),
+  taskResponses: z
+    .record(z.uuid(), z.string().trim().max(2000))
+    .refine((value) => Object.keys(value).length <= 12),
+  consent: z.literal(true, {
+    error: "Please agree to share your response with the campaign team.",
+  }),
 });
 export type ActionState = { error?: string; success?: string };

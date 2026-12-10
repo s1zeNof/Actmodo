@@ -1,3 +1,4 @@
+import { aiConfiguration, httpCampaignProvider } from "./http-provider";
 export interface CampaignBrief {
   projectId: string;
   goal: string;
@@ -25,9 +26,14 @@ export class AiUnavailableError extends Error {
     super("AI generation is not enabled in Early Access yet.");
   }
 }
-export function getCampaignProvider(): CampaignProvider {
-  // No paid provider can be selected or called without explicit owner approval & non-zero AI budget.
-  throw new AiUnavailableError();
+export function getCampaignProvider(
+  env: Record<string, string | undefined> = process.env,
+  fetcher: typeof fetch = fetch,
+): CampaignProvider {
+  const config = aiConfiguration(env);
+  // Default stays closed. Actions must additionally reserve an approved workspace allowance.
+  if (!config.enabled) throw new AiUnavailableError();
+  return httpCampaignProvider(config, fetcher);
 }
 
 /** Deterministic structured draft built locally from saved project context (no paid AI calls). */

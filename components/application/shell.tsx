@@ -222,7 +222,9 @@ export function AppShell({
                     <p key={e.id}>
                       {e.event_type.replaceAll(".", " ")}
                       <small>
-                        {new Date(e.created_at).toLocaleDateString("en-GB")}
+                        {new Date(e.created_at).toLocaleDateString("en-GB", {
+                          timeZone: "UTC",
+                        })}
                       </small>
                     </p>
                   ))

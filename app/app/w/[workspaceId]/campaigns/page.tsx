@@ -1,3 +1,5 @@
+import { AiCampaignForm } from "../../../../../components/application/ai-campaign-form";
+import { aiConfiguration } from "../../../../../lib/ai/http-provider";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import {
@@ -21,6 +23,13 @@ export default async function CampaignsPage({
     workspaceCampaigns(workspaceId),
   ]);
 
+  const ai = aiConfiguration();
+  const aiEnabled =
+    ai.enabled &&
+    data.plan.ai_request_limit > 0 &&
+    data.features.some(
+      (feature) => feature.feature_key === "ai_campaigns" && feature.enabled,
+    );
   return (
     <>
       <PageTitle
@@ -42,9 +51,9 @@ export default async function CampaignsPage({
                 const taskCount = campaignData.taskRows.filter(
                   (t) => t.campaign_id === campaign.id,
                 ).length;
-                const submissionCount = campaignData.submissionRows.filter(
-                  (s) => s.campaign_id === campaign.id,
-                ).length;
+                const submissionCount = campaignData.responseCounts
+                  ? campaignData.responseCounts[campaign.id] || 0
+                  : null;
                 return (
                   <Link
                     key={campaign.id}
@@ -61,8 +70,9 @@ export default async function CampaignsPage({
                       <strong>{campaign.title}</strong>
                       <p>
                         {taskCount} {taskCount === 1 ? "task" : "tasks"} ·{" "}
-                        {submissionCount}{" "}
-                        {submissionCount === 1 ? "response" : "responses"}
+                        {submissionCount === null
+                          ? "Response counts need setup"
+                          : `${submissionCount} ${submissionCount === 1 ? "response" : "responses"}`}
                       </p>
                     </div>
                     <span className="a-text-link">
@@ -96,6 +106,14 @@ export default async function CampaignsPage({
               Your viewer role can read campaigns. Ask an owner, admin, or
               member to create one.
             </p>
+          )}
+          {data.role !== "viewer" && data.projects.length > 0 && (
+            <AiCampaignForm
+              workspaceId={workspaceId}
+              projects={data.projects}
+              enabled={aiEnabled}
+              provider={ai.provider === "gemini" ? "Gemini" : "OpenAI"}
+            />
           )}
         </section>
       </div>

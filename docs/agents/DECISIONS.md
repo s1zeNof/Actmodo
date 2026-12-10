@@ -40,3 +40,11 @@ Earlier entries below are historical and do not override this authorization.
 - Keep one shared public renderer and snapshot-based publication. Do not run arbitrary customer code or add decorative Files/Terminal/Map tabs without working backend capabilities.
 - Logo bucket is public brand media; writes require workspace owner/admin. Private files must use a different private bucket.
 - No provider API, paid credits or broad model catalog enabled in this slice.
+
+## MVP launch preparation
+
+- Continue toward an invite-only campaign MVP. Keep paid AI, billing, public account signup and unimplemented verification/reward capabilities out of launch claims.
+- Public participation must bind to a published revision, record explicit response-sharing consent and resist duplicate request retries. Database boundaries apply to direct anonymous RPC callers as well as the Next form.
+- Launch evidence must distinguish code/local checks from hosted migrations, Production configuration, actual provider delivery and the owner acceptance flow. See docs/mvp-release.md.
+
+- The original Phase 2 brief requires AI-generated campaigns, so deterministic templates alone are a manual pilot, not the full stated MVP. Prepare provider-independent adapters now, but do not choose a provider/model, send real project context or enable paid use by inference from "continue". Owner provider/sharing/budget choice is pending. All flags and workspace allowances stay disabled by default.

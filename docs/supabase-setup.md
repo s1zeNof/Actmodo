@@ -98,3 +98,13 @@ After `202612090001_foundation.sql` and `202612090002_campaigns.sql`, apply in o
 Run each once through the Supabase SQL Editor or your migration workflow. Do not rerun already applied migrations. No new environment variables or service-role key are needed. Logos are public brand assets; never put private files in this bucket. The app accepts PNG/JPEG/WebP <=2 MB and uploads normalized WebP only.
 
 Then test with an existing approved account: upload/remove a logo in Settings, create a campaign from a scenario, save, preview, publish, submit a controlled response and mark it reviewed. Saving after publication must leave the public version unchanged until another Publish. Verify another workspace and a viewer cannot mutate branding or review status. Database/browser fixtures do not prove live Storage/API access.
+
+## MVP participation release migration
+
+After all five prior files, apply `supabase/migrations/202612110002_mvp_participation.sql` once. It preserves existing responses, replaces the public submission RPC signature, adds consent/evidence/idempotency/version/rate checks, authorized aggregate reads and a read-only schema diagnostic. Keep app access closed during the database/deployment transition; old open participant tabs must reload. No new secrets or environment variables are required.
+
+Run `npm run check:mvp` after applying it, then follow [MVP release and owner acceptance](mvp-release.md). The script never creates accounts, submissions or Brevo contacts. Readiness flags are intentionally available to anon callers and contain no participant/account information.
+
+## AI draft pipeline migration (disabled by default)
+
+Apply `supabase/migrations/202612110003_ai_draft_requests.sql` after the previous six files. It adds request reservation/completion/failure RPCs and updates read-only readiness metadata; it does not enable AI, modify plans/features or make provider calls. Provider/model/context-sharing/budget approval and per-workspace operator enablement are documented in [AI drafting](ai-drafting.md). Never increase allowances globally just to make a smoke test pass.

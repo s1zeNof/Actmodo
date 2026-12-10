@@ -155,6 +155,8 @@ export function CampaignEditor({
   initialTasks,
   submissions,
   canEdit,
+  responsePage,
+  responseStats,
 }: {
   workspaceId: string;
   workspaceSlug: string;
@@ -163,6 +165,18 @@ export function CampaignEditor({
   initialTasks: CampaignTask[];
   submissions: CampaignSubmission[];
   canEdit: boolean;
+  responsePage: {
+    status: string;
+    page: number;
+    pageSize: number;
+    total: number;
+  };
+  responseStats: {
+    total: number;
+    new: number;
+    reviewed: number;
+    needs_followup: number;
+  } | null;
 }) {
   const [tasks, setTasks] = useState<EditableTask[]>(
     initialTasks.map((t) => ({
@@ -232,7 +246,9 @@ export function CampaignEditor({
           <span className="a-small-badge">
             {campaign.draft_source === "template"
               ? "Structured draft"
-              : "Manual draft"}
+              : campaign.draft_source === "ai"
+                ? "AI draft"
+                : "Manual draft"}
           </span>
           <p className="a-campaign-url">
             <Globe size={14} />
@@ -535,12 +551,60 @@ export function CampaignEditor({
               <div>
                 <h2>Participant feedback</h2>
                 <p>
-                  {submissions.length} submitted{" "}
-                  {submissions.length === 1 ? "entry" : "entries"} collected
-                  from the public page.
+                  {responsePage.total}{" "}
+                  {responsePage.status === "all"
+                    ? "responses"
+                    : "matching responses"}
+                  . Showing page {responsePage.page}.
                 </p>
               </div>
             </div>
+            {responseStats && (
+              <dl className="a-response-stats">
+                <div>
+                  <dt>Total</dt>
+                  <dd>{responseStats.total}</dd>
+                </div>
+                <div>
+                  <dt>New</dt>
+                  <dd>{responseStats.new}</dd>
+                </div>
+                <div>
+                  <dt>Reviewed</dt>
+                  <dd>{responseStats.reviewed}</dd>
+                </div>
+                <div>
+                  <dt>Follow-up</dt>
+                  <dd>{responseStats.needs_followup}</dd>
+                </div>
+              </dl>
+            )}
+            <form className="a-response-filter" method="get">
+              <label>
+                Filter responses
+                <select
+                  name="status"
+                  aria-label="Filter responses"
+                  defaultValue={responsePage.status}
+                >
+                  <option value="all">All responses</option>
+                  <option value="new">New</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="needs_followup">Needs follow-up</option>
+                </select>
+              </label>
+              <button className="a-button secondary" type="submit">
+                Apply filter
+              </button>
+            </form>
+            {canEdit && (
+              <a
+                className="a-button secondary"
+                href={`/app/w/${workspaceId}/campaigns/${campaign.id}/export?status=${responsePage.status}`}
+              >
+                Export responses as CSV <ArrowUpRight size={14} />
+              </a>
+            )}
             {submissions.length ? (
               <div className="a-submission-list">
                 {submissions.map((sub) => (
@@ -560,8 +624,26 @@ export function CampaignEditor({
                       </small>
                     )}
                     <p>{sub.feedback}</p>
+                    {Object.entries(sub.task_responses || {}).length > 0 && (
+                      <details>
+                        <summary>Task notes and evidence</summary>
+                        {Object.entries(sub.task_responses || {}).map(
+                          ([id, answer]) => (
+                            <div key={id}>
+                              <strong>
+                                {sub.task_snapshot.find(
+                                  (task) => task.id === id,
+                                )?.title || "Task response"}
+                              </strong>
+                              <p>{answer}</p>
+                            </div>
+                          ),
+                        )}
+                      </details>
+                    )}
+
                     <small>
-                      Published revision {sub.campaign_revision || "legacy"} ?{" "}
+                      Published revision {sub.campaign_revision || "legacy"} |{" "}
                       {sub.review_status.replaceAll("_", " ")}
                     </small>
                     {canEdit && (
@@ -584,6 +666,7 @@ export function CampaignEditor({
                           Review status
                           <select
                             name="status"
+                            aria-label="Review status"
                             defaultValue={sub.review_status}
                           >
                             <option value="new">New</option>
@@ -596,14 +679,21 @@ export function CampaignEditor({
                       </ActionForm>
                     )}
                     <small>
-                      {new Date(sub.created_at).toLocaleString("en-GB")}
+                      {new Date(sub.created_at).toLocaleString("en-GB", {
+                        timeZone: "UTC",
+                      })}{" "}
+                      UTC
                     </small>
                   </article>
                 ))}
               </div>
             ) : (
               <EmptyState
-                title="No participant responses yet"
+                title={
+                  responsePage.status === "all"
+                    ? "No participant responses yet"
+                    : "No responses match this filter"
+                }
                 text={
                   campaign.status === "published"
                     ? "Share the public campaign link with testers to gather actions and feedback."
@@ -611,6 +701,25 @@ export function CampaignEditor({
                 }
               />
             )}
+            <nav className="a-response-pagination" aria-label="Response pages">
+              {responsePage.page > 1 && (
+                <Link
+                  className="a-button secondary"
+                  href={`?status=${responsePage.status}&page=${responsePage.page - 1}`}
+                >
+                  Previous responses
+                </Link>
+              )}
+              {responsePage.page * responsePage.pageSize <
+                responsePage.total && (
+                <Link
+                  className="a-button secondary"
+                  href={`?status=${responsePage.status}&page=${responsePage.page + 1}`}
+                >
+                  Next responses
+                </Link>
+              )}
+            </nav>
           </section>
         </div>
       </div>

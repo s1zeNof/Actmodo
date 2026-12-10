@@ -1,5 +1,6 @@
 import "server-only";
 import { workspaceLogoUrl } from "./logo-url";
+import { responseQuery } from "./responses";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { supabasePublic, supabaseServer } from "../supabase/server";
@@ -78,6 +79,8 @@ export type CampaignSubmission = {
   review_status: "new" | "reviewed" | "needs_followup";
   campaign_revision: number;
   task_snapshot: { id: string; title: string }[];
+  task_responses?: Record<string, string>;
+  consent_at?: string | null;
   participant_name: string;
   participant_contact: string;
   completed_task_ids: string[];
@@ -96,6 +99,7 @@ export type PublishedCampaign = {
     goal: string;
     summary: string;
     published_at: string | null;
+    revision: number;
   };
   tasks: Omit<CampaignTask, "campaign_id">[];
 };
@@ -144,8 +148,8 @@ export const requireWorkspace = cache(async (id: string) => {
 });
 export const workspaceData = cache(async (id: string) => {
   const access = await requireWorkspace(id);
-  const [projects, sources, events, members, profile, plan] = await Promise.all(
-    [
+  const [projects, sources, events, members, profile, plan, features] =
+    await Promise.all([
       access.db
         .from("projects")
         .select("*")
@@ -176,14 +180,20 @@ export const workspaceData = cache(async (id: string) => {
         .select("project_limit,member_limit,ai_request_limit")
         .eq("key", access.workspace.plan_key)
         .single(),
-    ],
-  );
+      access.db
+        .from("workspace_features")
+        .select("feature_key,enabled")
+        .eq("workspace_id", id),
+    ]);
   return {
     ...access,
     projects: checked(projects) as Project[],
     sources: checked(sources) as Source[],
     events: checked(events) as Event[],
     members: checked(members) as { user_id: string; role: string }[],
+    features: features.error
+      ? []
+      : (features.data as { feature_key: string; enabled: boolean }[]),
     displayName: profile.data?.display_name || "Your account",
     plan: checked(plan) as {
       project_limit: number;
@@ -204,25 +214,39 @@ export const workspaceCampaigns = cache(async (id: string) => {
       .from("campaign_tasks")
       .select("id,campaign_id")
       .eq("workspace_id", id),
-    access.db
-      .from("campaign_submissions")
-      .select("id,campaign_id")
-      .eq("workspace_id", id),
+    access.db.rpc("workspace_campaign_response_counts", { p_workspace_id: id }),
   ]);
   return {
     campaigns: checked(campaigns) as Campaign[],
     taskRows: checked(tasks) as { id: string; campaign_id: string }[],
-    submissionRows: checked(submissions) as {
-      id: string;
-      campaign_id: string;
-    }[],
+    responseCounts: submissions.error
+      ? null
+      : Object.fromEntries(
+          (
+            submissions.data as {
+              campaign_id: string;
+              response_count: number;
+            }[]
+          ).map((row) => [row.campaign_id, Number(row.response_count)]),
+        ),
   };
 });
 export const workspaceCampaignDetail = cache(
-  async (workspaceId: string, campaignId: string) => {
+  async (
+    workspaceId: string,
+    campaignId: string,
+    options = responseQuery({}),
+  ) => {
     if (!/^[0-9a-f-]{36}$/i.test(campaignId)) notFound();
     const access = await requireWorkspace(workspaceId);
-    const [campaign, tasks, submissions] = await Promise.all([
+    let responseRequest = access.db
+      .from("campaign_submissions")
+      .select("*", { count: "exact" })
+      .eq("workspace_id", workspaceId)
+      .eq("campaign_id", campaignId);
+    if (options.status !== "all")
+      responseRequest = responseRequest.eq("review_status", options.status);
+    const [campaign, tasks, submissions, stats] = await Promise.all([
       access.db
         .from("campaigns")
         .select("*")
@@ -235,20 +259,45 @@ export const workspaceCampaignDetail = cache(
         .eq("workspace_id", workspaceId)
         .eq("campaign_id", campaignId)
         .order("position"),
-      access.db
-        .from("campaign_submissions")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("campaign_id", campaignId)
+      responseRequest
         .order("created_at", { ascending: false })
-        .limit(100),
+        .order("id", { ascending: false })
+        .range(
+          (options.page - 1) * options.pageSize,
+          options.page * options.pageSize - 1,
+        ),
+      access.db.rpc("campaign_response_stats", {
+        p_workspace_id: workspaceId,
+        p_campaign_id: campaignId,
+      }),
     ]);
     if (campaign.error)
       throw new Error("Campaign data is unavailable. Please retry.");
     if (!campaign.data) notFound();
+    if (
+      options.page > 1 &&
+      (submissions.error?.code === "PGRST103" ||
+        (submissions.count !== null &&
+          (options.page - 1) * options.pageSize >= submissions.count))
+    )
+      redirect(
+        `/app/w/${workspaceId}/campaigns/${campaignId}?status=${options.status}&page=1`,
+      );
     return {
       ...access,
       campaign: campaign.data as Campaign,
+      responsePage: {
+        ...options,
+        total: submissions.count ?? submissions.data?.length ?? 0,
+      },
+      responseStats: stats.error
+        ? null
+        : (stats.data as {
+            total: number;
+            new: number;
+            reviewed: number;
+            needs_followup: number;
+          }),
       tasks: checked(tasks) as CampaignTask[],
       submissions: (checked(submissions) as CampaignSubmission[]).map(
         (row) => ({

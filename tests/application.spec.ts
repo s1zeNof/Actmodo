@@ -85,7 +85,7 @@ test("mutation validation rejects cross-scope IDs and dangerous context URLs", (
   ).toBe(false);
 });
 test("AI cannot incur provider costs", () =>
-  expect(() => getCampaignProvider()).toThrow(/not enabled/));
+  expect(() => getCampaignProvider({})).toThrow(/not enabled/));
 test("service-role credentials are rejected instead of bypassing RLS", () => {
   expect(isPublishableKey("sb_secret_test")).toBe(false);
   const jwt = (role: string) =>

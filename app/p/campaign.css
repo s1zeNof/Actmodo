@@ -290,3 +290,50 @@
   object-fit: contain;
   border-radius: 4px;
 }
+
+.p-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.p-task-notes {
+  margin: 20px 0;
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--p-line);
+  border-radius: 16px;
+}
+.p-task-notes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.p-task-notes label {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.p-task-notes textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}
+.p-feedback-card .p-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.p-feedback-card .p-consent input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #526b1f;
+}

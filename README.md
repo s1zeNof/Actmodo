@@ -119,3 +119,11 @@ Five editable campaign starters, live desktop/mobile preview, deliberate snapsho
 Apply the follow-up migrations in [Supabase setup](docs/supabase-setup.md) after the foundation/campaign migrations. No additional environment variables are required. The logo bucket is public brand media with role-restricted writes. See [Campaign Studio](docs/campaign-studio.md) for exact behaviour and limitations.
 
 `npm run test:studio` runs the production build against a loopback-only synthetic Supabase fixture. Build first (`npm run build`); ports 3110/3111 must be free. It never uses real accounts or production contacts.
+
+## MVP release readiness
+
+The invite-only campaign MVP now includes version-bound participant feedback/task evidence, explicit response-sharing consent, request idempotency and database limits, team response review/filter/pagination, SQL counts and protected CSV export. Apply the sixth migration before testing participation. Paid AI/public signup remain disabled.
+
+Run `npm run check:mvp` for read-only deployment diagnostics. The complete rollout, acceptance flow, limits and unresolved hosted launch requirements are in [docs/mvp-release.md](docs/mvp-release.md). Passing local tests is not evidence that the hosted MVP is launched.
+
+The original Phase 2 MVP includes real AI generation. Gemini/OpenAI adapters and the seventh, disabled-by-default pipeline migration are prepared. Enablement requires explicit provider/model/sharing/budget approval, server-only AI variables, a workspace feature and a nonzero request allowance; no real AI call has been made. See [docs/ai-drafting.md](docs/ai-drafting.md). `check:mvp` includes AI configuration; `check:mvp -- --campaign-only` checks a manual pilot without calling a model.

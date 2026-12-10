@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { responseQuery } from "../../../../../../lib/application/responses";
 import { ArrowLeft } from "lucide-react";
 import {
   workspaceCampaignDetail,
@@ -9,13 +10,16 @@ import { PageTitle } from "../../../../../../components/application/ui";
 
 export default async function CampaignDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ workspaceId: string; campaignId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { workspaceId, campaignId } = await params;
+  const options = responseQuery(await searchParams);
   const [data, detail] = await Promise.all([
     workspaceData(workspaceId),
-    workspaceCampaignDetail(workspaceId, campaignId),
+    workspaceCampaignDetail(workspaceId, campaignId, options),
   ]);
   const projectName =
     data.projects.find((p) => p.id === detail.campaign.project_id)?.name ||
@@ -46,6 +50,8 @@ export default async function CampaignDetailPage({
         campaign={detail.campaign}
         initialTasks={detail.tasks}
         submissions={detail.submissions}
+        responsePage={detail.responsePage}
+        responseStats={detail.responseStats}
         canEdit={data.role !== "viewer"}
       />
     </>

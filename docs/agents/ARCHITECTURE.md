@@ -19,7 +19,7 @@ app/page.tsx + components/landing.tsx + app/globals.css remain unchanged. lib/si
 - components/application/social-sign-in.tsx: provider pending/error states and local vector icons. scripts/test-auth-local.cjs runs loopback-only auth browser fixtures, with no real providers/accounts/email.
 - supabase/migrations: `202612090001_foundation.sql` (profiles, workspaces, memberships, projects, knowledge, invitations, plans, flags, usage, audit) and `202612090002_campaigns.sql` (campaigns, campaign_tasks, campaign_submissions, atomic `reserve_ai_budget`, and narrow anon-callable `get_published_campaign` / `submit_campaign_entry` RPCs). No direct anon table access.
 - app/p/[workspaceSlug]/[campaignSlug]: public participant page for published campaigns only, using scoped `app/p/campaign.css` and `supabasePublic()` publishable-key RPC client.
-- lib/ai/provider.ts: provider-independent draft contract (paid factory still rejects) plus deterministic `buildStructuredDraft` grounded in saved project context.
+- lib/ai/provider.ts: provider-independent draft contract; factory rejects unless all explicit global provider/sharing gates are enabled. Deterministic scenario drafts are separate from provider calls.
 - PGlite tests execute PostgreSQL migration with synthetic auth fixtures and roles. Browser preview smoke tests require no external accounts.
 
 Route map and security/technical-debt details: docs/application-foundation.md. Owner setup: docs/supabase-setup.md. Domain/auth migration: docs/domains.md.
@@ -35,4 +35,20 @@ marketing/launch-series/content.json + render.cjs are reusable campaign source. 
 - `202612100001_campaign_studio.sql`: replaces campaign RPCs with separate published snapshot/slug/revision, embeds revision/task context in new submissions, and adds narrow response-review writes. Pre-existing responses receive best-available migration-time context and revision 0; exact historical task text cannot be recovered.
 - `202612100002_workspace_logos.sql`: Supabase-managed storage schema required; public brand-image bucket, workspace-prefix owner/admin insert/read/delete policies, no update/upsert grants. Application uploads unique object paths, sets pointer via RPC and removes previous object after success. An interrupted/concurrent upload can leave an unreferenced object; future maintenance can clean these. Never delete storage metadata using SQL.
 - Server `logo-image.ts` uses Sharp at runtime: 2 MB input, 16M pixel decode limit, raster formats only, orientation correction and re-encoding to <=512 px WebP. SVG uploads are rejected. Client receives public logo URLs computed from trusted Supabase origin, not arbitrary uploaded URLs.
-- `scripts/test-studio-local.cjs` / fixture backend / browser smoke isolate network to loopback. Browser fixture checks exercise real Next actions/components; database authorization is verified separately by PGlite against all five migrations and a minimal Storage schema.
+- `scripts/test-studio-local.cjs` / fixture backend / browser smoke isolate network to loopback. Browser fixture checks exercise real Next actions/components; database authorization is verified separately by PGlite against all seven migrations and a minimal Storage schema.
+
+## MVP participation/release
+
+`202612110002_mvp_participation.sql` replaces the public submission RPC with expected revision/request UUID/task-response JSON/consent arguments. Existing rows remain readable. Campaign row locking serializes public writes; identical request fingerprints replay the original ID, changed payloads conflict, stale revisions reject and limits apply even outside Next.js. This provides request idempotency, not person-level uniqueness.
+
+`lib/application/responses.ts` owns status/page parsing and CSV encoding. Server data fetches exact counts and 20-row ranges; SQL RPCs provide authorized campaign/workspace aggregates. The `/app/w/:workspaceId/campaigns/:campaignId/export` route checks membership/role and campaign tenant, streams at most 10k filtered rows in 100-row batches and returns a private/no-store attachment. No public export route or browser/service-role client.
+
+`mvp_readiness()` exposes only release flags; `scripts/check-mvp.cjs` makes read-only checks with a publishable key, never signs in or creates records. `docs/mvp-release.md` is the operator launch handoff; local fixture success cannot imply hosted release approval.
+
+## Approval-gated AI drafting
+
+`lib/ai/http-provider.ts` implements fixed-host Gemini generateContent/OpenAI Responses adapters with bounded context/output, timeout, no automatic retries and strict draft validation. `getCampaignProvider` now constructs an adapter only when global enable/sharing/provider/model/key gates pass; blank configuration still throws. `lib/application/ai-actions.ts` loads tenant-scoped project context and reserves a request before calling the provider. No participant data is included.
+
+`202612110003_ai_draft_requests.sql` adds RLS-protected creator-bound generation attempts, workspace feature/quota gates and narrow begin/complete/fail RPCs. Failed attempts retain units; no refund/retry worker. The operator must approve and enable a specific workspace; migrations do not turn on features or raise plan allowances. `AiCampaignForm` remains unavailable until all gates pass and requires request-specific sharing consent. Real provider validation is still pending; docs/ai-drafting.md is the setup/limits record.
+
+The studio harness explicitly supplies synthetic AI env and a NODE_OPTIONS preload only to the local child. `tests/fixtures/ai-fetch.cjs` redirects provider fetch to loopback and blocks other external fetches; it is not imported by production application code. No real provider key is used by these tests.

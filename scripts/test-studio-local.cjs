@@ -52,6 +52,13 @@ async function freePort(port) {
         ].join("_"),
         APP_ACCESS_MODE: "invite-only",
         APP_AUTH_ORIGIN: "http://127.0.0.1:3110",
+        AI_CAMPAIGN_ENABLED: "true",
+        AI_CONTEXT_SHARING_APPROVED: "true",
+        AI_PROVIDER: "openai",
+        AI_MODEL: "synthetic-model",
+        TZ: "UTC",
+        OPENAI_API_KEY: "synthetic-openai-key-no-real-credentials",
+        NODE_OPTIONS: `--require ${JSON.stringify(require("node:path").resolve("tests/fixtures/ai-fetch.cjs"))}`,
       },
     );
     await ready("http://127.0.0.1:3110/app/login");

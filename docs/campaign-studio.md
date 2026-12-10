@@ -10,7 +10,7 @@ The owner authorized the next campaign slice after reviewing Domino. Actmodo kee
 4. Review current edits in Live preview. Mobile changes the preview width. Intro and task components are shared with the public page. Participation is disabled in preview.
 5. Save the draft. Publish uses the last saved draft; unsaved editor changes disable the publish button. Publish snapshots the copy, public handle and task IDs together and increments the revision. Saving future edits does not change the public page. Moving to draft or archiving removes public access.
 6. Share `/p/:workspaceSlug/:publishedCampaignSlug`. Participants self-report task completion and feedback; this is not automatic social/on-chain verification. Required steps are validated against the published snapshot. A participant with an outdated page may need to reload after republishing.
-7. Review the latest 100 responses in the editor. New submissions retain their published revision and task snapshot. Set New, Reviewed or Needs follow-up; these are review labels, not a verified reward/payment mechanism. Viewer roles cannot review or modify campaigns.
+7. Review responses in the editor, 20 per page, with status filters and exact totals. New submissions retain their published revision and task snapshot, explicit consent timestamp and optional task notes/evidence. Owner/admin/member roles can export up to 10,000 filtered responses as private CSV. Set New, Reviewed or Needs follow-up; these are review labels, not a verified reward/payment mechanism. Viewer roles cannot review or modify campaigns.
 
 ## Branding and storage
 
@@ -27,3 +27,5 @@ Apply all migrations in filename order, following [Supabase setup](supabase-setu
 `npm test` covers actual PostgreSQL migration/RLS behaviour in PGlite with synthetic auth/Storage scaffolding plus image/template validation. `npm run build` then `npm run test:studio` exercises real Next UI/actions against an isolated loopback fixture. The fixture is not a production backend and is not evidence that hosted Storage/auth is configured.
 
 Pre-migration submissions cannot recover task versions that were already overwritten. Their backfill is best-available migration-time context and revision 0. New submissions have exact snapshot context. There is no public draft URL, full version-history restoration, arbitrary code runtime, automated reward verification or external AI generation in this slice.
+
+MVP release migration and participant request/version/rate boundaries: [MVP release](mvp-release.md).

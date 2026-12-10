@@ -1,0 +1,61 @@
+# AI drafting — prepared, disabled until approved
+
+The original MVP includes real AI campaign generation. Deterministic scenario starters do not satisfy that requirement. Gemini/OpenAI adapters, quota reservation, draft persistence and the private UI are implemented, but real provider use is not enabled or verified. No model is chosen automatically and no real provider calls have been made by the agent.
+
+## Enablement gates
+
+All of these are required:
+
+1. Owner approves the provider, model, project-context sharing and provider-side spending controls. A workspace request allowance is not a monetary billing cap or a guarantee that a free tier applies.
+2. Apply `202612110003_ai_draft_requests.sql` after the previous six migrations.
+3. Configure server-only environment values:
+
+```env
+AI_CAMPAIGN_ENABLED=true
+AI_CONTEXT_SHARING_APPROVED=true
+AI_PROVIDER=gemini
+AI_MODEL=YOUR_APPROVED_STRUCTURED_OUTPUT_MODEL
+GEMINI_API_KEY=YOUR_SERVER_ONLY_KEY
+```
+
+For OpenAI, use `AI_PROVIDER=openai` and `OPENAI_API_KEY` instead. Never set `NEXT_PUBLIC_` variants, paste keys in chat or commit them. Blank example/local fields leave AI disabled. Model IDs are operator-selected and must support the adapter's structured-output API; no fallback models or automatic retries are used.
+
+4. Explicitly assign a small AI pilot allowance and enable only the intended workspace feature. The migration does neither. Example operator SQL, **only after approval** and after replacing the workspace placeholder:
+
+```sql
+begin;
+insert into public.plans(key,project_limit,member_limit,ai_request_limit)
+values('ai_pilot',3,5,3) on conflict(key) do nothing;
+update public.workspaces set plan_key='ai_pilot'
+where id='REPLACE_WITH_APPROVED_WORKSPACE_UUID'::uuid;
+insert into public.workspace_features(workspace_id,feature_key,enabled)
+values('REPLACE_WITH_APPROVED_WORKSPACE_UUID'::uuid,'ai_campaigns',true)
+on conflict(workspace_id,feature_key) do update set enabled=true;
+commit;
+```
+
+Inspect any existing `ai_pilot` plan before reusing it. Do not increase the shared `early_access` plan globally. Request allowances count all recorded usage units and do not reset monthly in this MVP. Existing used units still count. Revoke the workspace feature or global flag to stop new requests; do not delete usage records to reset accounting.
+
+5. Each generation requires the signed-in writer's explicit context-sharing checkbox. The server checks role and tenant, loads only the selected project, then atomically reserves one approved unit before making a provider call.
+
+## Data and execution boundaries
+
+- Only project name/description and excerpts from up to five saved project knowledge sources are sent. Each context item is capped at 1,600 characters and the provider adapter accepts at most eight items. Participant responses, contact details and other workspaces are not included. Saved URLs are text, not fetched.
+- Provider hosts are fixed: Google Generative Language and OpenAI API. Users cannot supply arbitrary endpoints, model URLs or keys through the form. Keys remain in server headers.
+- Gemini uses its supported `generateContent` interface with JSON schema; OpenAI uses Responses structured outputs with `store:false`. Provider data policies still apply; `store:false` is not a promise of zero provider retention. Review provider terms before sharing private context.
+- Requests have a 30-second timeout, a 4,096 output-token setting, a 96 KB response-envelope limit and no automatic retry. Provider refusals, incomplete/malformed output, unknown task kinds and out-of-bound text are rejected with generic errors, without logging raw prompts, outputs or secrets.
+- Output is a schema-validated, editable draft of 1–12 tasks. It has no tools, code execution, automatic network fetch, reward distribution or publish capability. Human review and the normal explicit Publish action remain required. Prompt instructions are a guardrail, not a content-safety guarantee.
+
+## Request accounting
+
+`begin_campaign_generation` locks the workspace, checks writer membership/project scope/feature/campaign cap and atomically reserves a unit. The request UUID is bound to creator, workspace and project. Duplicate requests do not reserve twice or trigger another provider call. Completed requests return their existing campaign; failed/in-progress attempts require an explicit new attempt.
+
+`complete_campaign_generation` accepts only the creator's active reservation, creates the campaign transactionally and labels the source `ai`. `fail_campaign_generation` marks a reserved attempt failed. Failures and ambiguous save/network outcomes retain the reserved unit because provider usage may already have occurred. Reservations expire for completion after two minutes. No automatic quota refunds, retry worker or paid billing integration is implemented.
+
+## Verification and remaining launch work
+
+Provider tests use an injected synthetic fetch. The production-browser fixture uses a child-process-only fetch interceptor that redirects the fixed provider host to loopback and blocks other external fetches. It tests consent, generation and saved draft editing without real credentials or external AI calls. The interceptor is loaded only by the test harness, never the application.
+
+After approval/configuration, perform one intentionally chosen request with an owner-controlled project, verify the result/usage and review the provider account's actual billing. This real-provider acceptance has not been performed.
+
+API references checked during implementation: [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [Gemini supported generateContent compatibility](https://aistudio.google.com/docs/interactions-overview), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs).

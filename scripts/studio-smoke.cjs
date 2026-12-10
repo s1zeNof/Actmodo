@@ -9,6 +9,7 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1000 },
       reducedMotion: "reduce",
+      timezoneId: "Europe/Kyiv",
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -119,7 +120,7 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
     await expect(
       page.getByRole("heading", { name: "Edited campaign title", exact: true }),
     ).toBeVisible();
-    await page.getByRole("checkbox").check();
+    await page.locator('input[name="completedTaskIds"]').check();
     await page
       .getByLabel("What worked, what felt unclear, or what should change?")
       .fill("The flow worked in this local fixture.");
@@ -130,8 +131,102 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
       })
       .click();
     await expect(
+      page.getByText(
+        "Please agree to share your response with the campaign team.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page
+      .getByText("Add task notes or evidence (optional)", { exact: true })
+      .click();
+    await page
+      .getByLabel("Notes for: Updated participant step", { exact: true })
+      .fill("Test transaction: 0xfixture");
+    await page.locator('input[name="consent"]').check();
+    await page
+      .getByRole("button", {
+        name: "Submit participation & feedback",
+        exact: true,
+      })
+      .click();
+    await expect(
       page.getByRole("heading", { name: "Thank you for participating" }),
     ).toBeVisible();
+    await page.goto(
+      base + workspace + "/campaigns/40000000-0000-4000-8000-000000000001",
+    );
+    await expect(
+      page.getByText("The flow worked in this local fixture.", { exact: true }),
+    ).toBeVisible();
+    await page.getByText("Task notes and evidence", { exact: true }).click();
+    await expect(
+      page.getByText("Test transaction: 0xfixture", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByLabel("Review status", { exact: true })
+      .selectOption("reviewed");
+    await page
+      .getByRole("button", { name: "Save review", exact: true })
+      .click();
+    await expect(
+      page.getByText("Review status saved.", { exact: true }),
+    ).toBeVisible();
+    const downloadPromise = page.waitForEvent("download");
+    await page
+      .getByRole("link", { name: "Export responses as CSV", exact: false })
+      .click();
+    const download = await downloadPromise;
+    const csv = fs.readFileSync(await download.path(), "utf8");
+    expect(csv).toContain("The flow worked in this local fixture.");
+    expect(csv).toContain("Test transaction: 0xfixture");
+    await fetch("http://127.0.0.1:3111/__fixture/seed-responses");
+    await page.reload();
+    await expect(
+      page.getByRole("link", { name: "Next responses", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("link", { name: "Next responses", exact: true })
+      .click();
+    await expect(
+      page.getByRole("link", { name: "Previous responses", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByLabel("Filter responses", { exact: true })
+      .selectOption("reviewed");
+    await page
+      .getByRole("button", { name: "Apply filter", exact: true })
+      .click();
+    await expect(page.locator(".a-submission-item")).toHaveCount(1);
+    await page.goto(
+      base +
+        workspace +
+        "/campaigns/40000000-0000-4000-8000-000000000001?status=reviewed&page=999",
+    );
+    await page.waitForURL((url) => url.searchParams.get("page") === "1");
+    await expect(page.locator(".a-submission-item")).toHaveCount(1);
+    await page.screenshot({
+      path: "test-results/mvp-responses-mobile.png",
+      fullPage: true,
+    });
+    await fetch("http://127.0.0.1:3111/__fixture/large-export");
+    const largeExport = await page.request.get(
+      base +
+        workspace +
+        "/campaigns/40000000-0000-4000-8000-000000000001/export",
+    );
+    expect(largeExport.status()).toBe(200);
+    expect(largeExport.headers()["cache-control"]).toContain("no-store");
+    const largeCsv = await largeExport.body();
+    expect(largeCsv.length).toBeGreaterThan(4.5 * 1024 * 1024);
+    expect(largeCsv.toString().match(/Response ID/g)).toHaveLength(1);
+    await fetch("http://127.0.0.1:3111/__fixture/role?value=viewer");
+    const denied = await page.request.get(
+      base +
+        workspace +
+        "/campaigns/40000000-0000-4000-8000-000000000001/export",
+    );
+    expect(denied.status()).toBe(403);
+    await fetch("http://127.0.0.1:3111/__fixture/role?value=owner");
     await page.goto(base + workspace + "/settings");
     const png = await sharp({
       create: { width: 32, height: 32, channels: 4, background: "#c6f432" },
@@ -154,9 +249,39 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
     await expect(
       page.getByText("Workspace logo removed.", { exact: true }),
     ).toBeVisible();
+    await fetch("http://127.0.0.1:3111/__fixture/enable-ai");
+    await page.goto(base + workspace + "/campaigns");
+    await expect(
+      page.getByRole("heading", { name: "Draft with OpenAI", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByLabel("AI campaign title", { exact: true })
+      .fill("AI fixture campaign");
+    await page
+      .getByLabel("What should participants achieve?", { exact: true })
+      .fill("Test the synthetic product flow and give feedback");
+    await expect(
+      page.getByRole("button", { name: "Generate AI draft", exact: true }),
+    ).toBeDisabled();
+    await page.locator('.a-ai-draft-notice input[name="consent"]').check();
+    await page
+      .getByRole("button", { name: "Generate AI draft", exact: true })
+      .click();
+    await expect(
+      page
+        .locator(".a-page-title")
+        .getByRole("heading", { name: "AI fixture campaign", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Step 2 title", { exact: true })).toHaveValue(
+      "Share useful feedback",
+    );
+    expect(
+      (await (await fetch("http://127.0.0.1:3111/__fixture/ai-calls")).json())
+        .calls,
+    ).toBe(1);
     expect(errors).toEqual([]);
     console.log(
-      "PASS: 5 templates, live edits, responsive preview, unsaved publish guard, save/publish/participate, logo upload/removal, 320/390/768/1440, no page errors. Synthetic loopback backend only.",
+      "PASS: 5 templates, live edits, responsive preview, unsaved publish guard, save/publish/participate with consent and task evidence, response review/filter/pagination, CSV streaming >4.5 MB and viewer denial, logo upload/removal, mocked AI generation with consent, 320/390/768/1440, no page errors. Synthetic loopback backend only; zero external AI calls.",
     );
   } finally {
     await browser.close();

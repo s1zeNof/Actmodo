@@ -20,6 +20,8 @@ export function Dashboard({
   memberCount,
   events,
   preview = false,
+  campaignSummary,
+  aiEnabled = false,
 }: {
   workspaceId: string;
   workspaceName: string;
@@ -28,6 +30,12 @@ export function Dashboard({
   memberCount: number;
   events: Event[];
   preview?: boolean;
+  aiEnabled?: boolean;
+  campaignSummary?: {
+    total: number;
+    published: number;
+    responses: number | null;
+  };
 }) {
   const base = `/app/w/${workspaceId}`;
   const steps = [
@@ -48,6 +56,18 @@ export function Dashboard({
       text: "Bring the context that makes your work yours.",
       done: sourceCount > 0,
       href: `${base}/knowledge`,
+    },
+    {
+      title: "Create a campaign",
+      text: "Choose a scenario and shape your participant flow.",
+      done: (campaignSummary?.total || 0) > 0,
+      href: `${base}/campaigns`,
+    },
+    {
+      title: "Publish your first campaign",
+      text: "Review the saved draft and share a public participation link.",
+      done: (campaignSummary?.published || 0) > 0,
+      href: `${base}/campaigns`,
     },
   ];
   return (
@@ -83,12 +103,13 @@ export function Dashboard({
             ready.
           </p>
           <span className="a-progress-caption">
-            {steps.filter((s) => s.done).length} of 3 foundation steps complete
+            {steps.filter((s) => s.done).length} of {steps.length} launch steps
+            complete
           </span>
           <div className="a-progress-track">
             <i
               style={{
-                width: `${(steps.filter((s) => s.done).length / 3) * 100}%`,
+                width: `${(steps.filter((s) => s.done).length / steps.length) * 100}%`,
               }}
             />
           </div>
@@ -135,10 +156,25 @@ export function Dashboard({
               : "People with workspace access",
           },
           {
+            icon: FileText,
+            title: "Published campaigns",
+            value: campaignSummary?.published ?? 0,
+            text: "Live participant experiences",
+          },
+          {
+            icon: Check,
+            title: "Participant responses",
+            value:
+              campaignSummary?.responses ?? (preview ? 0 : "Setup required"),
+            text: "Self-reported actions and feedback",
+          },
+          {
             icon: Sparkles,
             title: "AI generation",
-            value: "Not enabled",
-            text: "No provider calls or charges",
+            value: aiEnabled ? "Ready to draft" : "Not enabled",
+            text: aiEnabled
+              ? "Uses the approved workspace allowance"
+              : "No AI requests are sent",
           },
         ].map(({ icon: Icon, title, value, text }) => (
           <article key={title} className="a-stat">
@@ -213,7 +249,9 @@ export function Dashboard({
                       {new Date(event.created_at).toLocaleString("en-GB", {
                         dateStyle: "medium",
                         timeStyle: "short",
-                      })}
+                        timeZone: "UTC",
+                      })}{" "}
+                      UTC
                     </small>
                   </div>
                 </div>

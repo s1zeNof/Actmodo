@@ -1,3 +1,4 @@
+import { aiConfiguration } from "../../../../../lib/ai/http-provider";
 import { WorkspaceLogoForm } from "../../../../../components/application/workspace-logo";
 import { workspaceData } from "../../../../../lib/application/data";
 import { renameWorkspace } from "../../../../../lib/application/actions";
@@ -13,6 +14,12 @@ export default async function Settings({
   const { workspaceId } = await params;
   const data = await workspaceData(workspaceId);
   const query = await searchParams;
+  const aiEnabled =
+    aiConfiguration().enabled &&
+    data.plan.ai_request_limit > 0 &&
+    data.features.some(
+      (feature) => feature.feature_key === "ai_campaigns" && feature.enabled,
+    );
   return (
     <>
       <PageTitle
@@ -80,12 +87,17 @@ export default async function Settings({
             </div>
             <div>
               <dt>AI request allowance</dt>
-              <dd>{data.plan.ai_request_limit} — disabled</dd>
+              <dd>
+                {data.plan.ai_request_limit} —{" "}
+                {aiEnabled ? "enabled" : "disabled"}
+              </dd>
             </div>
           </dl>
           <p>
-            No billing integration or paid AI provider is connected. Limits are
-            enforced in the database.
+            {aiEnabled
+              ? "AI generation uses the approved request allowance. No billing integration is connected."
+              : "AI generation is disabled. No provider requests are sent."}{" "}
+            Limits are enforced in the database.
           </p>
         </section>
       </div>

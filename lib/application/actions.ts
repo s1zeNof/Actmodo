@@ -450,6 +450,8 @@ export async function submitCampaignEntry(
   const config = applicationConfig();
   if (!config.enabled || !config.configured)
     return { error: "Public campaigns are not enabled yet." };
+  if (form.get("website"))
+    return { error: "Could not submit your response. Please try again." };
   const completedTaskIds = form
     .getAll("completedTaskIds")
     .map((v) => String(v))
@@ -461,6 +463,19 @@ export async function submitCampaignEntry(
     participantContact: String(form.get("participantContact") || ""),
     completedTaskIds,
     feedback: String(form.get("feedback") || ""),
+    revision: Number(form.get("revision")),
+    requestId: form.get("requestId"),
+    taskResponses: Object.fromEntries(
+      [...form.entries()]
+        .filter(
+          ([name, value]) =>
+            name.startsWith("taskResponse:") &&
+            typeof value === "string" &&
+            value.trim(),
+        )
+        .map(([name, value]) => [name.slice(13), value]),
+    ),
+    consent: form.get("consent") === "on",
   });
   if (!input.success) return { error: input.error.issues[0].message };
   const i = input.data;
@@ -473,8 +488,37 @@ export async function submitCampaignEntry(
       p_participant_contact: i.participantContact,
       p_completed_task_ids: i.completedTaskIds,
       p_feedback: i.feedback,
+      p_expected_revision: i.revision,
+      p_request_id: i.requestId,
+      p_task_responses: i.taskResponses,
+      p_consent: i.consent,
     });
     if (error) {
+      if (error.message?.includes("version changed"))
+        return {
+          error:
+            "This campaign was updated. Reload the page and review the latest steps before submitting.",
+        };
+      if (error.message?.includes("too many responses"))
+        return {
+          error:
+            "This campaign is receiving many responses. Please try again in a minute.",
+        };
+      if (error.message?.includes("response limit reached"))
+        return {
+          error:
+            "This campaign has reached its response limit. Please contact the campaign team.",
+        };
+      if (error.message?.includes("already submitted"))
+        return {
+          error:
+            "This response was already submitted. Reload the page to start a new response.",
+        };
+      if (error.code === "PGRST202")
+        return {
+          error:
+            "Campaign participation is being updated. Please try again shortly.",
+        };
       if (error.message?.includes("required tasks"))
         return { error: "Complete all required tasks before submitting." };
       if (error.code === "42501")

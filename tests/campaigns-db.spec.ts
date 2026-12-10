@@ -424,6 +424,315 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
         )
       )[0].ok,
     ).toBe(false);
+    // Upgrade an existing populated project: release migration preserves prior submissions.
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110002_mvp_participation.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    const revision = revised.campaign.revision;
+    const taskId = revised.tasks[0].id;
+    const requestId = "70000000-0000-4000-8000-000000000001";
+    async function submit(
+      request = requestId,
+      rev = revision,
+      consent = true,
+      answers: Record<string, unknown> = {
+        [taskId]: "Completed the local test",
+      },
+    ) {
+      return db.query<{ id: string }>(
+        "select public.submit_campaign_entry('alpha','changed-handle','Tester','','" +
+          "{}" +
+          "'::uuid[],'Useful feedback',$1,$2,$3::jsonb,$4) as id",
+        [rev, request, JSON.stringify(answers), consent],
+      );
+    }
+    // Required completion is enforced in the database, not just the browser.
+    await expect(submit()).rejects.toThrow(/required tasks/);
+    const sql =
+      "select public.submit_campaign_entry('alpha','changed-handle','Tester','',$1::uuid[],'Useful feedback',$2,$3,$4::jsonb,$5) as id";
+    const args = [
+      [taskId],
+      revision,
+      requestId,
+      JSON.stringify({ [taskId]: "Completed the local test" }),
+      true,
+    ];
+    const firstResult = await db.query<{ id: string }>(sql, args);
+    const repeated = await db.query<{ id: string }>(sql, args);
+    expect(firstResult.rows[0].id).toBe(repeated.rows[0].id);
+    await expect(
+      db.query(sql, [
+        [taskId],
+        revision,
+        requestId,
+        JSON.stringify({ [taskId]: "Changed retry payload" }),
+        true,
+      ]),
+    ).rejects.toThrow(/already submitted/);
+    await expect(
+      db.query(sql, [
+        [taskId],
+        revision - 1,
+        "70000000-0000-4000-8000-000000000002",
+        "{}",
+        true,
+      ]),
+    ).rejects.toThrow(/version changed/);
+    await expect(
+      db.query(sql, [
+        [taskId],
+        revision,
+        "70000000-0000-4000-8000-000000000002",
+        "{}",
+        false,
+      ]),
+    ).rejects.toThrow(/consent/);
+    await expect(
+      db.query(sql, [
+        [taskId],
+        revision,
+        "70000000-0000-4000-8000-000000000002",
+        '{"unknown":"data"}',
+        true,
+      ]),
+    ).rejects.toThrow(/Invalid campaign task/);
+    const stored = (
+      await db.query<{
+        task_responses: Record<string, string>;
+        consent_at: string;
+      }>(
+        "select task_responses,consent_at from public.campaign_submissions where id=$1",
+        [firstResult.rows[0].id],
+      )
+    ).rows[0];
+    expect(stored.task_responses[taskId]).toBe("Completed the local test");
+    expect(stored.consent_at).toBeTruthy();
+    const stats = (
+      await db.query<{ stats: { total: number } }>(
+        "select public.campaign_response_stats($1,$2) as stats",
+        [aw, cid],
+      )
+    ).rows[0].stats;
+    expect(stats.total).toBe(3);
+    await asUser(b);
+    await expect(
+      db.query("select public.campaign_response_stats($1,$2)", [aw, cid]),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query("select public.campaign_response_stats($1,$2)", [aw, cid]),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.query(
+        "select public.submit_campaign_entry('alpha','changed-handle','','','{}'::uuid[],'Old signature')",
+      ),
+    ).rejects.toThrow(/does not exist/);
+    const readiness = (
+      await db.query<{
+        data: {
+          schema_version: number;
+          rls_enabled: boolean;
+          logo_bucket: boolean;
+        };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(readiness.schema_version).toBe(6);
+    expect(readiness.rls_enabled).toBe(true);
+    expect(readiness.logo_bucket).toBe(true);
+    // Anonymous callers have the same idempotency and rate boundaries as authenticated callers.
+    expect((await db.query<{ id: string }>(sql, args)).rows[0].id).toBe(
+      firstResult.rows[0].id,
+    );
+    for (let i = 4; i <= 20; i++)
+      await db.query(sql, [
+        [taskId],
+        revision,
+        `70000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        "{}",
+        true,
+      ]);
+    await expect(
+      db.query(sql, [
+        [taskId],
+        revision,
+        "70000000-0000-4000-8000-000000000099",
+        "{}",
+        true,
+      ]),
+    ).rejects.toThrow(/too many responses/);
+    // Aggregates remain exact beyond PostgREST's usual row-return cap.
+    await db.exec("reset role");
+    await db.query(
+      "insert into public.campaign_submissions(campaign_id,workspace_id,feedback) select $1,$2,'Synthetic aggregate fixture' from generate_series(1,1005)",
+      [cid, aw],
+    );
+    await asUser(a);
+    const aggregate = (
+      await db.query<{ response_count: number }>(
+        "select response_count from public.workspace_campaign_response_counts($1)",
+        [aw],
+      )
+    ).rows[0];
+    expect(Number(aggregate.response_count)).toBe(1025);
+    await asUser(b);
+    await expect(
+      db.query("select * from public.workspace_campaign_response_counts($1)", [
+        aw,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query("select * from public.workspace_campaign_response_counts($1)", [
+        aw,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+    // AI adapters stay disabled by default; DB requests also need an operator-approved feature and plan allowance.
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110003_ai_draft_requests.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    const aiRequest = "80000000-0000-4000-8000-000000000001";
+    await expect(
+      db.query("select public.begin_campaign_generation($1,$2,$3)", [
+        aw,
+        ap,
+        aiRequest,
+      ]),
+    ).rejects.toThrow(/not enabled/);
+    await db.exec("reset role");
+    await db.query(
+      "update public.plans set ai_request_limit=3 where key='pilot'",
+    );
+    await db.query(
+      "insert into public.workspace_features(workspace_id,feature_key,enabled) values($1,'ai_campaigns',true) on conflict(workspace_id,feature_key) do update set enabled=true",
+      [aw],
+    );
+    await asUser(a);
+    const started = (
+      await db.query<{ data: { started: boolean } }>(
+        "select public.begin_campaign_generation($1,$2,$3) as data",
+        [aw, ap, aiRequest],
+      )
+    ).rows[0].data;
+    expect(started.started).toBe(true);
+    const replay = (
+      await db.query<{ data: { started: boolean } }>(
+        "select public.begin_campaign_generation($1,$2,$3) as data",
+        [aw, ap, aiRequest],
+      )
+    ).rows[0].data;
+    expect(replay.started).toBe(false);
+    const aiTasks = JSON.stringify([
+      {
+        kind: "feedback",
+        title: "Report findings",
+        instruction: "Share your observations",
+        required: true,
+      },
+    ]);
+    const aiCampaign = (
+      await db.query<{ id: string }>(
+        "select public.complete_campaign_generation($1,'AI draft','ai-draft','Collect feedback','A generated draft',$2::jsonb) as id",
+        [aiRequest, aiTasks],
+      )
+    ).rows[0].id;
+    expect(
+      (
+        await db.query<{ source: string }>(
+          "select draft_source as source from public.campaigns where id=$1",
+          [aiCampaign],
+        )
+      ).rows[0].source,
+    ).toBe("ai");
+    expect(
+      (
+        await db.query<{ id: string }>(
+          "select public.complete_campaign_generation($1,'AI draft','ai-draft','Collect feedback','A generated draft',$2::jsonb) as id",
+          [aiRequest, aiTasks],
+        )
+      ).rows[0].id,
+    ).toBe(aiCampaign);
+    await expect(
+      db.query("select public.begin_campaign_generation($1,$2,$3)", [
+        aw,
+        ap,
+        "80000000-0000-4000-8000-000000000002",
+      ]),
+    ).rejects.toThrow(/allowance exhausted/);
+    await asUser(v);
+    await expect(
+      db.query("select public.begin_campaign_generation($1,$2,$3)", [
+        aw,
+        ap,
+        aiRequest,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(b);
+    expect(
+      (await db.query("select * from public.ai_draft_requests")).rows,
+    ).toHaveLength(0);
+    await expect(
+      db.query(
+        "select public.complete_campaign_generation($1,'Other','other','','',$2::jsonb)",
+        [aiRequest, aiTasks],
+      ),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role");
+    await db.query(
+      "update public.plans set ai_request_limit=4 where key='pilot'",
+    );
+    await asUser(a);
+    const failedRequest = "80000000-0000-4000-8000-000000000003";
+    await db.query("select public.begin_campaign_generation($1,$2,$3)", [
+      aw,
+      ap,
+      failedRequest,
+    ]);
+    await db.query("select public.fail_campaign_generation($1)", [
+      failedRequest,
+    ]);
+    const failedReplay = (
+      await db.query<{ data: { started: boolean; status: string } }>(
+        "select public.begin_campaign_generation($1,$2,$3) as data",
+        [aw, ap, failedRequest],
+      )
+    ).rows[0].data;
+    expect(failedReplay).toMatchObject({ started: false, status: "failed" });
+    await expect(
+      db.query(
+        "select public.complete_campaign_generation($1,'Fail','fail','','',$2::jsonb)",
+        [failedRequest, aiTasks],
+      ),
+    ).rejects.toThrow(/no longer active/);
+    await expect(
+      db.query("select public.begin_campaign_generation($1,$2,$3)", [
+        aw,
+        ap,
+        "80000000-0000-4000-8000-000000000004",
+      ]),
+    ).rejects.toThrow(/allowance exhausted/);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query("select * from public.ai_draft_requests"),
+    ).rejects.toThrow(/permission denied/);
+    const finalReadiness = (
+      await db.query<{
+        data: { schema_version: number; ai_draft_pipeline: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(finalReadiness).toMatchObject({
+      schema_version: 7,
+      ai_draft_pipeline: true,
+    });
   } finally {
     await db.close();
   }

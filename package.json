@@ -11,6 +11,7 @@
     "test:smoke": "node scripts/smoke.cjs",
     "format:check": "prettier --check app components lib tests scripts proxy.ts playwright.config.ts",
     "check:waitlist": "node scripts/check-waitlist.cjs",
+    "check:mvp": "node scripts/check-mvp.cjs",
     "brand:icons": "node scripts/generate-icons.cjs",
     "dev:app": "node scripts/dev-application.cjs",
     "test:app": "node scripts/app-smoke.cjs",
