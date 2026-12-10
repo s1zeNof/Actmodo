@@ -1652,3 +1652,120 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Campaign studio: scenario selection and a truthful, shared participant preview. */
+.a-template-picker {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.a-template-picker legend {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.a-template-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.a-form .a-template-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--a-line, #dde3e9);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.a-template-option:hover,
+.a-template-option:focus-within {
+  border-color: #647537;
+}
+.a-form .a-template-option.selected {
+  background: #f3f9e4;
+  border-color: #829b34;
+}
+.a-form .a-template-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4e671f;
+}
+.a-template-option span,
+.a-template-option small {
+  font-weight: 400;
+  line-height: 1.5;
+  color: #596474;
+}
+.a-campaign-side {
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.a-preview-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.a-preview-controls [aria-pressed="true"] {
+  background: #e8f5c9;
+  border-color: #829b34;
+}
+.a-campaign-preview.p-surface {
+  min-height: 0;
+  padding: 24px;
+  border: 1px solid #e5eaf0;
+  border-radius: 12px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.a-campaign-preview.mobile {
+  max-width: 375px;
+  margin-inline: auto;
+}
+.a-campaign-preview .p-hero h1 {
+  font-size: 30px;
+}
+.a-campaign-preview .p-task-card {
+  cursor: default;
+}
+.a-campaign-preview .p-task-card input {
+  width: 16px;
+  height: 16px;
+}
+.a-logo-picker {
+  display: grid;
+  gap: 10px;
+  margin-block: 16px;
+}
+.a-logo-picker img,
+.a-workspace-avatar img {
+  object-fit: contain;
+  border-radius: 8px;
+}
+.a-logo-picker img {
+  background: #f1f4f7;
+}
+.a-logo-picker small {
+  color: #596474;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .a-template-grid {
+    grid-template-columns: 1fr;
+  }
+  .a-campaign-preview.p-surface {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-form .a-template-option {
+    transition: none;
+  }
+}

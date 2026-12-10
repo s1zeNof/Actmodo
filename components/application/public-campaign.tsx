@@ -41,7 +41,11 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
       <input type="hidden" name="workspaceSlug" value={data.workspace_slug} />
       <input type="hidden" name="campaignSlug" value={data.campaign.slug} />
       <fieldset disabled={pending}>
-        <CampaignSteps tasks={data.tasks} completed={completed} onToggle={toggle} />
+        <CampaignSteps
+          tasks={data.tasks}
+          completed={completed}
+          onToggle={toggle}
+        />
 
         <div className="p-feedback-card">
           <h2>Share your feedback</h2>

@@ -27,3 +27,12 @@ Route map and security/technical-debt details: docs/application-foundation.md. O
 ## Creative assets
 
 marketing/launch-series/content.json + render.cjs are reusable campaign source. Supporting illustrations are generated with built-in image_gen; exact logo/font/text composition is editable SVG. Renderer creates 36 verified PNG/SVG pairs and local gallery. Fonts carry OFL licenses. Raw src/mockups remains ignored because of private screenshots. Marketing files do not alter site styling.
+
+## Campaign Studio and branding (2026-12-11)
+
+- `lib/application/campaign-templates.ts`: typed scenario catalog and deterministic project-context draft construction; no external AI request.
+- `components/application/campaign-presentation.tsx`: shared public/preview intro and task rendering; preview disables participation and is not a public draft endpoint.
+- `202612100001_campaign_studio.sql`: replaces campaign RPCs with separate published snapshot/slug/revision, embeds revision/task context in new submissions, and adds narrow response-review writes. Pre-existing responses receive best-available migration-time context and revision 0; exact historical task text cannot be recovered.
+- `202612100002_workspace_logos.sql`: Supabase-managed storage schema required; public brand-image bucket, workspace-prefix owner/admin insert/read/delete policies, no update/upsert grants. Application uploads unique object paths, sets pointer via RPC and removes previous object after success. An interrupted/concurrent upload can leave an unreferenced object; future maintenance can clean these. Never delete storage metadata using SQL.
+- Server `logo-image.ts` uses Sharp at runtime: 2 MB input, 16M pixel decode limit, raster formats only, orientation correction and re-encoding to <=512 px WebP. SVG uploads are rejected. Client receives public logo URLs computed from trusted Supabase origin, not arbitrary uploaded URLs.
+- `scripts/test-studio-local.cjs` / fixture backend / browser smoke isolate network to loopback. Browser fixture checks exercise real Next actions/components; database authorization is verified separately by PGlite against all five migrations and a minimal Storage schema.

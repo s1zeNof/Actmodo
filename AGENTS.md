@@ -29,3 +29,5 @@ src/mockups includes private account screenshots and must not be staged. Only re
 Follow docs/interactions.md for smooth state transitions, hover/focus colors, mobile navigation and real loading/error states. Respect reduced motion; do not introduce fake page loaders or pretend planned modules work. Local /app/preview is read-only, clearly labeled and forbidden on Vercel.
 
 Approved marketing framework: ACT — Activate. Create. Transform. Primary slogan: Don't wait. Just ACT. Read docs/marketing-strategy.md. Official X and Telegram channel exist; Instagram setup is ongoing. URLs/handles are not supplied. Assets/templates live in marketing/x-profile and marketing/launch-series. Do not guess social links or publish to accounts without instructions.
+
+Campaign Studio follow-up is authorized: scenario starters, shared preview/public rendering, snapshot publishing, response review and organization logos. Read docs/campaign-studio.md before changing this flow. Apply migrations in order; never substitute hosted verification with local fixtures or enable paid AI without approval.

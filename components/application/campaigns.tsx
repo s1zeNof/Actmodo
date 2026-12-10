@@ -96,11 +96,31 @@ export function CreateCampaignForm({
           placeholder="testnet-feedback-sprint"
         />
       </label>
-      <fieldset className="a-template-picker"><legend>Start with a scenario</legend>
-        <div className="a-template-grid">{campaignTemplates.map(template => <label key={template.id} className={`a-template-option ${templateId === template.id ? "selected" : ""}`}>
-          <input type="radio" name="templateId" value={template.id} checked={templateId === template.id} onChange={() => setTemplateId(template.id)} />
-          <strong>{template.title}</strong><span>{template.description}</span><small>{template.steps.length ? `${template.steps.length} editable steps` : "Your own structure"}</small>
-        </label>)}</div>
+      <fieldset className="a-template-picker">
+        <legend>Start with a scenario</legend>
+        <div className="a-template-grid">
+          {campaignTemplates.map((template) => (
+            <label
+              key={template.id}
+              className={`a-template-option ${templateId === template.id ? "selected" : ""}`}
+            >
+              <input
+                type="radio"
+                name="templateId"
+                value={template.id}
+                checked={templateId === template.id}
+                onChange={() => setTemplateId(template.id)}
+              />
+              <strong>{template.title}</strong>
+              <span>{template.description}</span>
+              <small>
+                {template.steps.length
+                  ? `${template.steps.length} editable steps`
+                  : "Your own structure"}
+              </small>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <label>
         Campaign goal
@@ -120,7 +140,8 @@ export function CreateCampaignForm({
         />
       </label>
       <p className="a-form-note">
-        Your selected scenario creates an editable draft. Add clear instructions and review every step before publishing.
+        Your selected scenario creates an editable draft. Add clear instructions
+        and review every step before publishing.
       </p>
     </ActionForm>
   );
@@ -152,12 +173,15 @@ export function CampaignEditor({
     })),
   );
 
-  const [copy, setCopy] = useState({ title: campaign.title, goal: campaign.goal, summary: campaign.summary });
+  const [copy, setCopy] = useState({
+    title: campaign.title,
+    goal: campaign.goal,
+    summary: campaign.summary,
+  });
   const [previewSize, setPreviewSize] = useState("desktop");
   const [dirty, setDirty] = useState(false);
   const publicPath = `/p/${workspaceSlug}/${campaign.published_slug || campaign.slug}`;
   const markDirty = () => setDirty(true);
-
 
   const updateTask = (index: number, patch: Partial<EditableTask>) => {
     markDirty();
@@ -228,14 +252,24 @@ export function CampaignEditor({
           {canEdit && (
             <ActionForm
               action={setCampaignStatus}
-              label={campaign.status === "published" ? "Publish saved changes" : "Publish campaign"}
+              submitDisabled={dirty}
+              label={
+                campaign.status === "published"
+                  ? "Publish saved changes"
+                  : "Publish campaign"
+              }
               pendingLabel="Publishing…"
               className="a-inline-action"
             >
               <input type="hidden" name="workspaceId" value={workspaceId} />
               <input type="hidden" name="campaignId" value={campaign.id} />
               <input type="hidden" name="status" value="published" />
-              {dirty && <p className="a-form-note">Save your edits before publishing. Publish uses the last saved draft.</p>}
+              {dirty && (
+                <p className="a-form-note">
+                  Save your edits before publishing. Publish uses the last saved
+                  draft.
+                </p>
+              )}
             </ActionForm>
           )}
           {canEdit && campaign.status === "published" && (
@@ -277,11 +311,18 @@ export function CampaignEditor({
             </div>
           </div>
           {canEdit ? (
-            <ActionForm action={updateCampaign} label="Save campaign">
+            <ActionForm
+              action={updateCampaign}
+              label="Save campaign"
+              onSuccess={() => setDirty(false)}
+            >
               <input type="hidden" name="workspaceId" value={workspaceId} />
               <input type="hidden" name="campaignId" value={campaign.id} />
               <input type="hidden" name="tasks" value={JSON.stringify(tasks)} />
-              <p className="a-form-note">Saving updates your draft. The public page changes only when you publish.</p>
+              <p className="a-form-note">
+                Saving updates your draft. The public page changes only when you
+                publish.
+              </p>
               <label>
                 Title
                 <input
@@ -290,7 +331,10 @@ export function CampaignEditor({
                   minLength={2}
                   maxLength={120}
                   value={copy.title}
-                  onChange={e => { markDirty(); setCopy({...copy,title:e.target.value}); }}
+                  onChange={(e) => {
+                    markDirty();
+                    setCopy({ ...copy, title: e.target.value });
+                  }}
                 />
               </label>
               <label>
@@ -309,7 +353,10 @@ export function CampaignEditor({
                   name="goal"
                   maxLength={500}
                   value={copy.goal}
-                  onChange={e => { markDirty(); setCopy({...copy,goal:e.target.value}); }}
+                  onChange={(e) => {
+                    markDirty();
+                    setCopy({ ...copy, goal: e.target.value });
+                  }}
                 />
               </label>
               <label>
@@ -319,7 +366,10 @@ export function CampaignEditor({
                   maxLength={2000}
                   rows={4}
                   value={copy.summary}
-                  onChange={e => { markDirty(); setCopy({...copy,summary:e.target.value}); }}
+                  onChange={(e) => {
+                    markDirty();
+                    setCopy({ ...copy, summary: e.target.value });
+                  }}
                 />
               </label>
 
@@ -436,65 +486,132 @@ export function CampaignEditor({
         </section>
 
         <div className="a-campaign-side">
-        <section className="a-card a-preview-card">
-          <div className="a-card-heading"><div><h2>Live preview</h2><p>Preview of your current edits. Participation is disabled here.</p></div></div>
-          <div className="a-preview-controls" role="group" aria-label="Preview width">
-            {["desktop", "mobile"].map(size => <button key={size} type="button" className="a-button secondary" aria-pressed={previewSize === size} onClick={() => setPreviewSize(size)}>{size === "mobile" ? "Mobile" : "Desktop"}</button>)}
-          </div>
-          <div className={`a-campaign-preview p-surface ${previewSize}`}><CampaignIntro {...copy} /><CampaignSteps preview tasks={tasks.map((task,index) => ({...task,id:String(index)}))} /><div className="p-feedback-card"><h2>Share your feedback</h2><p className="p-muted">Participants can submit their observations on the published page.</p></div></div>
-        </section>
-        <section className="a-card">
-          <div className="a-card-heading">
-            <div>
-              <h2>Participant feedback</h2>
-              <p>
-                {submissions.length} submitted{" "}
-                {submissions.length === 1 ? "entry" : "entries"} collected from
-                the public page.
-              </p>
+          <section className="a-card a-preview-card">
+            <div className="a-card-heading">
+              <div>
+                <h2>Live preview</h2>
+                <p>
+                  Preview of your current edits. Participation is disabled here.
+                </p>
+              </div>
             </div>
-          </div>
-          {submissions.length ? (
-            <div className="a-submission-list">
-              {submissions.map((sub) => (
-                <article className="a-submission-item" key={sub.id}>
-                  <div className="a-submission-head">
-                    <strong>
-                      {sub.participant_name || "Anonymous participant"}
-                    </strong>
-                    <span className="a-small-badge">
-                      {sub.completed_task_ids.length} / {sub.task_snapshot.length}{" "}
-                      tasks
-                    </span>
-                  </div>
-                  {sub.participant_contact && (
-                    <small className="a-submission-contact">
-                      {sub.participant_contact}
-                    </small>
-                  )}
-                  <p>{sub.feedback}</p>
-                  <small>Published revision {sub.campaign_revision || "legacy"} ? {sub.review_status.replaceAll("_", " ")}</small>
-                  {canEdit && <ActionForm action={reviewCampaignSubmission} label="Save review" className="a-inline-action">
-                    <input type="hidden" name="workspaceId" value={workspaceId} /><input type="hidden" name="submissionId" value={sub.id} />
-                    <label>Review status<select name="status" defaultValue={sub.review_status}><option value="new">New</option><option value="reviewed">Reviewed</option><option value="needs_followup">Needs follow-up</option></select></label>
-                  </ActionForm>}
-                  <small>
-                    {new Date(sub.created_at).toLocaleString("en-GB")}
-                  </small>
-                </article>
+            <div
+              className="a-preview-controls"
+              role="group"
+              aria-label="Preview width"
+            >
+              {["desktop", "mobile"].map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className="a-button secondary"
+                  aria-pressed={previewSize === size}
+                  onClick={() => setPreviewSize(size)}
+                >
+                  {size === "mobile" ? "Mobile" : "Desktop"}
+                </button>
               ))}
             </div>
-          ) : (
-            <EmptyState
-              title="No participant responses yet"
-              text={
-                campaign.status === "published"
-                  ? "Share the public campaign link with testers to gather actions and feedback."
-                  : "Publish this campaign when your tasks are ready to accept participant feedback."
-              }
-            />
-          )}
-        </section>
+            <div className={`a-campaign-preview p-surface ${previewSize}`}>
+              <CampaignIntro {...copy} />
+              <CampaignSteps
+                preview
+                tasks={tasks.map((task, index) => ({
+                  ...task,
+                  id: String(index),
+                }))}
+              />
+              <div className="p-feedback-card">
+                <h2>Share your feedback</h2>
+                <p className="p-muted">
+                  Participants can submit their observations on the published
+                  page.
+                </p>
+              </div>
+            </div>
+          </section>
+          <section className="a-card">
+            <div className="a-card-heading">
+              <div>
+                <h2>Participant feedback</h2>
+                <p>
+                  {submissions.length} submitted{" "}
+                  {submissions.length === 1 ? "entry" : "entries"} collected
+                  from the public page.
+                </p>
+              </div>
+            </div>
+            {submissions.length ? (
+              <div className="a-submission-list">
+                {submissions.map((sub) => (
+                  <article className="a-submission-item" key={sub.id}>
+                    <div className="a-submission-head">
+                      <strong>
+                        {sub.participant_name || "Anonymous participant"}
+                      </strong>
+                      <span className="a-small-badge">
+                        {sub.completed_task_ids.length} /{" "}
+                        {sub.task_snapshot.length} tasks
+                      </span>
+                    </div>
+                    {sub.participant_contact && (
+                      <small className="a-submission-contact">
+                        {sub.participant_contact}
+                      </small>
+                    )}
+                    <p>{sub.feedback}</p>
+                    <small>
+                      Published revision {sub.campaign_revision || "legacy"} ?{" "}
+                      {sub.review_status.replaceAll("_", " ")}
+                    </small>
+                    {canEdit && (
+                      <ActionForm
+                        action={reviewCampaignSubmission}
+                        label="Save review"
+                        className="a-inline-action"
+                      >
+                        <input
+                          type="hidden"
+                          name="workspaceId"
+                          value={workspaceId}
+                        />
+                        <input
+                          type="hidden"
+                          name="submissionId"
+                          value={sub.id}
+                        />
+                        <label>
+                          Review status
+                          <select
+                            name="status"
+                            defaultValue={sub.review_status}
+                          >
+                            <option value="new">New</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="needs_followup">
+                              Needs follow-up
+                            </option>
+                          </select>
+                        </label>
+                      </ActionForm>
+                    )}
+                    <small>
+                      {new Date(sub.created_at).toLocaleString("en-GB")}
+                    </small>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="No participant responses yet"
+                text={
+                  campaign.status === "published"
+                    ? "Share the public campaign link with testers to gather actions and feedback."
+                    : "Publish this campaign when your tasks are ready to accept participant feedback."
+                }
+              />
+            )}
+          </section>
         </div>
       </div>
     </div>

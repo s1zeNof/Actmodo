@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-11 - Campaign Studio continuation
+
+- Add organization logo onboarding/settings with safe raster normalization and workspace-scoped Supabase Storage policies.
+- Add five reusable scenario starters, shared participant/live preview components and mobile/desktop preview controls.
+- Separate saved drafts from published snapshots; preserve response revision/task context and add manual response review statuses.
+- Add PostgreSQL coverage for snapshots, logo isolation and review permissions, image/template tests and loopback-only browser smoke harness (`npm run test:studio`).
+- Verified TypeScript, production build, formatting, 54 automated tests, Campaign Studio/auth browser fixtures, landing regression and closed-access/preview checks.
+- Preserve existing owner/Gemini changes and approved landing. Paid AI stays disabled; no hosted accounts, participant data or Brevo contacts created.
+- Prepare Dec 11 social manifesto captions and point to existing per-platform artwork.
+
+
 ## 2026-12-09 - Header logo-switch fix and Campaigns vertical slice
 
 - Fix landing header regression in `app/globals.css` by specifying `.logo.logo-switch { display: inline-grid; }` so `.logo { display: inline-flex }` no longer places both wordmark SVGs side-by-side (restoring desktop nav centering, fixed-position scroll crossfade and mobile header fit).

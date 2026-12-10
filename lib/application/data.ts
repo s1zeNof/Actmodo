@@ -104,15 +104,22 @@ function checked<T>(result: { data: T | null; error: unknown }): T {
     throw new Error("Workspace data is unavailable. Please retry.");
   return result.data;
 }
+function workspaceIdentity(row: Workspace): Workspace {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    plan_key: row.plan_key,
+    logo_path: row.logo_path || null,
+    logo_url: workspaceLogoUrl(row.logo_path, process.env.SUPABASE_URL),
+  };
+}
 export const workspaceList = cache(async () => {
   const { db } = await requireUser();
   const rows = checked(
-    await db
-      .from("workspaces")
-      .select("id,name,slug,plan_key,logo_path")
-      .order("created_at"),
+    await db.from("workspaces").select("*").order("created_at"),
   ) as Workspace[];
-  return rows.map(w => ({...w, logo_url: workspaceLogoUrl(w.logo_path, process.env.SUPABASE_URL)}));
+  return rows.map(workspaceIdentity);
 });
 export const requireWorkspace = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -126,14 +133,14 @@ export const requireWorkspace = cache(async (id: string) => {
   if (member.error) throw new Error("Workspace access could not be verified.");
   if (!member.data) notFound();
   const workspace = checked(
-    await db
-      .from("workspaces")
-      .select("id,name,slug,plan_key,logo_path")
-      .eq("id", id)
-      .single(),
+    await db.from("workspaces").select("*").eq("id", id).single(),
   ) as Workspace;
-  workspace.logo_url = workspaceLogoUrl(workspace.logo_path, process.env.SUPABASE_URL);
-  return { db, user, workspace, role: member.data.role as string };
+  return {
+    db,
+    user,
+    workspace: workspaceIdentity(workspace),
+    role: member.data.role as string,
+  };
 });
 export const workspaceData = cache(async (id: string) => {
   const access = await requireWorkspace(id);
@@ -230,9 +237,7 @@ export const workspaceCampaignDetail = cache(
         .order("position"),
       access.db
         .from("campaign_submissions")
-        .select(
-          "*",
-        )
+        .select("*")
         .eq("workspace_id", workspaceId)
         .eq("campaign_id", campaignId)
         .order("created_at", { ascending: false })
@@ -245,7 +250,14 @@ export const workspaceCampaignDetail = cache(
       ...access,
       campaign: campaign.data as Campaign,
       tasks: checked(tasks) as CampaignTask[],
-      submissions: checked(submissions) as CampaignSubmission[],
+      submissions: (checked(submissions) as CampaignSubmission[]).map(
+        (row) => ({
+          ...row,
+          review_status: row.review_status || "new",
+          campaign_revision: row.campaign_revision || 0,
+          task_snapshot: row.task_snapshot || [],
+        }),
+      ),
     };
   },
 );

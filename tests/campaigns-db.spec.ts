@@ -21,6 +21,30 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
       readFileSync("supabase/migrations/202612090002_campaigns.sql", "utf8"),
     );
     await db.exec(
+      readFileSync(
+        "supabase/migrations/202612100001_campaign_studio.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110001_empty_draft_snapshots.sql",
+        "utf8",
+      ),
+    );
+    // Minimal Supabase Storage schema: real policies/RPCs run against PostgreSQL below.
+    await db.exec(`create schema storage; grant usage on schema storage to authenticated;
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+      alter table storage.objects enable row level security;
+      grant select,insert,delete on storage.objects to authenticated;`);
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612100002_workspace_logos.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
       "insert into private.early_access(email) values('a@example.invalid'),('b@example.invalid'),('v@example.invalid')",
     );
 
@@ -46,6 +70,45 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
         [aw],
       )
     )[0].id;
+
+    const logoPath = `${aw}/20000000-0000-4000-8000-000000000001.webp`;
+    await db.query(
+      "insert into storage.objects(bucket_id,name) values('workspace-logos',$1)",
+      [logoPath],
+    );
+    await db.query("select public.set_workspace_logo($1,$2)", [aw, logoPath]);
+    expect(
+      (
+        await rpc<{ logo_path: string }>(
+          "select logo_path from public.workspaces where id=$1",
+          [aw],
+        )
+      )[0].logo_path,
+    ).toBe(logoPath);
+    await expect(
+      db.query("select public.set_workspace_logo($1,$2)", [
+        aw,
+        `${aw}/20000000-0000-4000-8000-000000000002.webp`,
+      ]),
+    ).rejects.toThrow(/Invalid workspace logo/);
+    await asUser(b);
+    await expect(
+      db.query(
+        "insert into storage.objects(bucket_id,name) values('workspace-logos',$1)",
+        [`${aw}/20000000-0000-4000-8000-000000000003.webp`],
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      db.query("select public.set_workspace_logo($1,$2)", [aw, logoPath]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(a);
+    await expect(
+      db.query("select public.set_workspace_logo($1,$2)", [
+        aw,
+        "https://external.invalid/image.svg",
+      ]),
+    ).rejects.toThrow(/Invalid workspace logo/);
+    await db.query("select public.set_workspace_logo($1,null)", [aw]);
 
     // Empty-task campaign cannot be published
     const cid = (
@@ -174,6 +237,15 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
       db.query("select public.reserve_ai_budget($1,'ai_campaigns',1)", [aw]),
     ).rejects.toThrow(/Access denied/);
 
+    await expect(
+      db.query("select public.set_workspace_logo($1,null)", [aw]),
+    ).rejects.toThrow(/Access denied/);
+    await expect(
+      db.query(
+        "insert into storage.objects(bucket_id,name) values('workspace-logos',$1)",
+        [`${aw}/20000000-0000-4000-8000-000000000004.webp`],
+      ),
+    ).rejects.toThrow(/row-level security/);
     // Public anon reads published campaign and submits entry
     await db.exec("reset role; set role anon");
     const pub = (
@@ -218,6 +290,109 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     expect(subs[0].participant_name).toBe("Alex");
     expect(subs[0].completed_task_ids).toEqual([requiredTaskId]);
     expect(subs[0].feedback).toBe("Smooth flow overall");
+
+    // Saving a new draft must not change the published copy or invalidate the old task IDs.
+    await db.query(
+      "select public.update_campaign($1,$2,'Changed title','changed-handle','New goal','New summary',$3::jsonb)",
+      [
+        aw,
+        cid,
+        JSON.stringify([
+          {
+            kind: "feedback",
+            title: "A new step",
+            instruction: "New instruction",
+            required: true,
+          },
+        ]),
+      ],
+    );
+    await db.exec("reset role; set role anon");
+    const unchanged = (
+      await rpc<{
+        data: { campaign: { title: string }; tasks: { id: string }[] };
+      }>(
+        "select public.get_published_campaign('alpha','testnet-sprint') as data",
+      )
+    )[0].data;
+    expect(unchanged.campaign.title).toBe("Testnet Sprint");
+    expect(unchanged.tasks[0].id).toBe(pub.tasks[0].id);
+    await db.query(
+      "select public.submit_campaign_entry('alpha','testnet-sprint','Tester','',$1::uuid[],'Old published version still works')",
+      [[requiredTaskId]],
+    );
+    await asUser(a);
+    await db.query("select public.set_campaign_status($1,$2,'published')", [
+      aw,
+      cid,
+    ]);
+    const revised = (
+      await rpc<{
+        data: {
+          campaign: { title: string; revision: number };
+          tasks: { id: string }[];
+        };
+      }>(
+        "select public.get_published_campaign('alpha','changed-handle') as data",
+      )
+    )[0].data;
+    expect(revised.campaign.title).toBe("Changed title");
+    expect(revised.campaign.revision).toBe(2);
+    const saved = (
+      await rpc<{
+        id: string;
+        task_snapshot: unknown[];
+        campaign_revision: number;
+      }>(
+        "select id,task_snapshot,campaign_revision from public.campaign_submissions where campaign_id=$1 order by created_at",
+        [cid],
+      )
+    )[0];
+    expect(saved.task_snapshot).toHaveLength(2);
+    expect(saved.campaign_revision).toBe(1);
+    await db.query(
+      "select public.review_campaign_submission($1,$2,'reviewed')",
+      [aw, saved.id],
+    );
+    await asUser(v);
+    await expect(
+      db.query("select public.review_campaign_submission($1,$2,'reviewed')", [
+        aw,
+        saved.id,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(b);
+    await expect(
+      db.query("select public.review_campaign_submission($1,$2,'reviewed')", [
+        aw,
+        saved.id,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(a);
+
+    // An empty working draft does not remove the existing public snapshot; publishing it is rejected.
+    await db.query(
+      "select public.update_campaign($1,$2,'Empty draft','empty-draft','','','[]'::jsonb)",
+      [aw, cid],
+    );
+    expect(
+      (
+        await rpc<{ data: unknown }>(
+          "select public.get_published_campaign('alpha','changed-handle') as data",
+        )
+      )[0].data,
+    ).not.toBeNull();
+    await expect(
+      db.query("select public.set_campaign_status($1,$2,'published')", [
+        aw,
+        cid,
+      ]),
+    ).rejects.toThrow(/at least one task/);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query("select public.get_campaign_draft_snapshot($1)", [cid]),
+    ).rejects.toThrow(/permission denied/);
+    await asUser(a);
 
     // Atomic AI budget ledger allows exact quota when a plan grants units
     await db.exec("reset role");

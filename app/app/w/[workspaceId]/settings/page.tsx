@@ -4,7 +4,8 @@ import { renameWorkspace } from "../../../../../lib/application/actions";
 import { PageTitle } from "../../../../../components/application/ui";
 import { ActionForm } from "../../../../../components/application/forms";
 export default async function Settings({
-  params, searchParams,
+  params,
+  searchParams,
 }: {
   params: Promise<{ workspaceId: string }>;
   searchParams: Promise<{ logo?: string }>;
@@ -21,8 +22,18 @@ export default async function Settings({
       <div className="a-two-column">
         <section className="a-card">
           <h2>Workspace details</h2>
-          {query.logo === "retry" && <p role="status">Your workspace was created. The logo could not be saved; upload it again below.</p>}
-          {["owner", "admin"].includes(data.role) && <WorkspaceLogoForm workspaceId={workspaceId} currentUrl={data.workspace.logo_url} />}
+          {query.logo === "retry" && (
+            <p role="status">
+              Your workspace was created. The logo could not be saved; upload it
+              again below.
+            </p>
+          )}
+          {["owner", "admin"].includes(data.role) && (
+            <WorkspaceLogoForm
+              workspaceId={workspaceId}
+              currentUrl={data.workspace.logo_url}
+            />
+          )}
           {["owner", "admin"].includes(data.role) ? (
             <ActionForm action={renameWorkspace}>
               <input type="hidden" name="workspaceId" value={workspaceId} />

@@ -98,8 +98,10 @@ export function AppShell({
           <span className="a-workspace-avatar">
             {preview ? (
               <LockKeyhole size={18} />
+            ) : current.logo_url ? (
+              <img src={current.logo_url} alt="" width={36} height={36} />
             ) : (
-              current.logo_url ? <img src={current.logo_url} alt="" width={36} height={36} /> : current.name.slice(0, 1).toUpperCase()
+              current.name.slice(0, 1).toUpperCase()
             )}
           </span>
           <span>

@@ -148,7 +148,11 @@ export async function createWorkspace(
   const i = input.data;
   const logo = form.get("logo");
   if (logo instanceof File && logo.size) {
-    try { await normalizeLogo(logo); } catch { return { error: "Choose a valid PNG, JPEG or WebP smaller than 2 MB." }; }
+    try {
+      await normalizeLogo(logo);
+    } catch {
+      return { error: "Choose a valid PNG, JPEG or WebP smaller than 2 MB." };
+    }
   }
   const { data, error } = await db.rpc("create_workspace", {
     p_name: i.workspaceName,
@@ -159,7 +163,9 @@ export async function createWorkspace(
   if (error || !data) return failure(error || {});
   revalidatePath("/app");
   if (logo instanceof File && logo.size) {
-    const upload = new FormData(); upload.set("workspaceId", data); upload.set("logo", logo);
+    const upload = new FormData();
+    upload.set("workspaceId", data);
+    upload.set("logo", logo);
     const result = await updateWorkspaceLogo({}, upload);
     if (result.error) redirect(`/app/w/${data}/settings?logo=retry`);
   }
@@ -303,6 +309,10 @@ export async function createCampaign(
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
+    if (sourcesRes.error)
+      return {
+        error: "Project context is temporarily unavailable. Please retry.",
+      };
     if (projectRes.error || !projectRes.data)
       return { error: "Select a valid project in this workspace." };
     const draft = buildTemplateDraft(i.templateId, {
@@ -354,6 +364,17 @@ export async function updateCampaign(
   const i = input.data;
   const { db, role, workspace } = await requireWorkspace(i.workspaceId);
   if (role === "viewer") return { error: "Your role is read-only." };
+  const schema = await db
+    .from("campaigns")
+    .select("published_revision")
+    .eq("workspace_id", i.workspaceId)
+    .eq("id", i.campaignId)
+    .maybeSingle();
+  if (schema.error)
+    return {
+      error:
+        "Campaign Studio setup is required. Apply the follow-up Supabase migrations before saving edits.",
+    };
   const { error } = await db.rpc("update_campaign", {
     p_workspace_id: i.workspaceId,
     p_campaign_id: i.campaignId,
@@ -386,6 +407,19 @@ export async function setCampaignStatus(
   const i = input.data;
   const { db, role, workspace } = await requireWorkspace(i.workspaceId);
   if (role === "viewer") return { error: "Your role is read-only." };
+  if (i.status === "published") {
+    const schema = await db
+      .from("campaigns")
+      .select("published_revision")
+      .eq("workspace_id", i.workspaceId)
+      .eq("id", i.campaignId)
+      .maybeSingle();
+    if (schema.error)
+      return {
+        error:
+          "Campaign Studio setup is required. Apply the follow-up Supabase migrations before publishing.",
+      };
+  }
   const { error } = await db.rpc("set_campaign_status", {
     p_workspace_id: i.workspaceId,
     p_campaign_id: i.campaignId,
@@ -455,13 +489,27 @@ export async function submitCampaignEntry(
   }
 }
 
-export async function reviewCampaignSubmission(_: ActionState, form: FormData): Promise<ActionState> {
-  const input = z.object({ workspaceId: z.uuid(), submissionId: z.uuid(), status: z.enum(["new", "reviewed", "needs_followup"]) }).safeParse(Object.fromEntries(form));
-  if (!input.success) return { error: "Choose a valid response and review status." };
+export async function reviewCampaignSubmission(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const input = z
+    .object({
+      workspaceId: z.uuid(),
+      submissionId: z.uuid(),
+      status: z.enum(["new", "reviewed", "needs_followup"]),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success)
+    return { error: "Choose a valid response and review status." };
   const { workspaceId, submissionId, status } = input.data;
   const { db, role } = await requireWorkspace(workspaceId);
   if (role === "viewer") return { error: "Your role is read-only." };
-  const { error } = await db.rpc("review_campaign_submission", { p_workspace_id: workspaceId, p_submission_id: submissionId, p_status: status });
+  const { error } = await db.rpc("review_campaign_submission", {
+    p_workspace_id: workspaceId,
+    p_submission_id: submissionId,
+    p_status: status,
+  });
   if (error) return failure(error);
   revalidatePath(`/app/w/${workspaceId}/campaigns`, "layout");
   return { success: "Review status saved." };

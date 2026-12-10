@@ -103,7 +103,7 @@ Provider tests mock Brevo. Browser smoke mocks successful/failed submissions (ne
 
 ## Agent handoff and next tasks
 
-Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared Markdown memory after meaningful work. Phase 2 supersedes the earlier /app prohibition. Next: owner configures Supabase and validates hosted sign-in/persistence, then the first end-to-end campaign slice. Keep public registration and paid AI disabled. Finish Brevo authentication/legal/social tasks separately. Migrate .com only after activation and owner approval.
+Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared Markdown memory after meaningful work. Phase 2 supersedes the earlier /app prohibition. Next: owner configures Supabase and validates hosted sign-in/persistence, then validates the Campaign Studio flow described in [docs/campaign-studio.md](docs/campaign-studio.md). Keep public registration and paid AI disabled. Finish Brevo authentication/legal/social tasks separately. Migrate .com only after activation and owner approval.
 
 ## Official references
 
@@ -111,3 +111,11 @@ Read AGENTS.md and [docs/agents/README.md](docs/agents/README.md). Update shared
 - https://vercel.com/docs/domains/working-with-domains/add-a-domain
 - https://developers.brevo.com/reference/create-contact
 - https://www.hostinger.com/support/1583249-how-to-manage-dns-records-at-hostinger/
+
+## Campaign Studio
+
+Five editable campaign starters, live desktop/mobile preview, deliberate snapshot publishing and manual participant-response review are implemented. Workspace owners/admins can upload organization logos in onboarding or Settings. Paid AI generation is disabled.
+
+Apply the follow-up migrations in [Supabase setup](docs/supabase-setup.md) after the foundation/campaign migrations. No additional environment variables are required. The logo bucket is public brand media with role-restricted writes. See [Campaign Studio](docs/campaign-studio.md) for exact behaviour and limitations.
+
+`npm run test:studio` runs the production build against a loopback-only synthetic Supabase fixture. Build first (`npm run build`); ports 3110/3111 must be free. It never uses real accounts or production contacts.

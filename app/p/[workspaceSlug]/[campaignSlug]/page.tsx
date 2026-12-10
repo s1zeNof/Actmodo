@@ -54,7 +54,20 @@ export default async function PublicCampaignPage({
             />
           </Link>
           <span className="p-pill">
-            {workspaceLogoUrl(data.workspace_logo_path, process.env.SUPABASE_URL) && <img src={workspaceLogoUrl(data.workspace_logo_path, process.env.SUPABASE_URL)!} width={28} height={28} alt="" />}
+            {workspaceLogoUrl(
+              data.workspace_logo_path,
+              process.env.SUPABASE_URL,
+            ) && (
+              <img
+                src={workspaceLogoUrl(
+                  data.workspace_logo_path,
+                  process.env.SUPABASE_URL,
+                )!}
+                width={28}
+                height={28}
+                alt=""
+              />
+            )}
             {data.workspace_name} · {data.project_name}
           </span>
         </div>

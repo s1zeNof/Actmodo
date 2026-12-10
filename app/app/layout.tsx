@@ -1,3 +1,4 @@
+import "../p/campaign.css";
 import type { Metadata } from "next";
 import "./application.css";
 export const metadata: Metadata = {

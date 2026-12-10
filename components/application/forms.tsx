@@ -4,11 +4,12 @@ import {
   startTransition,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 import type { ActionState } from "../../lib/application/validation";
-import { LogoPicker } from "./workspace-logo";
+import { LogoPicker } from "./logo-picker";
 import { createWorkspace } from "../../lib/application/actions";
 export function ActionForm({
   action,
@@ -19,6 +20,8 @@ export function ActionForm({
   secondaryAction,
   hideSubmit = false,
   externalError = "",
+  submitDisabled = false,
+  onSuccess,
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   children: ReactNode;
@@ -28,8 +31,15 @@ export function ActionForm({
   secondaryAction?: ReactNode;
   hideSubmit?: boolean;
   externalError?: string;
+  submitDisabled?: boolean;
+  onSuccess?: () => void;
 }) {
   const [state, dispatch, pending] = useActionState(action, {});
+  const successCallback = useRef(onSuccess);
+  successCallback.current = onSuccess;
+  useEffect(() => {
+    if (state.success) successCallback.current?.();
+  }, [state]);
   const message = externalError || state.error || state.success || "";
   const isError = Boolean(externalError || state.error);
   return (
@@ -39,7 +49,10 @@ export function ActionForm({
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        const data = new FormData(
+          event.currentTarget,
+          (event.nativeEvent as SubmitEvent).submitter,
+        );
         startTransition(() => dispatch(data));
       }}
     >
@@ -49,7 +62,11 @@ export function ActionForm({
           <div className="a-form-actions">
             {secondaryAction}
             {!hideSubmit && (
-              <button className="a-button" type="submit">
+              <button
+                className="a-button"
+                type="submit"
+                disabled={submitDisabled}
+              >
                 {pending ? <LoaderCircle className="a-spin" size={16} /> : null}
                 {pending ? pendingLabel : label}
                 {!pending && <ArrowRight size={15} />}
@@ -200,7 +217,9 @@ export function OnboardingForm() {
           </>
         }
       >
-        <div hidden={step !== 0}><LogoPicker /></div>
+        <div hidden={step !== 0}>
+          <LogoPicker />
+        </div>
         {step !== 0 && (
           <>
             <input

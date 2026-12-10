@@ -8,7 +8,7 @@
 - Supabase Free is the proposed/implemented backend adapter; account/project setup is owner-controlled. No paid AI or billing integration.
 - Use confirmed existing accounts, disabled public signup, private DB approval grants and invite-only mode. Default mode stays closed; local design preview never runs on Vercel.
 - Tenant reads use user sessions and RLS. Writes use narrowly authorized transactional RPCs; no service-role client. Plans and usage tables cannot be altered by ordinary members/admins.
-- Workspaces/projects/shared context come first. Campaign generation/publishing/participation remain next-slice work, not fake completed modules.
+- Workspaces/projects/shared context foundation is implemented. Campaign drafting/publishing/participation and Campaign Studio are now authorized follow-up work; hosted verification is separate.
 - Owner reports X and Telegram created; Instagram is being configured. Prepare local editable assets, never publish/guess profile handles.
 - Keep ACT — Activate. Create. Transform. as the campaign framework; distinguish product vision from live capabilities.
 
@@ -32,3 +32,11 @@ Earlier entries below are historical and do not override this authorization.
 - No production contacts may be created for tests without explicit permission. Owner reports Brevo infrastructure configured; sender authentication remains pending.
 - Use supplied dark wordmark/loop icons provisionally; preserve other landing styles. Do not upload raw mockups, archives or Brevo account screenshots.
 - /app remains explicitly out of scope for this task.
+
+## 2026-12-11 - Campaign Studio scope
+
+- Owner accepted continuation after competitor review: organization logo, scenario starters, live preview, deliberate publish and participant response review.
+- Templates define editable campaign structures. Do not market deterministic templates as model-generated AI.
+- Keep one shared public renderer and snapshot-based publication. Do not run arbitrary customer code or add decorative Files/Terminal/Map tabs without working backend capabilities.
+- Logo bucket is public brand media; writes require workspace owner/admin. Private files must use a different private bucket.
+- No provider API, paid credits or broad model catalog enabled in this slice.

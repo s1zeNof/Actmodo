@@ -64,7 +64,13 @@ export const createCampaignSchema = z.object({
   goal: z.string().trim().max(500),
   summary: z.string().trim().max(2000),
   draftSource: z.enum(["manual", "template"]),
-  templateId: z.enum(["onboarding", "feedback", "testnet", "learning", "blank"]),
+  templateId: z.enum([
+    "onboarding",
+    "feedback",
+    "testnet",
+    "learning",
+    "blank",
+  ]),
 });
 export const updateCampaignSchema = z.object({
   workspaceId: z.uuid(),

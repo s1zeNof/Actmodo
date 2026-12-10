@@ -85,3 +85,16 @@ Hosted login/PKCE/email and real persistence are **not yet verified** by the age
 After IONOS and Vercel activation/owner approval, follow docs/domains.md. Update SITE_URL and Supabase Auth Site URL/redirect allowlist together. Remove obsolete APP_AUTH_ORIGIN overrides. Plan a fresh login on .com; cookies cannot transfer from xyz to com. hello@actmodo.xyz remains unchanged.
 
 Official references: https://supabase.com/docs/guides/auth/server-side/nextjs, https://supabase.com/docs/guides/database/postgres/row-level-security, https://supabase.com/docs/guides/auth/auth-email-passwordless.
+
+## Campaign Studio follow-up migrations
+
+After `202612090001_foundation.sql` and `202612090002_campaigns.sql`, apply in order:
+
+1. `supabase/migrations/202612100001_campaign_studio.sql` ? draft/public snapshot separation, published revisions, response context and review RPC.
+2. `supabase/migrations/202612100002_workspace_logos.sql` ? requires Supabase Storage's existing `storage.buckets`/`storage.objects`; creates/configures the `workspace-logos` public bucket and restrictive owner/admin policies. The first new migration must run before this one.
+
+3. `supabase/migrations/202612110001_empty_draft_snapshots.sql` ? permits saving an empty working draft while keeping the published snapshot intact; publishing an empty draft stays blocked.
+
+Run each once through the Supabase SQL Editor or your migration workflow. Do not rerun already applied migrations. No new environment variables or service-role key are needed. Logos are public brand assets; never put private files in this bucket. The app accepts PNG/JPEG/WebP <=2 MB and uploads normalized WebP only.
+
+Then test with an existing approved account: upload/remove a logo in Settings, create a campaign from a scenario, save, preview, publish, submit a controlled response and mark it reviewed. Saving after publication must leave the public version unchanged until another Publish. Verify another workspace and a viewer cannot mutate branding or review status. Database/browser fixtures do not prove live Storage/API access.
