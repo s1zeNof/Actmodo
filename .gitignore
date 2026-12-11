@@ -34,3 +34,7 @@ marketing/launch-series/templates/
 marketing/launch-series/template-previews/
 marketing/launch-series/index.html
 marketing/launch-series/manifest.json
+
+# Regenerable social exports; editable layout/content are tracked.
+marketing/2026-12-11-product-vision/exports/
+marketing/2026-12-11-product-vision/editable/

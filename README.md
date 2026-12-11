@@ -149,3 +149,9 @@ AI Campaign Builder now supports an additional OpenRouter adapter, prepared with
 ## Audience and campaign insights
 
 Workspace navigation now includes Audience (self-reported contact groups, history, search, segments, team notes/tags) and Insights (response/review totals, 30-day UTC activity, campaign performance, task completion by published revision). Apply migration 9, `202612110005_audience_insights.sql`, after the previous eight; no new API or env setting. See [setup and measurement semantics](docs/audience-insights.md). Contact groups are not verified users; response rates are not visitor conversion.
+
+## Campaign Operations
+
+Campaign editor now includes saved-draft launch checks, UTC start/end windows, response pause/limits and idempotent duplication into a separate draft. Apply migration 10, `202612110006_campaign_operations.sql`, after the prior nine. Scheduling gates the already-published snapshot at request time; no cron or extra API is required. Read [behavior and acceptance](docs/campaign-operations.md).
+
+Third-post artwork/captions: [Product Vision materials](marketing/2026-12-11-product-vision/README.md). Ukrainian product explanation/roadmap: [project overview](docs/product-overview.uk.md). Nothing was posted to social accounts by the agent.

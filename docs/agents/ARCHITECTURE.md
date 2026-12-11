@@ -70,3 +70,7 @@ http-provider.ts adds a fixed OpenRouter Chat Completions endpoint with bounded 
 ## Audience and insights
 
 Migration 9 adds private.audience_rows (no client grant), public.audience_annotations with tenant RLS/read-only table grants, authorized workspace_audience/detail/insights reads and annotate_audience writes. Server audience-data/actions reuse requireWorkspace; query/note normalization lives in lib/application/audience.ts. Contact keys include workspace ID; groups use only consented submissions. Notes are bounded, last-write-wins, shared with workspace readers, writer-only RPC. Insights counts all responses in SQL and groups task snapshots by revision. Routes are private/no-store/noindex under the existing app proxy; no external analytics/AI. See docs/audience-insights.md.
+
+## Campaign Operations
+
+Migration 10 adds campaign start/end/pause/limit and copy-request metadata. set_campaign_intake and duplicate_campaign are tenant/writer guarded; existing publish/get-public/submit functions enforce readiness and time/cap boundaries. SQL time gates are request-time, with write checks after the campaign lock. Client panel and actions reuse ActionForm/requireWorkspace, explicit UTC parsing and review confirmation. Existing public form renders closed states without participant writes. No background scheduler or service-role/API dependency.

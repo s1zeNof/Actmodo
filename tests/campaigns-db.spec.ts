@@ -1019,6 +1019,223 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     await expect(
       db.query("select public.workspace_audience($1)", [aw]),
     ).rejects.toThrow(/permission denied/);
+    // Operations upgrade: copy isolation, UTC gates, response caps and safe retries.
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110006_campaign_operations.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    await db.exec("reset role");
+    await db.query(
+      "insert into public.campaign_tasks(campaign_id,workspace_id,position,kind,title,instruction,required) select $1,$2,0,'feedback','Operations task','Complete the operations test',true where not exists(select 1 from public.campaign_tasks where campaign_id=$1)",
+      [cid, aw],
+    );
+    await asUser(a);
+    const copyRequest = "d0000000-0000-4000-8000-000000000001";
+    const copyArgs = [
+      aw,
+      cid,
+      "Operations copy",
+      "operations-copy",
+      copyRequest,
+    ];
+    const copySql = "select public.duplicate_campaign($1,$2,$3,$4,$5) as id";
+    const copyId = (await db.query<{ id: string }>(copySql, copyArgs)).rows[0]
+      .id;
+    expect((await db.query<{ id: string }>(copySql, copyArgs)).rows[0].id).toBe(
+      copyId,
+    );
+    await expect(
+      db.query(copySql, [
+        aw,
+        cid,
+        "Other title",
+        "operations-copy",
+        copyRequest,
+      ]),
+    ).rejects.toThrow(/already used/);
+    const copyRow = (
+      await db.query<{
+        status: string;
+        published_revision: number;
+        responses_paused: boolean;
+        starts_at: unknown;
+        response_limit: number;
+        copied_from: string;
+      }>("select * from public.campaigns where id=$1", [copyId])
+    ).rows[0];
+    expect(copyRow).toMatchObject({
+      status: "draft",
+      published_revision: 0,
+      responses_paused: false,
+      starts_at: null,
+      response_limit: 10000,
+      copied_from: cid,
+    });
+    expect(
+      (
+        await db.query(
+          "select id from public.campaign_submissions where campaign_id=$1",
+          [copyId],
+        )
+      ).rows,
+    ).toHaveLength(0);
+    const copyTask = (
+      await db.query<{ id: string }>(
+        "select id from public.campaign_tasks where campaign_id=$1 order by position",
+        [copyId],
+      )
+    ).rows[0].id;
+    expect(copyTask).not.toBe(taskId);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,now()+interval '1 hour',now()+interval '2 hour',false,2)",
+      [aw, copyId],
+    );
+    await db.query("select public.set_campaign_status($1,$2,'published')", [
+      aw,
+      copyId,
+    ]);
+    const publicCopy = async () =>
+      (
+        await db.query<{ data: { intake: { state: string } } | null }>(
+          "select public.get_published_campaign('alpha','operations-copy') as data",
+        )
+      ).rows[0].data;
+    expect(await publicCopy()).toBeNull();
+    const entrySql =
+      "select public.submit_campaign_entry('alpha','operations-copy','Tester','',ARRAY[$1::uuid],'Useful test feedback',1,$2::uuid,'{}'::jsonb,true) as id";
+    const responseId = "d0000000-0000-4000-8000-000000000002";
+    await db.exec("reset role; set role anon");
+    await expect(db.query(entrySql, [copyTask, responseId])).rejects.toThrow(
+      /not accepting/,
+    );
+    await asUser(a);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,now()-interval '1 hour',now()+interval '2 hour',false,2)",
+      [aw, copyId],
+    );
+    expect((await publicCopy())?.intake.state).toBe("open");
+    await db.exec("reset role; set role anon");
+    const firstCopyResponse = (
+      await db.query<{ id: string }>(entrySql, [copyTask, responseId])
+    ).rows[0].id;
+    await asUser(a);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,null,null,true,2)",
+      [aw, copyId],
+    );
+    expect((await publicCopy())?.intake.state).toBe("paused");
+    await db.exec("reset role; set role anon");
+    expect(
+      (await db.query<{ id: string }>(entrySql, [copyTask, responseId])).rows[0]
+        .id,
+    ).toBe(firstCopyResponse);
+    await expect(
+      db.query(entrySql, [copyTask, "d0000000-0000-4000-8000-000000000003"]),
+    ).rejects.toThrow(/not accepting/);
+    await asUser(a);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,null,null,false,1)",
+      [aw, copyId],
+    );
+    expect((await publicCopy())?.intake.state).toBe("full");
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query(entrySql, [copyTask, "d0000000-0000-4000-8000-000000000003"]),
+    ).rejects.toThrow(/limit reached/);
+    await asUser(a);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,null,now()-interval '1 second',false,2)",
+      [aw, copyId],
+    );
+    expect((await publicCopy())?.intake.state).toBe("ended");
+    await expect(
+      db.query("select public.set_campaign_status($1,$2,'published')", [
+        aw,
+        copyId,
+      ]),
+    ).rejects.toThrow(/window already ended/);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query(entrySql, [copyTask, "d0000000-0000-4000-8000-000000000003"]),
+    ).rejects.toThrow(/not accepting/);
+    await asUser(a);
+    await db.query(
+      "select public.set_campaign_intake($1,$2,null,null,false,2)",
+      [aw, copyId],
+    );
+    await expect(
+      db.query(
+        "select public.set_campaign_intake($1,$2,now()+interval '1 hour',now(),false,2)",
+        [aw, copyId],
+      ),
+    ).rejects.toThrow(/Invalid campaign/);
+    await expect(
+      db.query(
+        "select public.set_campaign_intake($1,$2,null,null,false,10001)",
+        [aw, copyId],
+      ),
+    ).rejects.toThrow(/Invalid campaign/);
+    await asUser(v);
+    await expect(
+      db.query("select public.set_campaign_intake($1,$2,null,null,true,2)", [
+        aw,
+        copyId,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await expect(
+      db.query(copySql, [
+        aw,
+        cid,
+        "Viewer copy",
+        "viewer-copy",
+        "d0000000-0000-4000-8000-000000000004",
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(b);
+    await expect(
+      db.query(copySql, [
+        aw,
+        cid,
+        "Cross copy",
+        "cross-copy",
+        "d0000000-0000-4000-8000-000000000005",
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await expect(
+      db.query("select public.set_campaign_intake($1,$2,null,null,true,2)", [
+        aw,
+        copyId,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role; set role anon");
+    await expect(db.query(copySql, copyArgs)).rejects.toThrow(
+      /permission denied/,
+    );
+    const schema10 = (
+      await db.query<{
+        data: { schema_version: number; campaign_operations: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(schema10).toMatchObject({
+      schema_version: 10,
+      campaign_operations: true,
+    });
+    await db.exec("reset role");
+    await db.query(
+      "update public.campaign_tasks set instruction='' where id=$1",
+      [copyTask],
+    );
+    await asUser(a);
+    await expect(
+      db.query("select public.set_campaign_status($1,$2,'published')", [
+        aw,
+        copyId,
+      ]),
+    ).rejects.toThrow(/Complete all task/);
   } finally {
     await db.close();
   }

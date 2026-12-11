@@ -1,0 +1,70 @@
+.a-campaign-operations {
+  margin: 24px 0;
+  min-width: 0;
+}
+.a-campaign-operations h2 {
+  margin-bottom: 16px;
+}
+.a-campaign-operations details {
+  border-top: 1px solid #dfe6d7;
+  padding: 18px 0;
+}
+.a-campaign-operations summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.a-campaign-operations p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 14px 0;
+}
+.a-campaign-operations ul {
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.a-operations-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #edf4dd;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.a-operations-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.a-operations-confirm {
+  display: flex !important;
+  align-items: start;
+  gap: 10px;
+  line-height: 1.6;
+}
+.a-operations-confirm input {
+  width: 18px !important;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.a-campaign-operations input,
+.a-campaign-operations select {
+  min-width: 0;
+  max-width: 100%;
+}
+.a-campaign-operations summary:focus-visible {
+  outline: 2px solid #719328;
+  outline-offset: 5px;
+}
+@media (max-width: 600px) {
+  .a-operations-fields {
+    grid-template-columns: 1fr;
+  }
+  .a-campaign-operations dl {
+    overflow-wrap: anywhere;
+  }
+}

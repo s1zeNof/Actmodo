@@ -91,3 +91,12 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - No new API keys/env required. New navigation fails into setup state until owner applies migration 9. Read docs/audience-insights.md for semantics, limitations and acceptance.
 
 - Validation: 75 automated tests, production build (including TypeScript), formatting and full synthetic studio/admin/analytics/audience browser flow passed. Audience/insights layouts checked after content loaded at 320/390/768/1440; desktop insights and mobile audience screenshots inspected. No real participants or external provider writes.
+
+## Campaign Operations and third social post
+
+- Completed the next authorized MVP slice: UTC start/end windows, pause and bounded response cap, saved-draft readiness, separate draft copying with new task IDs and idempotent copy request. Migration 10 needed; no hosted changes performed. Request-time publication visibility uses the explicitly published snapshot, not cron or automatic publication of later edits.
+- SQL rechecks tenant/writer permissions, locks intake writes/submissions, validates dates/caps and preserves identical successful response retries after closing intake. Public pages show paused/ended/full notices. No responses, schedule or AI usage copied; 25-campaign cap retained.
+- Owner also requested the third social post for Dec 11 plus platform-specific graphics and a clear product description/roadmap. Added marketing/2026-12-11-product-vision with 5 compositions (X, TG, IG 4:5, optional 3:4, Story), PNG/JPG and editable SVG exports generated locally from approved brand/art/fonts, captions and format references. If manifesto was already posted that day, recommend Story only and third feed/channel post Dec 12. No social publishing performed.
+- Added docs/product-overview.uk.md with professional/plain-language explanations, intended audiences, actual code readiness and phased roadmap. Real AI remains off pending key/approval/pilot; no claim that all future modules are live.
+
+- Validation: 78 automated tests, TypeScript/production build, formatting and synthetic browser studio/audience/admin/analytics/operations checks passed. Operations cover future visibility, paused/ended/full public states, viewer denial, UTC controls, copy redirect and 320/390/768/1440. Five marketing compositions were rendered to PNG/JPG plus editable SVG, dimension/text bounds checked and representative X/feed/Story images visually inspected. No real AI calls, participant writes, hosted migrations or social publishing.

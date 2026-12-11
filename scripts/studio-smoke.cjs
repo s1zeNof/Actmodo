@@ -287,6 +287,7 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
       base,
       errors,
     });
+    await require("./operations-smoke.cjs")({ page, base });
     expect(errors).toEqual([]);
     console.log(
       "PASS: 5 templates, live edits, responsive preview, unsaved publish guard, save/publish/participate with consent and task evidence, response review/filter/pagination, CSV streaming >4.5 MB and viewer denial, logo upload/removal, mocked AI generation with consent, 320/390/768/1440, no page errors. Synthetic loopback backend only; zero external AI calls.",

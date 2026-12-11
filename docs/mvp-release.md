@@ -24,6 +24,7 @@ Keep application access closed during the schema/deployment transition. Apply on
 7. `202612110003_ai_draft_requests.sql`
 8. `202612110004_platform_admin.sql`
 9. `202612110005_audience_insights.sql`
+10. `202612110006_campaign_operations.sql`
 
 Use Supabase SQL Editor or the existing migration workflow, reconciling history rather than rerunning files. Migration 6 preserves existing responses and replaces the public submission RPC signature. Old open participant tabs must reload after the rollout. The manual campaign flow needs no new paid service, service-role key or environment variable. Real AI drafting additionally needs the explicitly approved settings in [AI drafting](ai-drafting.md); all remain disabled by default.
 
@@ -75,3 +76,5 @@ CSV uses a streaming Response so large exports are not assembled into one buffer
 Follow [platform administrator bootstrap](platform-admin.md) after migration 8; no account is promoted automatically. Review [Google tag settings and activation](analytics.md) before setting `ANALYTICS_ENABLED=true` in Vercel Production. Confirm real permissions and GA4 Realtime separately from local fixtures.
 
 Audience and Insights now require migration 9. Follow [audience/insights acceptance](audience-insights.md); no additional API or env setting is required.
+
+Campaign window/copy controls require migration 10. See [operations acceptance](campaign-operations.md); no cron or additional API is required.

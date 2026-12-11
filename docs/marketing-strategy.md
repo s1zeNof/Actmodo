@@ -39,3 +39,7 @@ The first launch series is in marketing/launch-series: Introduction, Brand Manif
 3. ACT system: explicit Activate / Create / Transform framework, strongest emphasis on the new concept.
 
 Generation method, full prompts, originals and export details are retained alongside the final assets. Only the owner-selected version should become the profile banner.
+
+## Third post and active-domain update
+
+Owner confirms actmodo.com active (canonical www.actmodo.com); this supersedes the pending-domain paragraph above. User now refers to posting on Instagram/Threads as well as X/Telegram; handles remain unprovided. Dec 11 third Product Vision post and platform-specific image pack are in marketing/2026-12-11-product-vision. If another main post already went out that day, recommend Story now and Product Vision feed/channel on Dec 12. Copy separates live-code MVP, invite-only access and future AI/integrations. No post was published by the agent. The professional/plain-language project explanation and roadmap live in docs/product-overview.uk.md.

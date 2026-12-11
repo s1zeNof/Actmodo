@@ -66,3 +66,7 @@ Prepare an additional provider adapter, not replacement of the existing architec
 ## Audience and results operations
 
 Use existing campaign responses for the next substantial MVP slice. Contact identity remains unverified; do not market grouped contact text as verified people or merge by display name. Notes/tags remain tenant-private and do not authorize marketing. Distinguish response completion from visitor conversion, separate task revisions, compute aggregates in SQL and show empty/setup states honestly. Full Growth Intelligence/verification/rewards remain future modules.
+
+## Campaign window and copy semantics
+
+Use request-time UTC availability around an explicitly published saved snapshot; no cron dependency or automatic publication of edited drafts. Keep ended/paused/full public briefs readable but block new submissions in SQL. Recover an identical successful request replay before intake checks. Copies are new manual drafts with regenerated tasks, no participant/publication/schedule/AI request data, existing plan cap and scoped idempotency. See docs/campaign-operations.md.

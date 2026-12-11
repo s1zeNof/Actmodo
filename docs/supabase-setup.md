@@ -116,3 +116,7 @@ Apply `202612110004_platform_admin.sql` after the previous seven files. It adds 
 ## Audience and insights migration
 
 Apply `supabase/migrations/202612110005_audience_insights.sql` after the previous eight files. It adds tenant-scoped grouping/reporting RPCs, RLS-protected notes/tags and schema version 9 readiness. No new env variables, external API or automatic migration. Run the SQL file contents, not Markdown. Follow [audience acceptance](audience-insights.md).
+
+## Campaign Operations migration
+
+Apply `supabase/migrations/202612110006_campaign_operations.sql` after the previous nine files. It adds response-intake fields, guarded mutation/copy RPCs, request-time public visibility/submission gates and schema-version-10 readiness. No cron, API key or new env required. Execute the SQL file contents, not Markdown. See [Campaign Operations](campaign-operations.md).

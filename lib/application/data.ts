@@ -49,6 +49,10 @@ export type Source = {
 };
 export type Event = { id: number; event_type: string; created_at: string };
 export type Campaign = {
+  starts_at?: string | null;
+  ends_at?: string | null;
+  responses_paused?: boolean;
+  response_limit?: number;
   id: string;
   workspace_id: string;
   project_id: string;
@@ -88,6 +92,11 @@ export type CampaignSubmission = {
   created_at: string;
 };
 export type PublishedCampaign = {
+  intake?: {
+    state: "open" | "paused" | "ended" | "full";
+    starts_at: string | null;
+    ends_at: string | null;
+  };
   workspace_name: string;
   workspace_logo_path?: string | null;
   workspace_slug: string;

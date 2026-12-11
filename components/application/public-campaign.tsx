@@ -36,6 +36,21 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
     );
   }
 
+  if (data.intake && data.intake.state !== "open") {
+    const message = {
+      paused: "The team has paused new responses. Please check back later.",
+      ended: "This campaign has ended. New responses are closed.",
+      full: "This campaign has reached its response limit.",
+    }[data.intake.state];
+    return (
+      <section className="p-feedback-card" role="status">
+        <h2>Responses are closed</h2>
+        <p>{message}</p>
+        <CampaignSteps tasks={data.tasks} completed={[]} preview />
+      </section>
+    );
+  }
+
   return (
     <form
       noValidate
@@ -58,6 +73,13 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
         </label>
       </div>
       <fieldset disabled={pending}>
+        {data.intake?.ends_at && (
+          <p className="p-muted">
+            Responses close at{" "}
+            {new Date(data.intake.ends_at).toISOString().replace("T", " ")}{" "}
+            (UTC). Availability is checked again when you submit.
+          </p>
+        )}
         <CampaignSteps
           tasks={data.tasks}
           completed={completed}

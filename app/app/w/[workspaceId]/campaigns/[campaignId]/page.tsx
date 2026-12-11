@@ -1,3 +1,4 @@
+import { CampaignOperations } from "../../../../../../components/application/campaign-operations";
 import Link from "next/link";
 import { responseQuery } from "../../../../../../lib/application/responses";
 import { ArrowLeft } from "lucide-react";
@@ -42,6 +43,14 @@ export default async function CampaignDetailPage({
             <ArrowLeft size={15} /> All campaigns
           </Link>
         }
+      />
+      <CampaignOperations
+        workspaceId={workspaceId}
+        campaign={detail.campaign}
+        tasks={detail.tasks}
+        responses={detail.responseStats?.total || 0}
+        canEdit={data.role !== "viewer"}
+        now={Date.now()}
       />
       <CampaignEditor
         workspaceId={workspaceId}

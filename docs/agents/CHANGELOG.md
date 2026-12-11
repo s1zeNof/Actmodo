@@ -121,3 +121,11 @@
 - Add migration 9 and tenant/role/consent/revision/aggregate tests, synthetic browser acceptance and deployment instructions. No paid API, live model call or hosted migration.
 
 - Validation: 75 automated tests, production build (including TypeScript), formatting and full synthetic studio/admin/analytics/audience browser flow passed. Audience/insights layouts checked after content loaded at 320/390/768/1440; desktop insights and mobile audience screenshots inspected. No real participants or external provider writes.
+
+## Campaign Operations and Product Vision materials
+
+- Add UTC publication windows, pause/cap controls, saved-draft readiness, safe separate draft copy and migration 10 with server/SQL enforcement.
+- Add real SQL and isolated browser checks for intake states, roles, copy/retry behavior and responsive controls.
+- Prepare third social post, five platform compositions with PNG/JPG/SVG exports, dimension references and updated Ukrainian product overview/roadmap. No social publishing or external inference.
+
+- Validation: 78 automated tests, TypeScript/production build, formatting and synthetic browser studio/audience/admin/analytics/operations checks passed. Operations cover future visibility, paused/ended/full public states, viewer denial, UTC controls, copy redirect and 320/390/768/1440. Five marketing compositions were rendered to PNG/JPG plus editable SVG, dimension/text bounds checked and representative X/feed/Story images visually inspected. No real AI calls, participant writes, hosted migrations or social publishing.

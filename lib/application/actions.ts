@@ -428,6 +428,16 @@ export async function setCampaignStatus(
   if (error) {
     if (error.message?.includes("at least one task"))
       return { error: "Add at least one task before publishing." };
+    if (error.message?.includes("Complete all task"))
+      return {
+        error:
+          "Complete every saved task title and instruction before publishing.",
+      };
+    if (error.message?.includes("window already ended"))
+      return {
+        error:
+          "The campaign deadline has passed. Update its schedule before publishing.",
+      };
     return failure(error);
   }
   revalidatePath(`/app/w/${i.workspaceId}`);
@@ -437,7 +447,7 @@ export async function setCampaignStatus(
   return {
     success:
       i.status === "published"
-        ? "Campaign published. Participants can now open the public link."
+        ? "Saved version published. Public availability follows the campaign schedule and intake settings."
         : i.status === "archived"
           ? "Campaign archived and removed from public access."
           : "Campaign moved back to draft.",
@@ -494,6 +504,11 @@ export async function submitCampaignEntry(
       p_consent: i.consent,
     });
     if (error) {
+      if (error.message?.includes("not accepting responses"))
+        return {
+          error:
+            "This campaign is paused, has not started, or has ended. Reload the page to check its current availability.",
+        };
       if (error.message?.includes("version changed"))
         return {
           error:

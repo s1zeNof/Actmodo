@@ -19,7 +19,12 @@ const project = {
   description: "Synthetic browser test project",
   created_at: "2026-12-10T12:00:00Z",
 };
+const copiedCampaigns = new Map();
 let campaign = {
+  starts_at: null,
+  ends_at: null,
+  responses_paused: false,
+  response_limit: 10000,
   id: campaignId,
   workspace_id: workspaceId,
   project_id: projectId,
@@ -74,6 +79,19 @@ http
     if (url.pathname === "/__fixture/audience") {
       audienceUnavailable = url.searchParams.get("unavailable") === "true";
       return send({ ok: true });
+    }
+    if (url.pathname === "/__fixture/operations-public") {
+      campaign.status = "published";
+      campaign.published_slug = campaign.slug;
+      campaign.published_revision = Math.max(1, campaign.published_revision);
+      published = {
+        workspace_name: workspace.name,
+        workspace_slug: workspace.slug,
+        project_name: project.name,
+        campaign: { ...campaign, revision: campaign.published_revision },
+        tasks: JSON.parse(JSON.stringify(tasks)),
+      };
+      return send({ path: `/p/${workspace.slug}/${campaign.slug}` });
     }
     if (url.pathname === "/__fixture/admin") {
       fixtureAdmin = url.searchParams.get("enabled") === "true";
@@ -340,8 +358,76 @@ http
         }
         return send(null);
       }
-      if (rpc === "get_published_campaign")
-        return send(campaign.status === "published" ? published : null);
+      if (rpc === "set_campaign_intake") {
+        if (fixtureRole === "viewer") {
+          res.writeHead(403);
+          return send({ message: "Access denied" });
+        }
+        Object.assign(campaign, {
+          starts_at: body.p_starts_at,
+          ends_at: body.p_ends_at,
+          responses_paused: body.p_paused,
+          response_limit: body.p_limit,
+        });
+        return send(null);
+      }
+      if (rpc === "duplicate_campaign") {
+        if (fixtureRole === "viewer") {
+          res.writeHead(403);
+          return send({ message: "Access denied" });
+        }
+        if (body.p_slug === campaign.slug) {
+          res.writeHead(400);
+          return send({ code: "23505", message: "duplicate handle" });
+        }
+        const id = "40000000-0000-4000-8000-000000000002";
+        copiedCampaigns.set(id, {
+          campaign: {
+            ...campaign,
+            id,
+            title: body.p_title,
+            slug: body.p_slug,
+            status: "draft",
+            draft_source: "manual",
+            published_revision: 0,
+            published_slug: null,
+            published_at: null,
+            starts_at: null,
+            ends_at: null,
+            responses_paused: false,
+            response_limit: 10000,
+          },
+          tasks: tasks.map((task, i) => ({
+            ...task,
+            id: `80000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+            campaign_id: id,
+          })),
+        });
+        return send(id);
+      }
+      if (rpc === "get_published_campaign") {
+        if (
+          campaign.status !== "published" ||
+          (campaign.starts_at && Date.parse(campaign.starts_at) > Date.now())
+        )
+          return send(null);
+        const state =
+          campaign.ends_at && Date.parse(campaign.ends_at) <= Date.now()
+            ? "ended"
+            : campaign.responses_paused
+              ? "paused"
+              : submissions.length >= campaign.response_limit
+                ? "full"
+                : "open";
+        return send({
+          ...published,
+          intake: {
+            state,
+            starts_at: campaign.starts_at,
+            ends_at: campaign.ends_at,
+          },
+        });
+      }
       if (rpc === "set_workspace_logo") {
         workspace.logo_path = body.p_path;
         return send(null);
@@ -481,6 +567,11 @@ http
           ],
         });
       }
+      if (
+        rpc === "campaign_response_stats" &&
+        body.p_campaign_id !== campaignId
+      )
+        return send({ total: 0, new: 0, reviewed: 0, needs_followup: 0 });
       if (rpc === "campaign_response_stats")
         return send({
           total: submissions.length,
@@ -514,8 +605,14 @@ http
           ai_request_limit: aiEnabled ? 2 : 0,
         },
       ],
-      campaigns: [campaign],
-      campaign_tasks: tasks,
+      campaigns: [
+        campaign,
+        ...[...copiedCampaigns.values()].map((c) => c.campaign),
+      ],
+      campaign_tasks: [
+        ...tasks,
+        ...[...copiedCampaigns.values()].flatMap((c) => c.tasks),
+      ],
       campaign_submissions: submissions,
       workspace_features: aiEnabled
         ? [{ feature_key: "ai_campaigns", enabled: true }]
@@ -525,6 +622,13 @@ http
     const table = url.pathname.replace("/rest/v1/", "");
     if (rows[table]) {
       let result = rows[table];
+      for (const field of ["id", "campaign_id"]) {
+        const filter = url.searchParams.get(field);
+        if (filter?.startsWith("eq.") && result.some((row) => field in row))
+          result = result.filter(
+            (row) => String(row[field]) === filter.slice(3),
+          );
+      }
       const status = url.searchParams.get("review_status");
       if (status)
         result = result.filter(
