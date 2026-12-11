@@ -64,12 +64,18 @@ const add = (name, ok, detail) => checks.push({ name, ok, detail });
         ? process.env.GEMINI_API_KEY
         : provider === "openai"
           ? process.env.OPENAI_API_KEY
-          : "";
+          : provider === "openrouter"
+            ? process.env.OPENROUTER_API_KEY
+            : "";
     add(
       "AI configuration (local; no provider call)",
       process.env.AI_CAMPAIGN_ENABLED === "true" &&
         process.env.AI_CONTEXT_SHARING_APPROVED === "true" &&
-        /^[a-zA-Z0-9._-]{1,80}$/.test(model) &&
+        (provider === "openrouter"
+          ? /^[a-z0-9][a-z0-9_-]{0,79}\/[a-z0-9][a-z0-9._-]{0,119}:free$/.test(
+              model,
+            ) && !model.startsWith("openrouter/")
+          : /^[a-zA-Z0-9._-]{1,80}$/.test(model)) &&
         Boolean(providerKey),
       "The original MVP includes AI generation. Agree on provider/data sharing/budget before enabling it; use --campaign-only for a clearly labeled manual pilot check.",
     );

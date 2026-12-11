@@ -62,3 +62,7 @@ Migration 8 adds private administrator grants/events and narrow guarded RPCs. `l
 ## Waitlist administration
 
 /app/admin/waitlist checks requirePlatformAdmin before fixed-host Brevo list GET. No-store server fetch, timeout, fixed list from env, bounded page size, minimized schema and generic errors; no new persistence, mutation or client API key. Canonical default is now www.actmodo.com after owner activation; contact email unchanged.
+
+## OpenRouter adapter
+
+http-provider.ts adds a fixed OpenRouter Chat Completions endpoint with bounded context/output and existing local schema checks. Configuration uses OPENROUTER_API_KEY and AI_PROVIDER=openrouter, validating vendor/model:free; no base URL/fallback env. Server request carries schema, no fallback, data_collection deny and zero max price. Response must contain one complete assistant answer for the same model. The existing AI action/atomic reservation/create-draft transaction remains unchanged.

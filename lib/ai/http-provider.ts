@@ -67,13 +67,24 @@ export function aiConfiguration(
 ) {
   const provider = env.AI_PROVIDER;
   const model = env.AI_MODEL?.trim() || "";
-  const key = provider === "gemini" ? env.GEMINI_API_KEY : env.OPENAI_API_KEY;
+  const key =
+    provider === "gemini"
+      ? env.GEMINI_API_KEY
+      : provider === "openrouter"
+        ? env.OPENROUTER_API_KEY
+        : env.OPENAI_API_KEY;
+  const validModel =
+    provider === "openrouter"
+      ? /^[a-z0-9][a-z0-9_-]{0,79}\/[a-z0-9][a-z0-9._-]{0,119}:free$/.test(
+          model,
+        ) && !model.startsWith("openrouter/")
+      : /^[a-zA-Z0-9._-]{1,80}$/.test(model);
   return {
     enabled:
       env.AI_CAMPAIGN_ENABLED === "true" &&
       env.AI_CONTEXT_SHARING_APPROVED === "true" &&
-      ["gemini", "openai"].includes(provider || "") &&
-      /^[a-zA-Z0-9._-]{1,80}$/.test(model) &&
+      ["gemini", "openai", "openrouter"].includes(provider || "") &&
+      validModel &&
       Boolean(key && /^[^\r\n]{8,512}$/.test(key)),
     provider,
     model,
@@ -127,9 +138,12 @@ export function httpCampaignProvider(
           project_context: context,
         });
         const gemini = config.provider === "gemini";
+        const openrouter = config.provider === "openrouter";
         const url = gemini
           ? `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent`
-          : "https://api.openai.com/v1/responses";
+          : openrouter
+            ? "https://openrouter.ai/api/v1/chat/completions"
+            : "https://api.openai.com/v1/responses";
         const body = gemini
           ? {
               systemInstruction: { parts: [{ text: instructions }] },
@@ -140,21 +154,41 @@ export function httpCampaignProvider(
                 maxOutputTokens: 4096,
               },
             }
-          : {
-              model: config.model,
-              instructions,
-              input: prompt,
-              store: false,
-              max_output_tokens: 4096,
-              text: {
-                format: {
-                  type: "json_schema",
-                  name: "campaign_draft",
-                  strict: true,
-                  schema,
+          : openrouter
+            ? {
+                model: config.model,
+                messages: [
+                  { role: "system", content: instructions },
+                  { role: "user", content: prompt },
+                ],
+                stream: false,
+                max_tokens: 4096,
+                provider: {
+                  require_parameters: true,
+                  allow_fallbacks: false,
+                  data_collection: "deny",
+                  max_price: { prompt: 0, completion: 0, request: 0 },
                 },
-              },
-            };
+                response_format: {
+                  type: "json_schema",
+                  json_schema: { name: "campaign_draft", strict: true, schema },
+                },
+              }
+            : {
+                model: config.model,
+                instructions,
+                input: prompt,
+                store: false,
+                max_output_tokens: 4096,
+                text: {
+                  format: {
+                    type: "json_schema",
+                    name: "campaign_draft",
+                    strict: true,
+                    schema,
+                  },
+                },
+              };
         const response = await fetcher(url, {
           method: "POST",
           headers: gemini
@@ -190,6 +224,20 @@ export function httpCampaignProvider(
             )
             .map((part: { text: string }) => part.text)
             .join("");
+        } else if (openrouter) {
+          const choice = data.choices?.[0];
+          if (
+            data.error ||
+            data.model !== config.model ||
+            data.choices?.length !== 1 ||
+            choice?.finish_reason !== "stop" ||
+            choice.message?.role !== "assistant" ||
+            choice.message?.refusal ||
+            choice.message?.tool_calls ||
+            typeof choice.message?.content !== "string"
+          )
+            throw new AiProviderError("invalid_output");
+          text = choice.message.content;
         } else {
           if (data.status !== "completed")
             throw new AiProviderError("invalid_output");

@@ -141,3 +141,7 @@ The owner confirms actmodo.com is active; its apex redirects to https://www.actm
 Platform administrators can open `/app/admin/waitlist` to read the configured Brevo list (20/page), without exports, emails or automatic beta approval. Existing server-only Brevo credentials are reused; Contacts read permission is required. Contact creation timestamps are not necessarily list-join dates. No migration is needed for this addition.
 
 For a concrete Senzo Crypto Lab beta workflow and remaining milestones, see [beta test guide](docs/beta-test-guide.md).
+
+## OpenRouter preparation
+
+AI Campaign Builder now supports an additional OpenRouter adapter, prepared without a real key or live calls. The pilot accepts an explicit `vendor/model:free` only, requires JSON/privacy-compatible zero-price routing, and never switches automatically to a paid model. Add `OPENROUTER_API_KEY` server-side later; provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-prepared-no-key-or-live-calls). No new migration or landing redesign.

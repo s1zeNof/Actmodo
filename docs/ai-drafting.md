@@ -1,6 +1,6 @@
 # AI drafting — prepared, disabled until approved
 
-The original MVP includes real AI campaign generation. Deterministic scenario starters do not satisfy that requirement. Gemini/OpenAI adapters, quota reservation, draft persistence and the private UI are implemented, but real provider use is not enabled or verified. No model is chosen automatically and no real provider calls have been made by the agent.
+The original MVP includes real AI campaign generation. Deterministic scenario starters do not satisfy that requirement. Gemini/OpenAI/OpenRouter adapters, quota reservation, draft persistence and the private UI are implemented, but real provider use is not enabled or verified. No model is chosen automatically and no real provider calls have been made by the agent.
 
 ## Enablement gates
 
@@ -41,7 +41,7 @@ Inspect any existing `ai_pilot` plan before reusing it. Do not increase the shar
 ## Data and execution boundaries
 
 - Only project name/description and excerpts from up to five saved project knowledge sources are sent. Each context item is capped at 1,600 characters and the provider adapter accepts at most eight items. Participant responses, contact details and other workspaces are not included. Saved URLs are text, not fetched.
-- Provider hosts are fixed: Google Generative Language and OpenAI API. Users cannot supply arbitrary endpoints, model URLs or keys through the form. Keys remain in server headers.
+- Provider hosts are fixed: Google Generative Language, OpenAI API and OpenRouter API. Users cannot supply arbitrary endpoints, model URLs or keys through the form. Keys remain in server headers.
 - Gemini uses its supported `generateContent` interface with JSON schema; OpenAI uses Responses structured outputs with `store:false`. Provider data policies still apply; `store:false` is not a promise of zero provider retention. Review provider terms before sharing private context.
 - Requests have a 30-second timeout, a 4,096 output-token setting, a 96 KB response-envelope limit and no automatic retry. Provider refusals, incomplete/malformed output, unknown task kinds and out-of-bound text are rejected with generic errors, without logging raw prompts, outputs or secrets.
 - Output is a schema-validated, editable draft of 1–12 tasks. It has no tools, code execution, automatic network fetch, reward distribution or publish capability. Human review and the normal explicit Publish action remain required. Prompt instructions are a guardrail, not a content-safety guarantee.
@@ -59,3 +59,29 @@ Provider tests use an injected synthetic fetch. The production-browser fixture u
 After approval/configuration, perform one intentionally chosen request with an owner-controlled project, verify the result/usage and review the provider account's actual billing. This real-provider acceptance has not been performed.
 
 API references checked during implementation: [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [Gemini supported generateContent compatibility](https://aistudio.google.com/docs/interactions-overview), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+
+## OpenRouter free-only pilot (prepared; no key or live calls)
+
+Owner authorized preparing OpenRouter while supplying the key later. No live model call, paid balance purchase, real context-sharing approval or workspace quota change was made. Existing Gemini/OpenAI integrations remain available.
+
+When ready, set the following server-only configuration in .env.local or Vercel Production. Add the actual key directly in those settings, never in chat or Git:
+
+```env
+AI_PROVIDER=openrouter
+AI_MODEL=meta/muse-ember-1.1:free
+OPENROUTER_API_KEY=YOUR_SERVER_ONLY_KEY
+AI_CAMPAIGN_ENABLED=true
+AI_CONTEXT_SHARING_APPROVED=true
+```
+
+These enablement values are instructions for the later owner-approved pilot, not defaults changed by implementation. An approved workspace ai_campaigns feature and a nonzero plan allowance are still necessary; see the operator steps above. No new SQL migration is required. Redeploy Vercel after updating variables. The current candidate's actual availability, privacy compatibility, latency, quality and structured-output behavior must be checked using one intentionally chosen public/synthetic project first. Candidate selection is not a quality endorsement or zero-retention guarantee.
+
+The adapter sends one non-streamed POST to https://openrouter.ai/api/v1/chat/completions, with explicit JSON schema, require_parameters=true, allow_fallbacks=false, data_collection=deny and max_price prompt/completion/request all zero. Only an explicit vendor/model:free identifier is accepted. Paid model IDs, automatic OpenRouter routers and endpoint override inputs are not supported. There is no OPENROUTER_BASE_URL or OPENROUTER_FALLBACK_MODEL configuration. If no matching privacy/JSON/free endpoint is available, fail closed; do not loosen filters silently.
+
+Only one complete assistant response from the requested model is accepted. Refusal, tool calls, truncation, in-band error and invalid output are rejected; the shared bounds, timeout and local schema validation apply. No tools, search plugins, retries, alternate models, auto publication or participant data sharing. Free API rate limits and workspace attempt quotas are different: a failed attempt still consumes the reserved workspace unit, as with other adapters.
+
+OpenRouter model inference may involve another provider. Review the account privacy settings and the selected endpoint's terms before transmitting confidential context. The data_collection filter narrows routing according to provider policy metadata; it does not independently prove retention behavior.
+
+Verification uses synthetic injected responses and a loopback browser interceptor; the studio fixture now exercises OpenRouter generation through the real Next action and saved-draft flow without calling OpenRouter. Tests cover fixed-host/key handling, free-only model validation, zero-price/privacy/schema routing, refusal/truncation/model mismatch/error rejection and no retry. A populated key alone is not proof of a working live integration.
+
+References: [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).

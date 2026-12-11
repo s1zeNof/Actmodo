@@ -58,3 +58,7 @@ Earlier entries below are historical and do not override this authorization.
 ## Active domain and waitlist directory
 
 Owner confirms .com activation and working hosted admin. Use observed final www.actmodo.com as default canonical; update deployment overrides separately, preserve hello@actmodo.xyz. Waitlist is a separate Brevo audience, not an Auth/Early Access account list. Only platform admins may read it; do not automatically grant beta access or send mail.
+
+## OpenRouter free pilot
+
+Prepare an additional provider adapter, not replacement of the existing architecture. Owner will supply API later. Accept explicit free-variant model only; block automatic routers and paid variants. Require schema, privacy-compatible zero-price routing; if unavailable, return a safe failure. Do not interpret local mocks as proof of real quality, delivery or retention policy.

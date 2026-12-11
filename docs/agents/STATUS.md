@@ -74,3 +74,11 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Owner confirms actmodo.com active. Read-only HTTP check: apex redirects to www.actmodo.com, both resolve 200; canonical still xyz at check. Code default now www.actmodo.com. Existing Production SITE_URL/APP_AUTH_ORIGIN and Supabase Auth settings need owner review; email stays hello@actmodo.xyz. This supersedes earlier pending-domain notes.
 - Added guarded /app/admin/waitlist, read-only configured Brevo list, email/creation date, 20/page, no-store, safe errors. No contact creation/email/approval or new migration. Real contact contents were not downloaded into logs/files.
 - Added docs/beta-test-guide.md with Senzo Crypto Lab acceptance flow and prioritized roadmap. Real AI activation/provider/budget approval remains pending; do not claim it is live.
+
+## OpenRouter preparation
+
+- Owner requested preparing the next AI work while supplying API access later. Added OpenRouter Chat Completions adapter alongside Gemini/OpenAI; only explicit vendor/model:free allowed. Candidate meta/muse-ember-1.1:free remains untested against a live provider.
+- Fixed host, no endpoint override/fallback, zero prompt/completion/request max price, parameter support required, privacy filter deny, bounded strict JSON draft and complete-response validation. Failure never switches to a paid model.
+- Blank OPENROUTER_API_KEY appended locally only if absent; existing values preserved. No key printed, live calls, flags enabled, quota changes or new migration. Shared tenant/consent/idempotency pipeline retained. Studio synthetic loopback transport now tests the OpenRouter path.
+
+- Validation: 73 automated tests, TypeScript, production build, formatting and synthetic browser campaign/admin/analytics flow passed. Browser AI generation used the OpenRouter adapter via loopback only; no external inference.

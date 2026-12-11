@@ -158,3 +158,163 @@ test("oversized provider envelopes are rejected", async () => {
     provider.generateDraft(brief, new AbortController().signal),
   ).rejects.toMatchObject({ code: "invalid_output" });
 });
+
+const routerConfig = () => ({
+  ...configured("openrouter"),
+  AI_MODEL: "meta/muse-ember-1.1:free",
+  OPENROUTER_API_KEY: "synthetic-openrouter-key",
+});
+const routerOutput = () => ({
+  model: routerConfig().AI_MODEL,
+  choices: [
+    {
+      finish_reason: "stop",
+      message: { role: "assistant", content: JSON.stringify(draft) },
+    },
+  ],
+});
+test("OpenRouter pilot rejects paid models, automatic routers, endpoint injection and missing credentials", () => {
+  for (const AI_MODEL of [
+    "meta/muse-ember",
+    "openrouter/free",
+    "openrouter/auto:free",
+    "https://evil.test/model:free",
+    "meta/../../other:free",
+    "meta/model:free:nitro",
+    "",
+  ]) {
+    expect(() => getCampaignProvider({ ...routerConfig(), AI_MODEL })).toThrow(
+      /not enabled/,
+    );
+  }
+  expect(() =>
+    getCampaignProvider({ ...routerConfig(), OPENROUTER_API_KEY: "" }),
+  ).toThrow(/not enabled/);
+  expect(() =>
+    getCampaignProvider({ ...routerConfig(), AI_CONTEXT_SHARING_APPROVED: "" }),
+  ).toThrow(/not enabled/);
+});
+test("OpenRouter uses a fixed host, free-only pricing, schema and privacy routing without tools or fallback", async () => {
+  let calls = 0;
+  const provider = getCampaignProvider(
+    {
+      ...routerConfig(),
+      OPENROUTER_BASE_URL: "https://evil.test",
+      OPENROUTER_FALLBACK_MODEL: "paid/model",
+    },
+    async (url, init) => {
+      calls++;
+      expect(String(url)).toBe("https://openrouter.ai/api/v1/chat/completions");
+      expect(new Headers(init?.headers).get("authorization")).toBe(
+        "Bearer synthetic-openrouter-key",
+      );
+      expect(init?.redirect).toBe("error");
+      expect(init?.cache).toBe("no-store");
+      const body = JSON.parse(String(init?.body));
+      expect(body.model).toBe(routerConfig().AI_MODEL);
+      expect(body.provider).toEqual({
+        require_parameters: true,
+        allow_fallbacks: false,
+        data_collection: "deny",
+        max_price: { prompt: 0, completion: 0, request: 0 },
+      });
+      expect(body.response_format.json_schema.strict).toBe(true);
+      expect(body.response_format.type).toBe("json_schema");
+      expect(body.models).toBeUndefined();
+      expect(body.tools).toBeUndefined();
+      expect(body.plugins).toBeUndefined();
+      expect(body.max_tokens).toBe(4096);
+      const input = JSON.parse(body.messages[1].content);
+      expect(input.project_context).toHaveLength(8);
+      expect(input.project_context[0]).toHaveLength(1600);
+      expect(body.messages[1].content).not.toContain(brief.projectId);
+      return Response.json(routerOutput());
+    },
+  );
+  expect(
+    await provider.generateDraft(
+      { ...brief, context: Array(10).fill("x".repeat(2000)) },
+      new AbortController().signal,
+    ),
+  ).toEqual(draft);
+  expect(calls).toBe(1);
+});
+test("OpenRouter rejects in-band errors, truncated/refused/tool output, model changes and invalid JSON", async () => {
+  const good = routerOutput();
+  for (const output of [
+    { error: { message: "secret" } },
+    { ...good, model: "paid/model" },
+    { ...good, choices: [{ ...good.choices[0], finish_reason: "length" }] },
+    {
+      ...good,
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            role: "assistant",
+            content: JSON.stringify(draft),
+            refusal: "refused",
+          },
+        },
+      ],
+    },
+    {
+      ...good,
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            role: "assistant",
+            content: JSON.stringify(draft),
+            tool_calls: [],
+          },
+        },
+      ],
+    },
+    {
+      ...good,
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { role: "assistant", content: "not json" },
+        },
+      ],
+    },
+    {
+      ...good,
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            role: "assistant",
+            content: JSON.stringify({ ...draft, tasks: [] }),
+          },
+        },
+      ],
+    },
+  ]) {
+    const provider = getCampaignProvider(routerConfig(), async () =>
+      Response.json(output),
+    );
+    await expect(
+      provider.generateDraft(brief, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: "invalid_output",
+      message: "AI request invalid_output.",
+    });
+  }
+});
+test("OpenRouter rate limits are safe, not retried and never trigger another model", async () => {
+  let calls = 0;
+  const provider = getCampaignProvider(routerConfig(), async () => {
+    calls++;
+    return Response.json({ error: "secret" }, { status: 429 });
+  });
+  await expect(
+    provider.generateDraft(brief, new AbortController().signal),
+  ).rejects.toMatchObject({
+    code: "rate_limited",
+    message: "AI request rate_limited.",
+  });
+  expect(calls).toBe(1);
+});

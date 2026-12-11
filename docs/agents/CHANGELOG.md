@@ -106,3 +106,10 @@
 - Default canonical/public origin follows active www.actmodo.com; preserve independent xyz mailbox and legacy origins. Update operator migration guidance.
 - Add separately guarded read-only Brevo waitlist directory and paginated, minimized contact display; no writes or auto beta approval.
 - Add concrete Senzo Crypto Lab beta test guide and next MVP milestones. TypeScript and 69 automated tests passed.
+
+## OpenRouter preparation
+
+- Add free-only OpenRouter campaign adapter with fixed host, zero-price/privacy/JSON routing and complete-output validation, preserving Gemini/OpenAI.
+- Extend readiness/env/setup docs and synthetic unit/browser transport. No real key, external inference, workspace enablement or paid fallback.
+
+- Validation: 73 automated tests, TypeScript, production build, formatting and synthetic browser campaign/admin/analytics flow passed. Browser AI generation used the OpenRouter adapter via loopback only; no external inference.

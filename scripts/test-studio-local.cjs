@@ -55,10 +55,10 @@ async function freePort(port) {
         ANALYTICS_ENABLED: "true",
         AI_CAMPAIGN_ENABLED: "true",
         AI_CONTEXT_SHARING_APPROVED: "true",
-        AI_PROVIDER: "openai",
-        AI_MODEL: "synthetic-model",
+        AI_PROVIDER: "openrouter",
+        AI_MODEL: "meta/synthetic-model:free",
         TZ: "UTC",
-        OPENAI_API_KEY: "synthetic-openai-key-no-real-credentials",
+        OPENROUTER_API_KEY: "synthetic-openrouter-key-no-real-credentials",
         NODE_OPTIONS: `--require ${JSON.stringify(require("node:path").resolve("tests/fixtures/ai-fetch.cjs"))}`,
       },
     );
