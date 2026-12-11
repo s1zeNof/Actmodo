@@ -113,3 +113,11 @@
 - Extend readiness/env/setup docs and synthetic unit/browser transport. No real key, external inference, workspace enablement or paid fallback.
 
 - Validation: 73 automated tests, TypeScript, production build, formatting and synthetic browser campaign/admin/analytics flow passed. Browser AI generation used the OpenRouter adapter via loopback only; no external inference.
+
+## Audience and campaign insights
+
+- Add consent-scoped workspace audience directory/detail, normalized self-reported contact grouping, search/segments/tag filters, team notes/tags and history pagination.
+- Add SQL response/review metrics, UTC daily activity, campaign results and task completion by saved revision, with responsive tables/chart and accessible count table.
+- Add migration 9 and tenant/role/consent/revision/aggregate tests, synthetic browser acceptance and deployment instructions. No paid API, live model call or hosted migration.
+
+- Validation: 75 automated tests, production build (including TypeScript), formatting and full synthetic studio/admin/analytics/audience browser flow passed. Audience/insights layouts checked after content loaded at 320/390/768/1440; desktop insights and mobile audience screenshots inspected. No real participants or external provider writes.

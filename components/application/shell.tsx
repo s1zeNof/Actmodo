@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  BarChart3,
+  ContactRound,
   FolderKanban,
   Megaphone,
   BookOpen,
@@ -53,6 +55,8 @@ export function AppShell({
     { title: "Overview", suffix: "", icon: LayoutDashboard },
     { title: "Projects", suffix: "/projects", icon: FolderKanban },
     { title: "Campaigns", suffix: "/campaigns", icon: Megaphone },
+    { title: "Audience", suffix: "/audience", icon: ContactRound },
+    { title: "Insights", suffix: "/insights", icon: BarChart3 },
     { title: "Knowledge", suffix: "/knowledge", icon: BookOpen },
     { title: "Team", suffix: "/team", icon: Users },
     { title: "Settings", suffix: "/settings", icon: Settings },
@@ -142,7 +146,7 @@ export function AppShell({
             ) : (
               <Link
                 onClick={() => setOpen(false)}
-                className={`a-nav-item ${path === base + suffix || (suffix === "/projects" && path.startsWith(base + "/projects/")) || (suffix === "/campaigns" && path.startsWith(base + "/campaigns/")) ? "active" : ""}`}
+                className={`a-nav-item ${path === base + suffix || (suffix !== "" && path.startsWith(base + suffix + "/")) ? "active" : ""}`}
                 key={title}
                 href={base + suffix}
               >

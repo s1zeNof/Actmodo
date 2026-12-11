@@ -54,6 +54,8 @@ let fixtureAdmin = false;
 let teammateApproved = true;
 const adminEvents = [];
 let providerCalls = 0;
+let audienceAnnotation = { note: "", tags: [] };
+let audienceUnavailable = false;
 const aiRequests = new Map();
 http
   .createServer(async (req, res) => {
@@ -68,6 +70,10 @@ http
       body = JSON.parse(raw.toString() || "{}");
     } catch {
       /* Binary logo upload. */
+    }
+    if (url.pathname === "/__fixture/audience") {
+      audienceUnavailable = url.searchParams.get("unavailable") === "true";
+      return send({ ok: true });
     }
     if (url.pathname === "/__fixture/admin") {
       fixtureAdmin = url.searchParams.get("enabled") === "true";
@@ -370,6 +376,110 @@ http
         const item = submissions.find((s) => s.id === body.p_submission_id);
         if (item) item.review_status = body.p_status;
         return send(null);
+      }
+      if (
+        [
+          "workspace_audience",
+          "workspace_audience_detail",
+          "annotate_audience",
+          "workspace_campaign_insights",
+        ].includes(rpc)
+      ) {
+        if (audienceUnavailable) {
+          res.writeHead(400);
+          return send({ message: "Missing fixture migration" });
+        }
+        const profile = {
+          contact_key: "a".repeat(32),
+          participant_name: "Audience fixture tester",
+          contact: "audience@example.invalid",
+          responses: 23,
+          campaigns: 1,
+          new_responses: 20,
+          followup: 3,
+          first_seen: "2026-12-10T12:00:00Z",
+          last_seen: "2026-12-11T12:00:00Z",
+          tags: audienceAnnotation.tags,
+        };
+        if (rpc === "annotate_audience") {
+          if (fixtureRole === "viewer") {
+            res.writeHead(403);
+            return send({ message: "Access denied" });
+          }
+          audienceAnnotation = { note: body.p_note, tags: body.p_tags };
+          return send(null);
+        }
+        if (rpc === "workspace_audience") {
+          const matches =
+            (!body.p_search ||
+              `${profile.participant_name} ${profile.contact}`
+                .toLowerCase()
+                .includes(body.p_search.toLowerCase())) &&
+            (!body.p_tag || profile.tags.includes(body.p_tag));
+          return send({
+            total: matches ? 1 : 0,
+            rows: matches && body.p_page === 1 ? [profile] : [],
+            summary: { groups: 1, responses: 23, returning: 1, followup: 1 },
+            tags: profile.tags,
+          });
+        }
+        if (rpc === "workspace_audience_detail")
+          return send(
+            body.p_contact_key !== profile.contact_key
+              ? null
+              : {
+                  profile,
+                  annotation: audienceAnnotation,
+                  rows: Array.from(
+                    { length: body.p_page === 1 ? 20 : 3 },
+                    (_, i) => ({
+                      id: `audience-${body.p_page}-${i}`,
+                      campaign_id: campaignId,
+                      campaign_title: campaign.title,
+                      review_status: "new",
+                      feedback: `Synthetic audience response ${i + 1}`,
+                      campaign_revision: 1,
+                      created_at: "2026-12-11T12:00:00Z",
+                    }),
+                  ),
+                },
+          );
+        return send({
+          summary: {
+            responses: submissions.length,
+            new_responses: 20,
+            reviewed: 1,
+            followup: 3,
+          },
+          campaign_count: 1,
+          campaigns: [
+            {
+              id: campaignId,
+              title: campaign.title,
+              status: campaign.status,
+              responses: submissions.length,
+              new_responses: 20,
+              reviewed: 1,
+              followup: 3,
+              last_response: "2026-12-11T12:00:00Z",
+            },
+          ],
+          daily: Array.from({ length: 30 }, (_, i) => ({
+            day: `2026-11-${String(i + 1).padStart(2, "0")}`,
+            responses: i % 3,
+          })),
+          tasks: [
+            {
+              campaign_id: campaignId,
+              campaign_title: campaign.title,
+              campaign_revision: 1,
+              task_id: tasks[0]?.id || "fixture-task",
+              title: "Read the campaign brief",
+              submissions: 23,
+              completed: 20,
+            },
+          ],
+        });
       }
       if (rpc === "campaign_response_stats")
         return send({

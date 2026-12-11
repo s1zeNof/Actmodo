@@ -145,3 +145,7 @@ For a concrete Senzo Crypto Lab beta workflow and remaining milestones, see [bet
 ## OpenRouter preparation
 
 AI Campaign Builder now supports an additional OpenRouter adapter, prepared without a real key or live calls. The pilot accepts an explicit `vendor/model:free` only, requires JSON/privacy-compatible zero-price routing, and never switches automatically to a paid model. Add `OPENROUTER_API_KEY` server-side later; provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-prepared-no-key-or-live-calls). No new migration or landing redesign.
+
+## Audience and campaign insights
+
+Workspace navigation now includes Audience (self-reported contact groups, history, search, segments, team notes/tags) and Insights (response/review totals, 30-day UTC activity, campaign performance, task completion by published revision). Apply migration 9, `202612110005_audience_insights.sql`, after the previous eight; no new API or env setting. See [setup and measurement semantics](docs/audience-insights.md). Contact groups are not verified users; response rates are not visitor conversion.

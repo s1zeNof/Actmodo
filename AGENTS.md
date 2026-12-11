@@ -32,10 +32,12 @@ Approved marketing framework: ACT — Activate. Create. Transform. Primary sloga
 
 Campaign Studio follow-up is authorized: scenario starters, shared preview/public rendering, snapshot publishing, response review and organization logos. Read docs/campaign-studio.md before changing this flow. Apply migrations in order; never substitute hosted verification with local fixtures or enable paid AI without approval.
 
-MVP launch preparation: read docs/mvp-release.md. Keep invite-only access and distinguish local readiness from hosted launch. Participant schema now requires revision, request UUID and consent; use all eight migrations in order. Never log/export participant data to Git or enable paid AI/public signup by inference.
+MVP launch preparation: read docs/mvp-release.md. Keep invite-only access and distinguish local readiness from hosted launch. Participant schema now requires revision, request UUID and consent; use all nine migrations in order. Never log/export participant data to Git or enable paid AI/public signup by inference.
 
 AI drafting adapters are prepared but globally disabled. Read docs/ai-drafting.md. Both owner provider/sharing/budget approval and workspace-specific feature/allowance are required before real calls; "continue" alone does not authorize paid services. Test AI only through synthetic fetch/loopback fixtures until approval.
 
 Platform administration: read docs/platform-admin.md and docs/analytics.md. /app/admin requires an explicit private platform grant plus confirmed Early Access; workspace admin is insufficient. Migration 8 grants nobody automatically. Analytics uses GTM-5J853CM3 and owner-confirmed GA4 G-9CCP5BRBPP, disabled until ANALYTICS_ENABLED=true after Google settings review. No Google on private app/auth routes; no PII/raw URLs in explicit events. Never add a duplicate GA4 event forwarding tag.
 
 OpenRouter preparation is authorized, live API key is pending. Read docs/ai-drafting.md. The OpenRouter adapter accepts explicit vendor/model:free IDs only, fixed host, zero maximum price, no automatic fallback, JSON schema and data_collection=deny. Do not loosen filters or enable real flags/quotas by inference. Keys go directly in ignored local env/Vercel, never chat or Git.
+
+Audience/Insights are implemented private workspace routes, not a full Growth Intelligence release. Read docs/audience-insights.md. Apply migration 9 after prior eight. Contact text is self-reported: group only within workspace, keep blank contacts separate, never claim verified identity or marketing consent. Preserve SQL aggregation and revision-specific task denominators; no fabricated visitor conversion. Annotation writes require owner/admin/member; viewer is read-only.

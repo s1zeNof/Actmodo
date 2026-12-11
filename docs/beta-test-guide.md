@@ -27,3 +27,7 @@ Platform admin is separate: counts, existing-account Early Access approval/revoc
 5. Expand AI Knowledge Engine, Community Activation, Testnet Lab, Living Campaigns and Growth Intelligence progressively. These names are product vision, not claims that full modules exist today.
 
 No arbitrary-code app builder, wallets, token payout, billing or full developer terminal is implemented.
+
+## Audience and insights follow-up
+
+After migration 9, open Audience to search contact groups, filter follow-up/repeat/new segments, read history and save internal notes/tags. Groups use self-reported contact text, not verified identity. Open Insights for actual response/review totals, 30-day UTC activity and task completion split by published revision. These operational reports are available without an AI key; see docs/audience-insights.md.

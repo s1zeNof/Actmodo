@@ -66,3 +66,7 @@ Migration 8 adds private administrator grants/events and narrow guarded RPCs. `l
 ## OpenRouter adapter
 
 http-provider.ts adds a fixed OpenRouter Chat Completions endpoint with bounded context/output and existing local schema checks. Configuration uses OPENROUTER_API_KEY and AI_PROVIDER=openrouter, validating vendor/model:free; no base URL/fallback env. Server request carries schema, no fallback, data_collection deny and zero max price. Response must contain one complete assistant answer for the same model. The existing AI action/atomic reservation/create-draft transaction remains unchanged.
+
+## Audience and insights
+
+Migration 9 adds private.audience_rows (no client grant), public.audience_annotations with tenant RLS/read-only table grants, authorized workspace_audience/detail/insights reads and annotate_audience writes. Server audience-data/actions reuse requireWorkspace; query/note normalization lives in lib/application/audience.ts. Contact keys include workspace ID; groups use only consented submissions. Notes are bounded, last-write-wins, shared with workspace readers, writer-only RPC. Insights counts all responses in SQL and groups task snapshots by revision. Routes are private/no-store/noindex under the existing app proxy; no external analytics/AI. See docs/audience-insights.md.

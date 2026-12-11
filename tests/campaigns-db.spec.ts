@@ -837,6 +837,188 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     await expect(db.query("select public.admin_overview()")).rejects.toThrow(
       /Access denied/,
     );
+    // Audience/insights upgrade against populated real PostgreSQL tables.
+    await db.exec("reset role");
+    await db.query(
+      "update private.early_access set enabled=true where email='a@example.invalid'",
+    );
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612110005_audience_insights.sql",
+        "utf8",
+      ),
+    );
+    await db.query(
+      `insert into public.campaign_submissions(campaign_id,workspace_id,participant_name,participant_contact,feedback,consent_at,campaign_revision,task_snapshot,completed_task_ids)
+      select $1,$2,'Synthetic person',case when n=1 then 'PILOT@example.invalid' else 'pilot@example.invalid' end,'Synthetic consented answer',now(),77,$3::jsonb,$4::uuid[] from generate_series(1,23) n`,
+      [
+        cid,
+        aw,
+        JSON.stringify([{ id: taskId, title: "Revision specific task" }]),
+        [taskId],
+      ],
+    );
+    await db.query(
+      `insert into public.campaign_submissions(campaign_id,workspace_id,participant_name,participant_contact,feedback,consent_at,campaign_revision,task_snapshot) values($1,$2,'Same name','','No contact A',now(),78,$3::jsonb),($1,$2,'Same name','','No contact B',now(),78,$3::jsonb)`,
+      [
+        cid,
+        aw,
+        JSON.stringify([{ id: taskId, title: "Revised optional task" }]),
+      ],
+    );
+    await asUser(a);
+    const audience = async (search = "", segment = "all", tag = "", page = 1) =>
+      (
+        await db.query<{
+          data: {
+            total: number;
+            rows: { contact_key: string; responses: number }[];
+            summary: { responses: number };
+          };
+        }>("select public.workspace_audience($1,$2,$3,$4,$5) as data", [
+          aw,
+          search,
+          segment,
+          tag,
+          page,
+        ])
+      ).rows[0].data;
+    const allAudience = await audience();
+    expect(allAudience.rows.length).toBe(Math.min(20, allAudience.total));
+    expect(allAudience.summary.responses).toBe(
+      Number(
+        (
+          await db.query<{ count: string }>(
+            "select count(*) from public.campaign_submissions where workspace_id=$1 and consent_at is not null",
+            [aw],
+          )
+        ).rows[0].count,
+      ),
+    );
+    const schema9 = (
+      await db.query<{
+        data: { schema_version: number; audience_insights: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(schema9).toMatchObject({
+      schema_version: 9,
+      audience_insights: true,
+    });
+    const pilot = await audience("pilot@example.invalid");
+    expect(pilot.total).toBe(1);
+    expect(pilot.rows[0].responses).toBe(23);
+    const contactKey = pilot.rows[0].contact_key;
+    expect((await audience("Same name")).total).toBe(2);
+    expect((await audience("pilot@example.invalid", "returning")).total).toBe(
+      1,
+    );
+    expect((await audience("pilot@example.invalid", "followup")).total).toBe(0);
+    await db.query(
+      "select public.annotate_audience($1,$2,'Useful test group',array['pilot','pilot','priority'])",
+      [aw, contactKey],
+    );
+    expect((await audience("", "all", "priority")).total).toBe(1);
+    const detail = (
+      await db.query<{
+        data: { rows: unknown[]; annotation: { note: string; tags: string[] } };
+      }>("select public.workspace_audience_detail($1,$2,1) as data", [
+        aw,
+        contactKey,
+      ])
+    ).rows[0].data;
+    expect(detail.rows).toHaveLength(20);
+    expect(detail.annotation.note).toBe("Useful test group");
+    expect(detail.annotation.tags).toHaveLength(2);
+    expect(
+      (
+        await db.query<{ data: { rows: unknown[] } }>(
+          "select public.workspace_audience_detail($1,$2,2) as data",
+          [aw, contactKey],
+        )
+      ).rows[0].data.rows,
+    ).toHaveLength(3);
+    await expect(
+      db.query(
+        "select public.annotate_audience($1,$2,'',array['invalid tag'])",
+        [aw, contactKey],
+      ),
+    ).rejects.toThrow(/Invalid annotation/);
+    await expect(
+      db.query("select public.annotate_audience($1,$2,'','{}')", [
+        aw,
+        "0".repeat(32),
+      ]),
+    ).rejects.toThrow(/not found/);
+    const insights = (
+      await db.query<{
+        data: {
+          summary: { responses: number };
+          daily: unknown[];
+          tasks: {
+            campaign_revision: number;
+            completed: number;
+            submissions: number;
+          }[];
+        };
+      }>("select public.workspace_campaign_insights($1) as data", [aw])
+    ).rows[0].data;
+    expect(insights.summary.responses).toBe(
+      Number(
+        (
+          await db.query<{ count: string }>(
+            "select count(*) from public.campaign_submissions where workspace_id=$1",
+            [aw],
+          )
+        ).rows[0].count,
+      ),
+    );
+    expect(insights.daily).toHaveLength(30);
+    expect(
+      insights.tasks.find((t) => t.campaign_revision === 77),
+    ).toMatchObject({ completed: 23, submissions: 23 });
+    expect(
+      insights.tasks.find((t) => t.campaign_revision === 78),
+    ).toMatchObject({ completed: 0, submissions: 2 });
+    expect(JSON.stringify(insights)).not.toContain("pilot@example.invalid");
+    await expect(
+      db.query("select public.workspace_audience($1,'','bad','',1)", [aw]),
+    ).rejects.toThrow(/Invalid audience/);
+    await expect(
+      db.query("select public.workspace_audience($1,'','all','',0)", [aw]),
+    ).rejects.toThrow(/Invalid audience/);
+    await asUser(v);
+    expect((await audience("pilot@example.invalid")).total).toBe(1);
+    await expect(
+      db.query("select public.annotate_audience($1,$2,'viewer note','{}')", [
+        aw,
+        contactKey,
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await expect(
+      db.query(
+        "update public.audience_annotations set note='bypass' where workspace_id=$1",
+        [aw],
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await asUser(b);
+    for (const sql of [
+      "select public.workspace_audience($1)",
+      "select public.workspace_campaign_insights($1)",
+      "select public.workspace_audience_detail($1,'" + contactKey + "')",
+    ])
+      await expect(db.query(sql, [aw])).rejects.toThrow(/Access denied/);
+    expect(
+      (
+        await db.query(
+          "select * from public.audience_annotations where workspace_id=$1",
+          [aw],
+        )
+      ).rows,
+    ).toHaveLength(0);
+    await db.exec("reset role; set role anon");
+    await expect(
+      db.query("select public.workspace_audience($1)", [aw]),
+    ).rejects.toThrow(/permission denied/);
   } finally {
     await db.close();
   }

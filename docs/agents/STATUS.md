@@ -82,3 +82,12 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Blank OPENROUTER_API_KEY appended locally only if absent; existing values preserved. No key printed, live calls, flags enabled, quota changes or new migration. Shared tenant/consent/idempotency pipeline retained. Studio synthetic loopback transport now tests the OpenRouter path.
 
 - Validation: 73 automated tests, TypeScript, production build, formatting and synthetic browser campaign/admin/analytics flow passed. Browser AI generation used the OpenRouter adapter via loopback only; no external inference.
+
+## Audience and campaign insights
+
+- Owner requested a larger functional MVP slice. Added workspace Audience directory/detail and Campaign insights, backed by migration 9 (`202612110005_audience_insights.sql`). No hosted SQL, participant writes or real AI calls made.
+- Audience groups recorded-consent responses using normalized self-reported contact text within a workspace; blank contacts stay separate, names alone do not merge. These are not verified identities. Search, fixed segments, tag filter, exact counts, 20-row pages and paginated campaign response history. Team notes/tags are writer-only, viewer read-only; private operation audit contains no note/contact text.
+- Insights provides exact SQL response/review totals, 30 UTC daily counts, campaign performance (100 rows) and task snapshot completion by revision (200 rows). No fake visitor funnel, unique-user estimate, AI analysis or automatic verification. Historical response totals can exceed consent-only Audience totals.
+- No new API keys/env required. New navigation fails into setup state until owner applies migration 9. Read docs/audience-insights.md for semantics, limitations and acceptance.
+
+- Validation: 75 automated tests, production build (including TypeScript), formatting and full synthetic studio/admin/analytics/audience browser flow passed. Audience/insights layouts checked after content loaded at 320/390/768/1440; desktop insights and mobile audience screenshots inspected. No real participants or external provider writes.

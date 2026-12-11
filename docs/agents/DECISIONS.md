@@ -62,3 +62,7 @@ Owner confirms .com activation and working hosted admin. Use observed final www.
 ## OpenRouter free pilot
 
 Prepare an additional provider adapter, not replacement of the existing architecture. Owner will supply API later. Accept explicit free-variant model only; block automatic routers and paid variants. Require schema, privacy-compatible zero-price routing; if unavailable, return a safe failure. Do not interpret local mocks as proof of real quality, delivery or retention policy.
+
+## Audience and results operations
+
+Use existing campaign responses for the next substantial MVP slice. Contact identity remains unverified; do not market grouped contact text as verified people or merge by display name. Notes/tags remain tenant-private and do not authorize marketing. Distinguish response completion from visitor conversion, separate task revisions, compute aggregates in SQL and show empty/setup states honestly. Full Growth Intelligence/verification/rewards remain future modules.

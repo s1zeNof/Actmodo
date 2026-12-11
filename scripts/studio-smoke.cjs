@@ -280,6 +280,7 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
       (await (await fetch("http://127.0.0.1:3111/__fixture/ai-calls")).json())
         .calls,
     ).toBe(1);
+    await require("./audience-smoke.cjs")({ page, base, errors });
     await require("./admin-analytics-smoke.cjs")({
       browser,
       page,

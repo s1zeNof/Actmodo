@@ -10,6 +10,8 @@ export const releasedModules = new Set([
   "overview",
   "projects",
   "campaigns",
+  "audience",
+  "insights",
   "knowledge",
   "team",
   "settings",

@@ -112,3 +112,7 @@ Apply `supabase/migrations/202612110003_ai_draft_requests.sql` after the previou
 ## Platform administrator migration
 
 Apply `202612110004_platform_admin.sql` after the previous seven files. It adds guarded administration RPCs, private role/audit tables and schema version 8 readiness. It grants nobody administrator access automatically. Follow [Platform administrator bootstrap](platform-admin.md) for an existing confirmed owner account. No service-role key is needed.
+
+## Audience and insights migration
+
+Apply `supabase/migrations/202612110005_audience_insights.sql` after the previous eight files. It adds tenant-scoped grouping/reporting RPCs, RLS-protected notes/tags and schema version 9 readiness. No new env variables, external API or automatic migration. Run the SQL file contents, not Markdown. Follow [audience acceptance](audience-insights.md).
