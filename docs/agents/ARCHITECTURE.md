@@ -58,3 +58,7 @@ The studio harness explicitly supplies synthetic AI env and a NODE_OPTIONS prelo
 Migration 8 adds private administrator grants/events and narrow guarded RPCs. `lib/admin` repeats server authorization; `/app/admin` is independent of tenant roles, with existing-account access, workspace settings and moderation actions. No service-role client or automatic administrator grant. See docs/platform-admin.md.
 
 `lib/analytics` centralizes public IDs, route/parameter allowlists and fixed traffic-channel attribution. The root consent component fetches a no-store runtime flag, loads one GTM script only after consent, and queues one explicit GA4 command per event. Private navigation unloads tracking. Dynamic public campaign IDs/query strings/field values are excluded from explicit payloads. Google container settings require operator review; analytics stays off by default and on previews. See docs/analytics.md.
+
+## Waitlist administration
+
+/app/admin/waitlist checks requirePlatformAdmin before fixed-host Brevo list GET. No-store server fetch, timeout, fixed list from env, bounded page size, minimized schema and generic errors; no new persistence, mutation or client API key. Canonical default is now www.actmodo.com after owner activation; contact email unchanged.

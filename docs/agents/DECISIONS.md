@@ -54,3 +54,7 @@ Earlier entries below are historical and do not override this authorization.
 - Owner authorized administration and Google analytics, then confirmed GA4 G-9CCP5BRBPP for GTM-5J853CM3. Platform administration requires a separate operator-created role and confirmed Early Access, never tenant owner status alone.
 - Use real SQL platform counts and auditable narrow mutations. Do not fabricate GA4 metrics or expose secrets/participant feedback in admin integration cards.
 - Track public pages only after consent with sanitized explicit events; no private app/auth/admin tracking. Keep deployment flag off until Google automatic/user-provided-data settings are reviewed. Static container flags do not prove data transmission. One GA4 event command per event; no duplicate forwarding tag.
+
+## Active domain and waitlist directory
+
+Owner confirms .com activation and working hosted admin. Use observed final www.actmodo.com as default canonical; update deployment overrides separately, preserve hello@actmodo.xyz. Waitlist is a separate Brevo audience, not an Auth/Early Access account list. Only platform admins may read it; do not automatically grant beta access or send mail.

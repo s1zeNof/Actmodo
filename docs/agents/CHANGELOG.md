@@ -100,3 +100,9 @@
 - Owner supersedes the all-lime logo choice: restore dark wordmark everywhere, including the share image.
 - At the existing scroll threshold the compact header becomes dark with lime wordmark, light navigation, adapted lime CTA, mobile menu and focus colors. Returning to top restores the initial light header/dark logo. Other landing styling is unchanged.
 - TypeScript and production build passed. Browser checks passed for desktop/mobile shrink, theme/logo switching and restoration, mobile menu colors and dark footer logo.
+
+## 2026-12-11 - Active com domain and waitlist directory
+
+- Default canonical/public origin follows active www.actmodo.com; preserve independent xyz mailbox and legacy origins. Update operator migration guidance.
+- Add separately guarded read-only Brevo waitlist directory and paginated, minimized contact display; no writes or auto beta approval.
+- Add concrete Senzo Crypto Lab beta test guide and next MVP milestones. TypeScript and 69 automated tests passed.

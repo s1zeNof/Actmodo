@@ -3,10 +3,10 @@ import { createSiteConfig, DEFAULT_SITE_URL } from "../lib/site-config";
 import { isAllowedOrigin } from "../lib/site";
 import { CONTACT_EMAIL } from "../lib/brand";
 
-test("current canonical follows the live www domain; com is not enabled", () => {
+test("current canonical follows activated com and preserves legacy origins", () => {
   const config = createSiteConfig();
-  expect(config.url).toBe("https://www.actmodo.xyz");
-  expect(config.allowedOrigins.has("https://actmodo.com")).toBe(false);
+  expect(config.url).toBe("https://www.actmodo.com");
+  expect(config.allowedOrigins.has("https://actmodo.com")).toBe(true);
   expect(config.allowedOrigins.has("https://www.actmodo.xyz")).toBe(true);
   expect(config.allowedOrigins.has("https://actmodo.xyz")).toBe(true);
 });
@@ -21,7 +21,7 @@ test("one URL change migrates public links, source and origin without changing e
     "https://actmodo.com/auth/callback",
   );
   expect(config.allowedOrigins.has("https://actmodo.com")).toBe(true);
-  expect(config.allowedOrigins.has(DEFAULT_SITE_URL)).toBe(true);
+  expect(DEFAULT_SITE_URL).toBe("https://www.actmodo.com");
   expect(CONTACT_EMAIL).toBe("hello@actmodo.xyz");
 });
 for (const value of [
@@ -47,7 +47,7 @@ for (const path of [
 test("origin validation accepts deployed xyz aliases and exact localhost", () => {
   expect(
     isAllowedOrigin("https://actmodo.com", "https://actmodo.com/api/waitlist"),
-  ).toBe(false);
+  ).toBe(true);
   expect(
     isAllowedOrigin(
       "https://www.actmodo.xyz",

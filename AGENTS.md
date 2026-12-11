@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Read docs/agents/README.md and linked memory before work. Preserve approved landing design, logo, colors, styling, animations and header behavior. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Phase 2 Application Foundation is explicitly authorized; read docs/application-foundation.md and docs/supabase-setup.md.
 
-Live: https://www.actmodo.xyz on Vercel; xyz DNS/mail at Hostinger. actmodo.com is pending IONOS review: no .com redirects yet. SITE_URL in lib/site.ts owns canonical origin; use publicUrl for absolute links and future callbacks. Contact remains hello@actmodo.xyz. Read docs/domains.md before domain changes.
+Live: https://www.actmodo.com on Vercel; apex .com redirects to www. Owner confirmed activation. xyz DNS/mail remain at Hostinger. Review Production SITE_URL/APP_AUTH_ORIGIN and Supabase redirect allowlists; code defaults to www.actmodo.com. SITE_URL in lib/site.ts owns canonical origin; use publicUrl for absolute links and future callbacks. Contact remains hello@actmodo.xyz. Read docs/domains.md before domain changes.
 
 Brevo list, attributes and Production variables are configured per owner; sender authentication is pending. Never create production test contacts without explicit permission. npm run check:waitlist is read-only. Preserve existing .env.local secrets. Application access must stay closed by default, with no public registration; only owner-approved confirmed Supabase accounts may use invite-only mode. No service-role client or paid AI service.
 

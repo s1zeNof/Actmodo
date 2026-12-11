@@ -133,3 +133,11 @@ The original Phase 2 MVP includes real AI generation. Gemini/OpenAI adapters and
 `/app/admin` provides guarded platform counts, existing-account Early Access management, workspace plan/feature controls, campaign moderation and an administrative audit. Apply the eighth migration and explicitly grant the existing confirmed operator account using [Platform admin setup](docs/platform-admin.md). Workspace roles do not grant platform access.
 
 GA4 `G-9CCP5BRBPP` / GTM `GTM-5J853CM3` integration includes consent preferences and explicit public-page/navigation/interaction/conversion events. It stays disabled by default and on Vercel previews. Review Google automatic/user-provided-data settings, then set `ANALYTICS_ENABLED=true` in Production and redeploy; see [Analytics activation and verification](docs/analytics.md). Private application/auth/admin routes are excluded. Actual Google delivery and hosted admin bootstrap remain owner acceptance steps.
+
+## Active domain and waitlist administration
+
+The owner confirms actmodo.com is active; its apex redirects to https://www.actmodo.com. Code defaults to that canonical origin. Update any old Production `SITE_URL` and `APP_AUTH_ORIGIN`, Supabase Site URL/redirect allowlists and redeploy; mailbox remains hello@actmodo.xyz. See [domain checklist](docs/domains.md).
+
+Platform administrators can open `/app/admin/waitlist` to read the configured Brevo list (20/page), without exports, emails or automatic beta approval. Existing server-only Brevo credentials are reused; Contacts read permission is required. Contact creation timestamps are not necessarily list-join dates. No migration is needed for this addition.
+
+For a concrete Senzo Crypto Lab beta workflow and remaining milestones, see [beta test guide](docs/beta-test-guide.md).

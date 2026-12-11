@@ -52,6 +52,9 @@ export default async function Administration({
         title="Platform overview"
         description="Manage platform access, workspace plans and campaign availability. Every administrative change has an audit record."
       />
+      <Link className="a-button secondary" href="/app/admin/waitlist">
+        View waitlist
+      </Link>
       <div className="a-admin-metrics">
         {metrics.map(([title, count]) => (
           <article className="a-card" key={title}>

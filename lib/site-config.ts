@@ -1,5 +1,9 @@
-export const DEFAULT_SITE_URL = "https://www.actmodo.xyz";
-const LEGACY_ORIGINS = ["https://actmodo.xyz", "https://www.actmodo.xyz"];
+export const DEFAULT_SITE_URL = "https://www.actmodo.com";
+const LEGACY_ORIGINS = [
+  "https://actmodo.com",
+  "https://actmodo.xyz",
+  "https://www.actmodo.xyz",
+];
 
 /** One source for SEO, public links and future auth callback construction. */
 export function createSiteConfig(value = DEFAULT_SITE_URL) {

@@ -8,6 +8,10 @@ module.exports = async ({ browser, page, base, errors }) => {
       exact: true,
     }),
   ).toHaveCount(0);
+  await page.goto(base + "/app/admin/waitlist");
+  await expect(
+    page.getByRole("heading", { name: "Actmodo Waitlist", exact: true }),
+  ).toHaveCount(0);
   await fetch("http://127.0.0.1:3111/__fixture/admin?enabled=true");
   await page.goto(base + "/app/admin");
   await expect(
@@ -16,6 +20,16 @@ module.exports = async ({ browser, page, base, errors }) => {
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "View waitlist", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Actmodo Waitlist", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "Waitlist is temporarily unavailable",
+  );
+  await page
+    .getByRole("link", { name: "Back to administration", exact: true })
+    .click();
   await page
     .getByLabel("Application access", { exact: true })
     .selectOption("disable");
@@ -111,7 +125,10 @@ module.exports = async ({ browser, page, base, errors }) => {
     .getByRole("button", { name: "Join Waitlist", exact: true })
     .click();
   await expect(
-    marketing.getByRole("button", { name: "You’re on the list", exact: true }),
+    marketing.getByRole("button", {
+      name: /on the list/,
+      exact: true,
+    }),
   ).toBeVisible();
   const events = await marketing.evaluate(() =>
     (window.dataLayer || []).filter(

@@ -3,7 +3,7 @@ require("@next/env").loadEnvConfig(process.cwd());
 const checks = [];
 const add = (name, ok, detail) => checks.push({ name, ok, detail });
 (async () => {
-  const origin = new URL(process.env.SITE_URL || "https://www.actmodo.xyz")
+  const origin = new URL(process.env.SITE_URL || "https://www.actmodo.com")
     .origin;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;

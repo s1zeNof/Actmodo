@@ -1,7 +1,7 @@
 ﻿const { chromium } = require("@playwright/test");
 const assert = require("node:assert/strict");
 require("@next/env").loadEnvConfig(process.cwd());
-const expectedSite = new URL(process.env.SITE_URL || "https://www.actmodo.xyz")
+const expectedSite = new URL(process.env.SITE_URL || "https://www.actmodo.com")
   .origin;
 (async () => {
   const browser = await chromium.launch({ headless: true });

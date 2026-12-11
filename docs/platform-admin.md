@@ -37,3 +37,7 @@ Lists show 20 rows per page. Every mutation requires a review checkbox in the UI
 ## Verification
 
 PostgreSQL tests run the real eighth migration and verify workspace-owner denial, explicit bootstrap, overview/directory access, audited mutations, protection of administrator accounts, moderation without republishing, anonymous denial and immediate loss of access after revocation. The local browser fixture verifies admin gate/UI/actions/audit, 320/390/768/1440 layouts and absence of Google scripts on private routes. These use synthetic accounts only; hosted operator bootstrap is still required.
+
+## Waitlist directory
+
+`/app/admin/waitlist` requires the same platform grant before any Brevo request. It reads only BREVO_WAITLIST_LIST_ID with existing server-only credentials, descending contact creation order, 20/page, no-store and safe failure messages. Displays email/creation date only; no CSV, contact writes, mail or automatic account approval. No new migration is required. Dates are contact creation, not necessarily list-join dates; Brevo Contacts read permission is required. API reference: https://developers.brevo.com/reference/get-contacts-from-list . Local synthetic reader tests verify pagination, field stripping and safe failures; actual list delivery is not asserted.
