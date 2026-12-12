@@ -69,13 +69,24 @@ export type AudienceDetail = {
   }[];
 };
 export type CampaignInsights = {
+  filtered?: boolean;
+  range?: {
+    from_date: string;
+    to_date: string;
+    days: number;
+    prev_from_date: string;
+    prev_to_date: string;
+    campaign_id: string | null;
+  };
   summary: {
     responses: number;
     new_responses: number;
     reviewed: number;
     followup: number;
+    prev_responses?: number;
   };
   campaign_count: number;
+  campaign_options?: { id: string; title: string; status: string }[];
   campaigns: {
     id: string;
     title: string;
@@ -84,9 +95,10 @@ export type CampaignInsights = {
     new_responses: number;
     reviewed: number;
     followup: number;
+    prev_responses?: number;
     last_response: string | null;
   }[];
-  daily: { day: string; responses: number }[];
+  daily: { day: string; responses: number; prev_responses?: number }[];
   tasks: {
     campaign_id: string;
     campaign_title: string;
@@ -95,5 +107,147 @@ export type CampaignInsights = {
     title: string;
     submissions: number;
     completed: number;
+    new_responses?: number;
+    reviewed?: number;
+    followup?: number;
   }[];
 };
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseUtcDate(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() + 1 !== m ||
+    date.getUTCDate() !== d
+  )
+    return null;
+  return value;
+}
+
+export type InsightsSection = "campaigns" | "tasks" | "daily";
+
+export function insightsQuery(
+  query: Record<string, string | string[] | undefined>,
+) {
+  const text = (key: string, max: number) =>
+    typeof query[key] === "string" ? query[key].trim().slice(0, max) : "";
+  const rawDays = Number(text("days", 4));
+  const days = [7, 14, 30, 90].includes(rawDays) ? rawDays : 30;
+  const rawCampaign = text("campaign", 40);
+  const campaignId = uuidPattern.test(rawCampaign) ? rawCampaign : null;
+  const rawFrom = parseUtcDate(text("from", 10));
+  const rawTo = parseUtcDate(text("to", 10));
+  let from: string | null = null;
+  let to: string | null = null;
+  if (rawFrom && rawTo) {
+    const startMs = Date.parse(`${rawFrom}T00:00:00Z`);
+    const endMs = Date.parse(`${rawTo}T00:00:00Z`);
+    const spanDays = Math.round((endMs - startMs) / 86400000);
+    if (spanDays >= 0 && spanDays <= 364) {
+      from = rawFrom;
+      to = rawTo;
+    }
+  }
+  const rawSection = text("section", 16);
+  const section: InsightsSection =
+    rawSection === "tasks" || rawSection === "daily" ? rawSection : "campaigns";
+  return { days, campaignId, from, to, section };
+}
+
+function csvCell(value: unknown) {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function insightsCsv(
+  data: CampaignInsights,
+  section: InsightsSection,
+): string {
+  const lines: string[] = [];
+  if (section === "daily") {
+    lines.push(
+      ["Date (UTC)", "Responses", "Previous period responses"]
+        .map(csvCell)
+        .join(","),
+    );
+    for (const row of data.daily) {
+      lines.push(
+        [row.day, row.responses, row.prev_responses ?? ""].map(csvCell).join(","),
+      );
+    }
+  } else if (section === "tasks") {
+    lines.push(
+      [
+        "Campaign",
+        "Task",
+        "Revision",
+        "Completed",
+        "Responses",
+        "Completion %",
+        "New",
+        "Reviewed",
+        "Follow-up",
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    for (const row of data.tasks) {
+      const rate = row.submissions
+        ? `${Math.round((row.completed / row.submissions) * 100)}%`
+        : "0%";
+      lines.push(
+        [
+          row.campaign_title,
+          row.title,
+          `v${row.campaign_revision}`,
+          row.completed,
+          row.submissions,
+          rate,
+          row.new_responses ?? "",
+          row.reviewed ?? "",
+          row.followup ?? "",
+        ]
+          .map(csvCell)
+          .join(","),
+      );
+    }
+  } else {
+    lines.push(
+      [
+        "Campaign",
+        "Status",
+        "Responses",
+        "Previous period",
+        "New",
+        "Reviewed",
+        "Follow-up",
+        "Last response (UTC)",
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    for (const row of data.campaigns) {
+      lines.push(
+        [
+          row.title,
+          row.status,
+          row.responses,
+          row.prev_responses ?? "",
+          row.new_responses,
+          row.reviewed,
+          row.followup,
+          row.last_response || "",
+        ]
+          .map(csvCell)
+          .join(","),
+      );
+    }
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}

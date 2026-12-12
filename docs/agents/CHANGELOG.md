@@ -176,3 +176,10 @@ Solution artwork now uses native 4x browser captures of the synthetic workspace,
 Winter wordmarks: public landing header/footer and Solutions headers use approved Santa SVGs from src/winter-logos with proportional seasonal sizing. Switch WINTER_BRANDING in lib/brand.ts off at season end.
 
 Responsive `/app` workspace chooser: stack action buttons (`Platform administration`, `Create workspace`, `Your invitations`) in a column at `<= 850px` so mobile and tablet layouts do not overflow.
+
+## 2026-12-12 - AI diagnostics and deeper Insights analytics
+
+- Classify non-429 AI provider rejections (`401/403` credentials, `402` credit/billing limit, `400/404` model/parameter rejection, `timeout`) into safe user-facing messages without exposing raw provider error text or retrying.
+- Add migration 13 (`202612120003_insights_analytics.sql`) and `workspace_campaign_insights_filtered` RPC for UTC date-window/custom-range filtering, campaign filtering, period-over-period response comparison, and per-task review-status breakdowns.
+- Upgrade `/app/w/[workspaceId]/insights` with UTC filters, comparison chart/metrics, expanded tables, graceful fallback when migration 13 is not yet hosted, and role-checked filtered CSV export (`/app/w/[workspaceId]/insights/export`).
+- Verified 85 automated tests (including PGlite coverage for migration 13), TypeScript check and production build.

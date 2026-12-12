@@ -146,3 +146,9 @@ Solution artwork now uses native 4x browser captures of the synthetic workspace,
 Winter wordmarks: public landing header/footer and Solutions headers use approved Santa SVGs from src/winter-logos with proportional seasonal sizing. Switch WINTER_BRANDING in lib/brand.ts off at season end.
 
 Responsive `/app` workspace chooser: action buttons stack vertically at `<= 850px` for mobile and tablet screens.
+
+## 2026-12-12 — P0 verified, P1 diagnostics, P2 deeper Insights analytics
+
+- P0: Owner applied migration 12 (`202612120002_admin_account_controls.sql`) and completed the missing migration 6 columns + migration 9 (`audience_insights`) + migration 13 (`insights_analytics`). Read-only `npm run check:mvp` and `mvp_readiness()` now PASS across all checks (`schema_version: 13`, every readiness flag `true`).
+- P1: Added safe non-leaky AI provider error classification (`auth`, `payment`, `model_or_params`, `timeout`, `upstream`) in `lib/ai/http-provider.ts` and `lib/application/ai-actions.ts` without exposing raw provider text, retrying, or failing over on 402/429. Owner verified a real AI Campaign Builder draft generation end-to-end.
+- P2: Implemented migration 13 (`202612120003_insights_analytics.sql`) with `workspace_campaign_insights_filtered`, UTC date presets/custom ranges (max 365d), campaign filter, period-over-period comparison, per-task review-status breakdown, and role-checked filtered CSV export (`/app/w/[workspaceId]/insights/export`) with graceful fallback. 85 Playwright tests (including PGlite migration 13), TypeScript and production build pass locally; migration 13 is now live on hosted Supabase (`insights_analytics: true`).

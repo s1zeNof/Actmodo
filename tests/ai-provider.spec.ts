@@ -412,3 +412,25 @@ test("OpenRouter free-tier rate limits are identified without exposing provider 
     rateLimitReason: "free_tier",
   });
 });
+test("OpenRouter non-429 rejections map to safe diagnostic reasons without exposing provider text", async () => {
+  for (const [status, unavailableReason] of [
+    [401, "auth"],
+    [402, "payment"],
+    [404, "model_or_params"],
+    [502, "upstream"],
+  ] as const) {
+    const provider = getCampaignProvider(routerConfig(), async () =>
+      Response.json(
+        { error: { message: "secret-provider-detail" } },
+        { status },
+      ),
+    );
+    await expect(
+      provider.generateDraft(brief, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: "unavailable",
+      unavailableReason,
+      message: "AI request unavailable.",
+    });
+  }
+});

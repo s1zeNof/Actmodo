@@ -2,6 +2,7 @@ import "server-only";
 import { requireWorkspace } from "./data";
 import {
   audienceQuery,
+  insightsQuery,
   type AudienceDirectory,
   type AudienceDetail,
   type CampaignInsights,
@@ -40,13 +41,38 @@ export async function audienceDetail(
     data: result.data as AudienceDetail | null,
   };
 }
-export async function campaignInsights(workspaceId: string) {
+export async function campaignInsights(
+  workspaceId: string,
+  query?: ReturnType<typeof insightsQuery>,
+) {
   const access = await requireWorkspace(workspaceId);
-  const result = await access.db.rpc("workspace_campaign_insights", {
+  const filters = query ?? insightsQuery({});
+  const filtered = await access.db.rpc("workspace_campaign_insights_filtered", {
+    p_workspace_id: workspaceId,
+    p_days: filters.days,
+    p_campaign_id: filters.campaignId,
+    p_from_date: filters.from,
+    p_to_date: filters.to,
+  });
+  if (!filtered.error && filtered.data) {
+    return {
+      ...access,
+      data: {
+        ...(filtered.data as CampaignInsights),
+        filtered: true,
+      },
+    };
+  }
+  const fallback = await access.db.rpc("workspace_campaign_insights", {
     p_workspace_id: workspaceId,
   });
   return {
     ...access,
-    data: result.error ? null : (result.data as CampaignInsights | null),
+    data: fallback.error
+      ? null
+      : ({
+          ...(fallback.data as CampaignInsights),
+          filtered: false,
+        } as CampaignInsights),
   };
 }

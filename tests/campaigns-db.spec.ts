@@ -1370,6 +1370,79 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
         )
       ).rows[0].ok,
     ).toBe(true);
+
+    // Migration 13: filtered insights analytics (UTC ranges, campaign filter, trend comparison, task review breakdown)
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612120003_insights_analytics.sql",
+        "utf8",
+      ),
+    );
+    await asUser(b);
+    await expect(
+      db.query(
+        "select public.workspace_campaign_insights_filtered($1, 7, null, null, null)",
+        [aw],
+      ),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(a);
+    // Suspended workspace is denied before reactivation
+    await expect(
+      db.query(
+        "select public.workspace_campaign_insights_filtered($1, 7, $2, null, null)",
+        [aw, cid],
+      ),
+    ).rejects.toThrow(/Access denied/);
+    await db.query(
+      "select public.admin_update_workspace($1,'pilot_plus',true,null,null,null,null,'active')",
+      [aw],
+    );
+    const filtered7 = (
+      await db.query<{
+        data: {
+          range: { days: number; campaign_id: string | null };
+          summary: { responses: number; prev_responses: number };
+          campaign_options: { id: string }[];
+          daily: { day: string; responses: number; prev_responses: number }[];
+          tasks: {
+            submissions: number;
+            completed: number;
+            new_responses: number;
+            reviewed: number;
+            followup: number;
+          }[];
+        };
+      }>(
+        "select public.workspace_campaign_insights_filtered($1, 7, $2, null, null) as data",
+        [aw, cid],
+      )
+    ).rows[0].data;
+    expect(filtered7.range.days).toBe(7);
+    expect(filtered7.range.campaign_id).toBe(cid);
+    expect(filtered7.daily).toHaveLength(7);
+    expect(filtered7.summary.responses).toBeGreaterThan(0);
+    expect(filtered7.summary.prev_responses).toBe(0);
+    expect(filtered7.campaign_options.some((c) => c.id === cid)).toBe(true);
+    expect(filtered7.tasks.length).toBeGreaterThan(0);
+    expect(
+      filtered7.tasks[0].new_responses +
+        filtered7.tasks[0].reviewed +
+        filtered7.tasks[0].followup,
+    ).toBe(filtered7.tasks[0].submissions);
+    await expect(
+      db.query(
+        "select public.workspace_campaign_insights_filtered($1, 30, null, '2026-12-10'::date, '2026-12-01'::date)",
+        [aw],
+      ),
+    ).rejects.toThrow(/Invalid date range/);
+    const readiness13 = (
+      await db.query<{ data: { schema_version: number; insights_analytics: boolean } }>(
+        "select public.mvp_readiness() as data",
+      )
+    ).rows[0].data;
+    expect(readiness13.schema_version).toBe(13);
+    expect(readiness13.insights_analytics).toBe(true);
   } finally {
     await db.close();
   }

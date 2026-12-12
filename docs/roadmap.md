@@ -15,10 +15,11 @@ Actmodo is a private, AI-assisted workspace for Web3 teams to plan campaigns, co
 | Campaign Studio                                     | Implemented                                                 | Scenario starters, manual/AI draft paths, editor, preview, explicit publish and public campaign participation.                                                                |
 | Responses and audience                              | Implemented                                                 | Review statuses, audience grouping/annotations, paginated results and CSV export. User supplied contact fields are self-reported, not verified identity or marketing consent. |
 | Campaign operations                                 | Implemented                                                 | Start/end windows, pause/cap, readiness checks and safe campaign duplication.                                                                                                 |
-| Insights                                            | Implemented baseline                                        | SQL-backed campaign/task aggregates and response trends. Deeper filters/reporting remain planned.                                                                             |
-| Platform admin                                      | Implemented locally; migration 11 reported applied by owner | Plan catalog, workspace quota overrides/status, membership roles and account/workspace directory. Hosted behavior has not been independently queried here.                    |
-| Account suspension and activity history             | In progress                                                 | Migration 12 and UI are being prepared; not yet applied to hosted Supabase.                                                                                                   |
-| AI provider                                         | Adapter implemented; live acceptance unverified             | OpenRouter free-only adapter is configured locally per owner, but owner reports no provider transactions from earlier attempts. Do not claim live generation is verified.     |
+| Insights                                            | Implemented; migration 13 verified via `mvp_readiness()`    | UTC date windows, custom ranges, campaign filter, period-over-period comparison, per-task review breakdown and filtered CSV export (`schema_version: 13`, `audience_insights: true`, `insights_analytics: true`). |
+| Platform admin                                      | Implemented; migrations 11–13 verified via `mvp_readiness()` | Plan catalog, workspace quota overrides/status, membership roles, account suspension/activity and directories.                                                                                                    |
+| Account suspension and activity history             | Applied to hosted Supabase                                  | Migration 12 verified (`schema_version: 12`, `account_controls: true`).                                                                                                                       |
+| AI provider                                         | Implemented; live draft generation verified by owner         | OpenRouter free-only adapter with safe non-leaky diagnostic error classification (`auth`, `payment`, `model_or_params`, `timeout`, `upstream`). Owner verified a real AI Campaign Builder draft generation end-to-end. |
+| Campaign Page Customizer & 5 Themes                 | Approved next slice (P2.5)                                  | Structured JSON theme system (5 Web3 presets, custom colors/fonts/radius + Contrast Guard, Hero banner, Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen, Workspace Brand Kit). |
 | Billing/subscriptions                               | Not implemented                                             | Current allowances are administrative totals, with no billing or automatic quota reset.                                                                                       |
 | Knowledge Engine, Community Activation, Testnet Lab | Planned                                                     | Future modules; don't imply these are live product features.                                                                                                                  |
 
@@ -39,11 +40,19 @@ Actmodo is a private, AI-assisted workspace for Web3 teams to plan campaigns, co
 - Keep free-only routing, no automatic retry, transparent failed-attempt accounting and context-sharing consent. Never test with participant responses or secrets.
 - Improve draft save/reopen/refine flows only after the live provider path is understood; manual/template campaign creation remains available.
 
-### P2 — Deepen campaign analytics
+### P2 — Deepen campaign analytics (Implemented; migration 13 verified live)
 
-- Add date range and campaign filters, export filters and clear UTC date semantics.
-- Expand per-task completion and review-status breakdowns and response trend comparison.
-- Keep all counts sourced from tenant-authorized database aggregates. GA4 remains a separate consent-gated traffic source; do not invent user-to-campaign attribution.
+- UTC date range presets (`7/14/30/90d`) + custom UTC ranges (up to 365d), campaign filter, period-over-period comparison, per-task review-status breakdown, and role-checked filtered CSV export (`/app/w/[workspaceId]/insights/export`) are implemented and verified (`schema_version: 13`, `insights_analytics: true`).
+
+### P2.5 — Campaign Page Customizer & 5 Web3 Themes (Owner-approved next slice)
+
+- Structured JSON theme configuration stored per campaign (and frozen in `published_snapshot` on Publish) with real-time updates in Live Preview (Desktop + Mobile) and public `/p/<workspaceSlug>/<campaignSlug>`. No arbitrary user HTML/CSS.
+- 5 preset Web3 themes: **Clean Light**, **Dark Protocol**, **Soft Glass**, **Bold Acid / Brutalist**, **Warm Editorial** — each customizable (accent/background/card/text colors, curated font pair, corner radius) with automatic **Contrast Guard**.
+- **Hero banner (16:9)** image or gradient header (also usable for social sharing previews).
+- Optional toggleable modular blocks: **Quick Links** (1–3 safe action links), **Info / Context Callout**, and **Mini FAQ** (2–4 Q&As).
+- **Custom Thank-You Screen**: custom message + 1–2 next-step CTA buttons (e.g. join Telegram/Discord or return to app).
+- **Workspace Brand Kit**: default workspace styling inherited automatically by new and AI-generated campaigns.
+- **Honest Task Feedback Outcomes**: support `Completed / Got stuck / Skipped` per-task outcomes (with friction notes when blocked) alongside strict checklist mode, and tune AI prompt so `required` is applied selectively.
 
 ### P3 — Define plans before billing code
 

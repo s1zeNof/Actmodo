@@ -38,10 +38,12 @@ Suggested first instruction when starting with another agent:
 
 ## Current implementation and next item
 
-- Working product includes app auth, workspaces/projects/knowledge sources, campaign builder/editor/preview/publish, public participation, response review/export, audience/insights, campaign operations and platform admin.
-- Platform admin migration 11 (`202612120001_admin_control_plane.sql`) was reported ready/applied by the owner after they corrected migration ordering. We have not independently queried hosted Supabase.
-- Current requested work starts with account-level suspension, account/workspace history in admin, then provider verification, analytics improvements, subscription design and future product modules. See `docs/roadmap.md` for stages and acceptance boundaries.
-- Check `git status` before editing. There may be owner/Gemini changes in the shared working tree; don't discard or overwrite unrelated modifications.
+- Working product includes app auth (Google/Discord/email invite-only), workspaces/projects/knowledge sources, AI & manual Campaign Studio (editor, desktop/mobile preview, explicit publish, campaign operations), public participation (`/p/:workspaceSlug/:campaignSlug`), response review/export, Audience, upgraded Insights (UTC windows/custom ranges, campaign filter, period comparison, per-task review breakdown, filtered CSV export), and Platform Admin (plans, workspace overrides, account active/suspended controls & activity).
+- Hosted Supabase readiness verified read-only via `npm run check:mvp` and `mvp_readiness()` on 12 Dec 2026: `schema_version: 13`, all 11 readiness flags `true` (`audience_insights`, `insights_analytics`, `account_controls`, `admin_control_plane`, `campaign_operations`, `ai_draft_pipeline`, `participation_guards`, `campaign_snapshots`, `rls_enabled`, `logo_bucket`, `platform_admin_pipeline`).
+- Owner verified live AI Campaign Builder generation end-to-end; safe non-leaky provider error classification (`auth`, `payment`, `model_or_params`, `timeout`, `upstream`) is implemented.
+- Public marketing site includes 6 Solutions SEO pages with responsive mega menu & card slider, winter Santa wordmarks (`WINTER_BRANDING`), responsive snowfall, and Sell With Boost footer badge.
+- Owner-approved next engineering slice (**P2.5**): **Campaign Page Customizer & 5 Web3 Themes** (structured JSON theme system frozen in `published_snapshot`, 5 presets, Hero banner, Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen, Workspace Brand Kit, Contrast Guard) plus **Honest Task Feedback Outcomes** (`Completed / Got stuck / Skipped`), followed by **P3** subscription/plan design and **P4** product modules. See `docs/roadmap.md`.
+- Check `git status` before editing. There may be owner/agent changes in the shared working tree; don't discard or overwrite unrelated modifications.
 
 ## Safety and verification rules
 

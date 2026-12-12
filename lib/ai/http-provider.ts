@@ -60,6 +60,11 @@ export class AiProviderError extends Error {
       "unavailable" | "rate_limited" | "invalid_output" | "timeout",
     readonly rateLimitReason?: "free_tier" | "provider_capacity" | "unknown",
     readonly retryAfterSeconds?: number,
+    readonly unavailableReason?:
+      | "auth"
+      | "payment"
+      | "model_or_params"
+      | "upstream",
   ) {
     super(`AI request ${code}.`);
   }
@@ -274,8 +279,21 @@ export function httpCampaignProvider(
               details.retryAfterSeconds,
             );
           }
+          const unavailableReason =
+            response.status === 401 || response.status === 403
+              ? "auth"
+              : response.status === 402
+                ? "payment"
+                : response.status === 400 || response.status === 404
+                  ? "model_or_params"
+                  : "upstream";
           await response.body?.cancel();
-          throw new AiProviderError("unavailable");
+          throw new AiProviderError(
+            "unavailable",
+            undefined,
+            undefined,
+            unavailableReason,
+          );
         }
         const data = await boundedJson(response);
         let text: string;

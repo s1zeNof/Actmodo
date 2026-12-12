@@ -147,6 +147,29 @@ export async function generateCampaignDraft(
         error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
       };
     }
+    if (error instanceof AiProviderError && error.code === "unavailable") {
+      if (error.unavailableReason === "auth")
+        return {
+          error:
+            "The AI provider rejected the server credentials. Check the configured API key. No automatic retry was made; this attempt uses one workspace unit.",
+        };
+      if (error.unavailableReason === "payment")
+        return {
+          error:
+            "The AI provider reported a credit or billing limit on the configured account. No automatic retry or account failover was made; this attempt uses one workspace unit.",
+        };
+      if (error.unavailableReason === "model_or_params")
+        return {
+          error:
+            "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No automatic retry was made; this attempt uses one workspace unit.",
+        };
+    }
+    if (error instanceof AiProviderError && error.code === "timeout") {
+      return {
+        error:
+          "The AI provider timed out before returning a draft. No automatic retry was made. This attempt counts toward the workspace allowance.",
+      };
+    }
     return {
       error:
         "The AI provider did not return a valid draft in time. No automatic retry was made. This attempt counts toward the workspace allowance.",
