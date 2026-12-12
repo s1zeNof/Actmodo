@@ -112,7 +112,13 @@ export default async function CampaignsPage({
               workspaceId={workspaceId}
               projects={data.projects}
               enabled={aiEnabled}
-              provider={ai.provider === "gemini" ? "Gemini" : "OpenAI"}
+              provider={
+                ai.provider === "gemini"
+                  ? "Gemini"
+                  : ai.provider === "openrouter"
+                    ? "OpenRouter"
+                    : "OpenAI"
+              }
             />
           )}
         </section>
