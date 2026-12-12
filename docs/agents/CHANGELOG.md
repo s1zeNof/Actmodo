@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-12 - Account controls and AI handoff
+
+- Add migration 12 for protected account suspension/reactivation, block suspended accounts in the shared Early Access authorization check, and provide admins bounded recent account activity.
+- Extend `/app/admin` with account status, reason and recent workspace/platform activity. Protect platform administrator accounts and prevent self-suspension.
+- Add a portable `docs/AGENT-HANDOFF.md` and prioritized `docs/roadmap.md`; link them from repository instructions.
+- Owner reports migration 11 is applied. Migration 12 is locally validated and awaits owner/operator application to hosted Supabase.
+
+## 2026-12-12 - Campaign Builder validation feedback
+
+- Replace the opaque “Choose a project…” validation error with precise field-specific guidance; keep consent, request handling, quota, provider and backend flow unchanged.
+- Add a live campaign-goal character count out of 500 and cover it in the isolated browser flow.
+- Normalize known provider 429 metadata into safe UI guidance, separating OpenRouter free-tier limits from upstream capacity, without displaying raw provider text or retrying/failing over.
+- Verify with the synthetic loopback Campaign Builder browser flow; no real provider requests or production writes.
+
 ## 2026-12-11 - Platform administration and consented analytics
 
 - Add separately granted platform administration, real SQL counts, paginated directories, audited access/plan/feature/moderation controls and migration 8.
@@ -139,3 +153,14 @@
 - Reworked the generation form as a responsive premium Campaign Builder panel using the installed Sparkles icon, restrained lime-to-mint border, accessible focus and reduced-motion rules. Removed provider-brand copy from the application UI.
 - Renamed campaign fields and action, clarified external-context consent, retained consent gating and single-attempt/backend flow. Updated the synthetic browser test to verify disabled-before-consent and one successful mock generation.
 - Validation: 13 provider tests, 2 campaign-studio tests, synthetic full-studio browser flow, typecheck, production build and Prettier passed; no external inference.
+
+## 2026-12-12 - Platform admin control plane
+
+- Add migration 11 for data-driven project/member/AI/campaign plan allowances, per-workspace overrides, workspace active/suspended status and audited non-owner membership role management.
+- Expand admin directories with account↔workspace membership data, owner/member activity timestamps, aggregate AI usage and a bounded, non-sensitive workspace event feed; add an editable plan catalog.
+- Update platform admin documentation and agent handoff. Hosted migration is not applied.
+- Validation: PGlite migration/authorization test, TypeScript, production build and synthetic studio/admin responsive UI checks passed. No hosted writes or real account data used.
+
+## 2026-12-12 - Public campaign use case
+
+Added /web3-campaign-management with product workflow, sample editor screenshot, page-specific metadata, sitemap entry and homepage footer link.

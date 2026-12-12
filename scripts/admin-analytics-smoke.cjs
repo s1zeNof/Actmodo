@@ -42,13 +42,85 @@ module.exports = async ({ browser, page, base, errors }) => {
       exact: true,
     }),
   ).toBeVisible();
+  await page
+    .getByText("Account activity history", { exact: true })
+    .last()
+    .click();
+  await expect(
+    page.getByText("project.created", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".a-admin-account-status")).toBeVisible();
+  await page
+    .locator(".a-admin-account-status select")
+    .selectOption("suspended");
+  await page
+    .getByLabel("Reason (5–240 characters)")
+    .fill("Synthetic policy review");
+  await page
+    .getByLabel("I reviewed this account status change.", { exact: true })
+    .check();
+  await page
+    .getByRole("button", { name: "Suspend account", exact: true })
+    .click();
+  await expect(
+    page.getByText("Change saved and recorded in the admin audit log.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Workspaces", exact: true }).click();
   await expect(page.getByLabel("Assigned plan", { exact: true })).toBeVisible();
+  await page
+    .getByText("Workspace members and recent activity", { exact: true })
+    .click();
+  await expect(
+    page.getByText("Members and roles", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Recent workspace events", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Workspace role for 10000000-0000-4000-8000-000000000002")
+    .selectOption("viewer");
+  await page.getByLabel("Confirm", { exact: true }).last().check();
+  await page.getByRole("button", { name: "Save role", exact: true }).click();
+  await expect(
+    page.getByText("Change saved and recorded in the admin audit log.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Plans", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Plan allowances", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("not paid subscriptions", { exact: false }),
+  ).toBeVisible();
+  await page
+    .locator(".a-admin-plan-card")
+    .first()
+    .getByRole("checkbox")
+    .check();
+  await page
+    .locator(".a-admin-plan-card")
+    .first()
+    .getByRole("button", { name: "Save plan limits", exact: true })
+    .click();
+  await expect(
+    page.getByText("Change saved and recorded in the admin audit log.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Admin audit", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "admin_set_access", exact: true }),
   ).toBeVisible();
-  for (const section of ["users", "workspaces", "campaigns", "audit"]) {
+  for (const section of [
+    "users",
+    "workspaces",
+    "plans",
+    "campaigns",
+    "audit",
+  ]) {
     await page.goto(base + "/app/admin?section=" + section);
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });

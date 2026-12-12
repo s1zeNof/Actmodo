@@ -12,7 +12,8 @@ export const requirePlatformAdmin = cache(async () => {
   if (!(await platformAdminStatus())) notFound();
   return access;
 });
-export type AdminSection = "users" | "workspaces" | "campaigns" | "audit";
+export type AdminSection =
+  "users" | "workspaces" | "plans" | "campaigns" | "audit";
 export async function adminData(section: AdminSection, page: number) {
   const { db } = await requirePlatformAdmin();
   const [overview, directory] = await Promise.all([
@@ -21,6 +22,24 @@ export async function adminData(section: AdminSection, page: number) {
   ]);
   if (overview.error || directory.error || !overview.data || !directory.data)
     throw new Error("Administration data is temporarily unavailable.");
+  let directoryRows = directory.data.rows as Record<string, unknown>[];
+  if (section === "users") {
+    const details = await db.rpc("admin_account_details", { p_page: page });
+    if (details.error || !details.data)
+      throw new Error(
+        "Account administration data is temporarily unavailable.",
+      );
+    const detailsById = new Map(
+      (details.data.rows as Record<string, unknown>[]).map((row) => [
+        String(row.id),
+        row,
+      ]),
+    );
+    directoryRows = directoryRows.map((row) => ({
+      ...row,
+      ...detailsById.get(String(row.id)),
+    }));
+  }
   return {
     overview: overview.data as {
       users: number;
@@ -36,13 +55,16 @@ export async function adminData(section: AdminSection, page: number) {
         project_limit: number;
         member_limit: number;
         ai_request_limit: number;
+        campaign_limit: number;
       }[];
     },
-    directory: directory.data as {
-      rows: Record<
-        string,
-        string | number | boolean | Record<string, unknown>
-      >[];
+    directory: {
+      rows: directoryRows,
+      total: directory.data.total,
+      page: directory.data.page,
+      page_size: directory.data.page_size,
+    } as {
+      rows: Record<string, unknown>[];
       total: number;
       page: number;
       page_size: number;

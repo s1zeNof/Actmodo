@@ -57,6 +57,7 @@ let fixtureRole = "owner";
 let aiEnabled = false;
 let fixtureAdmin = false;
 let teammateApproved = true;
+let accountStatus = "active";
 const adminEvents = [];
 let providerCalls = 0;
 let audienceAnnotation = { note: "", tags: [] };
@@ -226,6 +227,7 @@ http
                 project_limit: 3,
                 member_limit: 5,
                 ai_request_limit: 0,
+                campaign_limit: 25,
               },
             ],
           });
@@ -239,6 +241,8 @@ http
                     confirmed: true,
                     approved: true,
                     platform_admin: true,
+                    last_sign_in_at: "2026-12-12T12:00:00Z",
+                    workspaces: [],
                   },
                   {
                     id: "10000000-0000-4000-8000-000000000002",
@@ -246,6 +250,14 @@ http
                     confirmed: true,
                     approved: teammateApproved,
                     platform_admin: false,
+                    last_sign_in_at: "2026-12-12T11:00:00Z",
+                    workspaces: [
+                      {
+                        workspace_id: workspace.id,
+                        workspace_name: workspace.name,
+                        role: "member",
+                      },
+                    ],
                   },
                 ]
               : body.p_section === "workspaces"
@@ -254,18 +266,68 @@ http
                       ...workspace,
                       members: 2,
                       projects: 1,
+                      campaigns: 1,
+                      status: "active",
+                      project_limit_override: null,
+                      member_limit_override: null,
+                      ai_request_limit_override: null,
+                      campaign_limit_override: null,
+                      effective_project_limit: 3,
+                      effective_member_limit: 5,
+                      effective_ai_limit: 0,
+                      effective_campaign_limit: 25,
+                      ai_units: 0,
+                      ai_units_remaining: 0,
+                      failed_ai_requests: 0,
                       ai_enabled: aiEnabled,
+                      owner_email: "studio@example.invalid",
+                      member_rows: [
+                        {
+                          user_id: userId,
+                          email: "studio@example.invalid",
+                          display_name: "Studio",
+                          role: "owner",
+                          joined_at: "2026-12-10T12:00:00Z",
+                          last_sign_in_at: "2026-12-12T12:00:00Z",
+                        },
+                        {
+                          user_id: "10000000-0000-4000-8000-000000000002",
+                          email: "teammate@example.invalid",
+                          display_name: "Teammate",
+                          role: "member",
+                          joined_at: "2026-12-11T12:00:00Z",
+                          last_sign_in_at: "2026-12-12T11:00:00Z",
+                        },
+                      ],
+                      recent_activity: [
+                        {
+                          event_type: "project.created",
+                          actor_email: "studio@example.invalid",
+                          created_at: "2026-12-12T11:30:00Z",
+                        },
+                      ],
                     },
                   ]
-                : body.p_section === "campaigns"
+                : body.p_section === "plans"
                   ? [
                       {
-                        ...campaign,
-                        workspace_name: workspace.name,
-                        responses: submissions.length,
+                        key: "early_access",
+                        project_limit: 3,
+                        member_limit: 5,
+                        ai_request_limit: 0,
+                        campaign_limit: 25,
+                        assigned_workspaces: 1,
                       },
                     ]
-                  : adminEvents;
+                  : body.p_section === "campaigns"
+                    ? [
+                        {
+                          ...campaign,
+                          workspace_name: workspace.name,
+                          responses: submissions.length,
+                        },
+                      ]
+                    : adminEvents;
           return send({
             rows: values,
             total: values.length,
@@ -273,9 +335,41 @@ http
             page_size: 20,
           });
         }
+        if (rpc === "admin_account_details")
+          return send({
+            rows: [
+              {
+                id: userId,
+                is_self: true,
+                account_status: "active",
+                recent_activity: [],
+                admin_activity: [],
+              },
+              {
+                id: "10000000-0000-4000-8000-000000000002",
+                is_self: false,
+                account_status: accountStatus,
+                account_status_reason:
+                  accountStatus === "suspended" ? "Synthetic review" : null,
+                recent_activity: [
+                  {
+                    event_type: "project.created",
+                    workspace_name: workspace.name,
+                    created_at: "2026-12-12T11:30:00Z",
+                  },
+                ],
+                admin_activity: [],
+              },
+            ],
+            page: body.p_page || 1,
+            page_size: 20,
+          });
         if (rpc === "admin_set_access") teammateApproved = body.p_enabled;
-        if (rpc === "admin_set_workspace") {
+        if (rpc === "admin_set_account_status") accountStatus = body.p_status;
+        if (rpc === "admin_update_workspace") {
           workspace.plan_key = body.p_plan_key;
+          workspace.status = body.p_status;
+          workspace.project_limit_override = body.p_project_override;
           aiEnabled = body.p_ai_enabled;
         }
         if (rpc === "admin_set_campaign") campaign.status = body.p_status;

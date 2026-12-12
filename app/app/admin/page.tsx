@@ -1,12 +1,40 @@
 import Link from "next/link";
 import { adminData, type AdminSection } from "../../../lib/admin/data";
 import { AdminControls } from "../../../components/admin/controls";
+import { AccountStatusControl } from "../../../components/admin/account-status-control";
+import { MemberRoleControl } from "../../../components/admin/member-role-control";
+import {
+  PlanCatalog,
+  type AdminPlan,
+} from "../../../components/admin/plan-catalog";
 import { applicationConfig } from "../../../lib/application/config";
 import { aiConfiguration } from "../../../lib/ai/http-provider";
 import { PageTitle } from "../../../components/application/ui";
 import { analyticsConfig, GTM_ID, GA4_ID } from "../../../lib/analytics/config";
 import "./admin.css";
-const sections = ["users", "workspaces", "campaigns", "audit"] as const;
+const sections = [
+  "users",
+  "workspaces",
+  "plans",
+  "campaigns",
+  "audit",
+] as const;
+type JsonRow = Record<string, unknown>;
+function rows(value: unknown): JsonRow[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is JsonRow =>
+          Boolean(item) && typeof item === "object" && !Array.isArray(item),
+      )
+    : [];
+}
+function utc(value: unknown) {
+  if (typeof value !== "string" || !value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : `${date.toLocaleString("en-GB", { timeZone: "UTC" })} UTC`;
+}
 export default async function Administration({
   searchParams,
 }: {
@@ -138,7 +166,9 @@ export default async function Administration({
             {directory.total} total · page {directory.page}
           </span>
         </div>
-        {directory.rows.length ? (
+        {section === "plans" ? (
+          <PlanCatalog plans={directory.rows as unknown as AdminPlan[]} />
+        ) : directory.rows.length ? (
           <div className="a-admin-list">
             {directory.rows.map((row, index) => (
               <article className="a-admin-row" key={String(row.id || index)}>
@@ -156,15 +186,70 @@ export default async function Administration({
                           : "Access closed"}
                         {row.platform_admin ? " · Platform admin" : ""}
                       </p>
+                      <p>Last sign-in: {utc(row.last_sign_in_at)}</p>
+                      <p>
+                        Account status: {String(row.account_status || "active")}
+                        {row.account_status_reason
+                          ? ` · ${String(row.account_status_reason)}`
+                          : ""}
+                      </p>
+                      {rows(row.workspaces).length > 0 && (
+                        <div className="a-admin-associations">
+                          <strong>Workspace memberships</strong>
+                          {rows(row.workspaces).map((membership) => (
+                            <span key={String(membership.workspace_id)}>
+                              {String(membership.workspace_name)} ·{" "}
+                              {String(membership.role)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <details className="a-admin-details">
+                        <summary>Account activity history</summary>
+                        {[
+                          ...rows(row.recent_activity),
+                          ...rows(row.admin_activity),
+                        ]
+                          .sort((a, b) =>
+                            String(b.created_at).localeCompare(
+                              String(a.created_at),
+                            ),
+                          )
+                          .map((event, eventIndex) => (
+                            <p
+                              className="a-admin-event"
+                              key={`${String(event.event_type)}-${String(event.created_at)}-${eventIndex}`}
+                            >
+                              <strong>{String(event.event_type)}</strong>
+                              <span>
+                                {event.workspace_name
+                                  ? `${String(event.workspace_name)} · `
+                                  : "Platform · "}
+                                {utc(event.created_at)}
+                              </span>
+                            </p>
+                          ))}
+                        {rows(row.recent_activity).length === 0 &&
+                          rows(row.admin_activity).length === 0 && (
+                            <p>No account activity recorded yet.</p>
+                          )}
+                      </details>
                       <code>{String(row.id)}</code>
                     </div>
                     {!row.platform_admin && (
-                      <AdminControls
-                        operation="access"
-                        targetId={String(row.id)}
-                        current={row.approved ? "enable" : "disable"}
-                        disabled={!row.confirmed}
-                      />
+                      <div className="a-admin-account-controls">
+                        <AdminControls
+                          operation="access"
+                          targetId={String(row.id)}
+                          current={row.approved ? "enable" : "disable"}
+                          disabled={!row.confirmed}
+                        />
+                        <AccountStatusControl
+                          userId={String(row.id)}
+                          status={String(row.account_status || "active")}
+                          protectedAccount={Boolean(row.is_self)}
+                        />
+                      </div>
                     )}
                   </>
                 )}
@@ -174,9 +259,82 @@ export default async function Administration({
                       <h3>{String(row.name)}</h3>
                       <p>
                         {String(row.slug)} · {Number(row.projects)} projects ·{" "}
-                        {Number(row.members)} members
+                        {Number(row.members)} members · {Number(row.campaigns)}{" "}
+                        campaigns
+                      </p>
+                      <p>
+                        Owner: {String(row.owner_email || "No owner account")} ·{" "}
+                        {String(row.status)}
+                      </p>
+                      <p>
+                        AI attempts: {Number(row.ai_units)} used ·{" "}
+                        {Number(row.ai_units_remaining)} remaining ·{" "}
+                        {Number(row.failed_ai_requests)} failed
+                      </p>
+                      <p>
+                        Effective limits: {Number(row.effective_project_limit)}{" "}
+                        projects / {Number(row.effective_member_limit)} members
+                        / {Number(row.effective_ai_limit)} AI attempts /{" "}
+                        {Number(row.effective_campaign_limit)} campaigns
                       </p>
                       <code>{String(row.id)}</code>
+                      <details className="a-admin-details">
+                        <summary>Workspace members and recent activity</summary>
+                        <div className="a-admin-detail-grid">
+                          <div>
+                            <h4>Members and roles</h4>
+                            {rows(row.member_rows).map((member) => (
+                              <div
+                                className="a-admin-member"
+                                key={String(member.email)}
+                              >
+                                <div>
+                                  <strong>
+                                    {String(
+                                      member.display_name ||
+                                        member.email ||
+                                        "Account",
+                                    )}
+                                  </strong>
+                                  <span>
+                                    {String(member.email)} · joined{" "}
+                                    {utc(member.joined_at)} · last sign-in{" "}
+                                    {utc(member.last_sign_in_at)}
+                                  </span>
+                                </div>
+                                <MemberRoleControl
+                                  workspaceId={String(row.id)}
+                                  userId={String(member.user_id || "")}
+                                  role={String(member.role)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <div>
+                            <h4>Recent workspace events</h4>
+                            {rows(row.recent_activity).length ? (
+                              rows(row.recent_activity).map(
+                                (event, eventIndex) => (
+                                  <p
+                                    className="a-admin-event"
+                                    key={`${String(event.event_type)}-${String(event.created_at)}-${eventIndex}`}
+                                  >
+                                    <strong>{String(event.event_type)}</strong>
+                                    <span>
+                                      {String(
+                                        event.actor_email || "Participant",
+                                      )}{" "}
+                                      · {utc(event.created_at)}
+                                    </span>
+                                  </p>
+                                ),
+                              )
+                            ) : (
+                              <p>No workspace events recorded yet.</p>
+                            )}
+                          </div>
+                        </div>
+                      </details>
                     </div>
                     <AdminControls
                       operation="workspace"
@@ -184,6 +342,27 @@ export default async function Administration({
                       current={String(row.plan_key)}
                       aiEnabled={Boolean(row.ai_enabled)}
                       plans={overview.plans}
+                      status={
+                        row.status === "suspended" ? "suspended" : "active"
+                      }
+                      overrides={{
+                        project:
+                          typeof row.project_limit_override === "number"
+                            ? row.project_limit_override
+                            : null,
+                        member:
+                          typeof row.member_limit_override === "number"
+                            ? row.member_limit_override
+                            : null,
+                        ai:
+                          typeof row.ai_request_limit_override === "number"
+                            ? row.ai_request_limit_override
+                            : null,
+                        campaign:
+                          typeof row.campaign_limit_override === "number"
+                            ? row.campaign_limit_override
+                            : null,
+                      }}
                     />
                   </>
                 )}

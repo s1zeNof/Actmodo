@@ -43,3 +43,6 @@ Generation method, full prompts, originals and export details are retained along
 ## Third post and active-domain update
 
 Owner confirms actmodo.com active (canonical www.actmodo.com); this supersedes the pending-domain paragraph above. User now refers to posting on Instagram/Threads as well as X/Telegram; handles remain unprovided. Dec 11 third Product Vision post and platform-specific image pack are in marketing/2026-12-11-product-vision. If another main post already went out that day, recommend Story now and Product Vision feed/channel on Dec 12. Copy separates live-code MVP, invite-only access and future AI/integrations. No post was published by the agent. The professional/plain-language project explanation and roadmap live in docs/product-overview.uk.md.
+
+## Business profile and feature copy
+Lead with what Web3 teams can do: create campaign tasks, guide participants and review feedback. Reserve the ACT manifesto for dedicated brand pieces. Use the repository wordmark on illustrations. Keep product screenshots and conceptual artwork distinct.

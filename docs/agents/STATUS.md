@@ -2,6 +2,14 @@
 
 Updated: 2026-12-12 (Europe/Kyiv).
 
+## 2026-12-12 — Admin control plane and cross-agent handoff
+
+- Owner reports migration 11 (`202612120001_admin_control_plane.sql`) has now been applied after migration 10. This is owner-reported, not an independent hosted database inspection.
+- Implemented local migration 12 (`202612120002_admin_account_controls.sql`): account active/suspended status, immediate protected-route/RLS denial via `has_early_access`, guarded operator RPC, account activity summaries, and suspension reason visible only to platform admins.
+- `/app/admin` now presents separate Early Access and account status controls, platform/workspace event history and actor membership context. Platform administrator accounts and self-suspension are protected.
+- Added `docs/AGENT-HANDOFF.md` as a concise starting point for any new AI agent, and `docs/roadmap.md` as the prioritized product/engineering plan. Individual feature docs remain the source of implementation detail.
+- Validation: PGlite exercises migrations through 12, including account suspension/reactivation and denial; TypeScript, production build, formatting and full synthetic admin/studio UI checks pass. Migration 12 is not hosted and the updated UI requires it before deployment.
+
 ## Owner-approved scope and infrastructure
 
 - Owner supplied Supabase project ref wcekxmdvmtnuevgydyvf; project URL https://wcekxmdvmtnuevgydyvf.supabase.co. The project-scoped Supabase MCP server was added to local Codex and CLI OAuth login succeeded. Its tools have not appeared in the current running session yet; no hosted migrations/auth settings were changed by this setup.
@@ -115,3 +123,14 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Preserved the server action, schema, request id, consent gate, quota reservation, single-attempt behavior and response handling. Consent still clearly covers project details and saved-source excerpts sent to an external AI provider, excluding participant responses.
 - Updated the isolated browser smoke test for new selectors and confirmed it generates one saved draft via the synthetic loopback provider only.
 - Validation: 13 provider tests + 2 campaign-studio tests, full synthetic studio browser flow, TypeScript, production build and Prettier passed. No real model call or production database writes.
+
+## 2026-12-12 - Campaign Builder validation feedback
+
+- Replaced the generic server-side form validation response with field-specific guidance for project, attempt ID, title, handle, goal and consent. This keeps server validation and all AI/backend behavior unchanged while identifying which submitted value failed.
+- Validation: isolated synthetic studio browser flow passes and creates one draft through the mocked local provider only. TypeScript/build verification is in progress; no external inference or production writes.
+- Added a live, accessible `current / 500 characters` counter below Campaign goal so users can see the length limit while editing.
+- Clarified 429 handling after the owner showed zero activity in the provider dashboard: normalized `limit_source` and retry timing now distinguish free-tier limits from upstream model capacity without forwarding raw provider error text. Fallback/retries remain disabled.
+
+## Public search visibility (2026-12-12)
+
+Owner confirmed Google Search Console DNS verification. The public campaign management page and sitemap entry are implemented locally. After deploy, submit the sitemap and inspect the homepage and campaign page in Search Console.

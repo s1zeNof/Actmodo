@@ -1909,6 +1909,15 @@
   outline: 2px solid #759f24;
   outline-offset: 1px;
 }
+.a-campaign-builder-form .a-builder-character-count {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 18px;
+  color: #7a8491;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
 .a-campaign-builder-form .a-builder-consent {
   align-items: flex-start;
   gap: 11px;

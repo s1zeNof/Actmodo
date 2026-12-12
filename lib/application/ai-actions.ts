@@ -23,11 +23,25 @@ export async function generateCampaignDraft(
     ...Object.fromEntries(form),
     consent: form.get("consent") === "on",
   });
-  if (!parsed.success)
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    const validationMessages: Record<string, string> = {
+      workspaceId:
+        "This workspace could not be verified. Refresh the page and try again.",
+      projectId: "Choose a project from this workspace.",
+      requestId: "Start a new attempt, then try again.",
+      title: "Enter a campaign title between 2 and 120 characters.",
+      slug: "Use a campaign handle with 2–48 lowercase letters, numbers, or hyphens.",
+      goal: "Enter a campaign goal between 5 and 500 characters.",
+      consent:
+        "Agree to share the selected project context before generating a draft.",
+    };
     return {
       error:
-        "Choose a project, enter a title/handle and goal, and agree to share project context with the configured AI provider.",
+        validationMessages[String(field)] ||
+        "Some campaign details are invalid. Check the project, title, handle, goal, and consent, then try again.",
     };
+  }
   const input = parsed.data;
   const { db, role } = await requireWorkspace(input.workspaceId);
   if (role === "viewer") return { error: "Your role is read-only." };
@@ -115,11 +129,24 @@ export async function generateCampaignDraft(
     campaignId = result.data;
   } catch (error) {
     await db.rpc("fail_campaign_generation", { p_request_id: input.requestId });
-    if (error instanceof AiProviderError && error.code === "rate_limited")
+    if (error instanceof AiProviderError && error.code === "rate_limited") {
+      const wait = error.retryAfterSeconds
+        ? error.retryAfterSeconds < 60
+          ? ` Wait at least ${error.retryAfterSeconds} seconds before another attempt.`
+          : ` Wait about ${Math.ceil(error.retryAfterSeconds / 60)} minutes before another attempt.`
+        : " Check the AI service logs before trying again.";
+      if (error.rateLimitReason === "provider_capacity")
+        return {
+          error: `The AI service is temporarily at capacity.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
+        };
+      if (error.rateLimitReason === "free_tier")
+        return {
+          error: `The AI service's free request limit has been reached.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
+        };
       return {
-        error:
-          "The AI provider is rate-limited. No automatic retry was made; try a new attempt later.",
+        error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
       };
+    }
     return {
       error:
         "The AI provider did not return a valid draft in time. No automatic retry was made. This attempt counts toward the workspace allowance.",

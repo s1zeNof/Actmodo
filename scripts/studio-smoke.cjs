@@ -266,9 +266,15 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
     await builder
       .getByLabel("Campaign title", { exact: true })
       .fill("AI fixture campaign");
+    const campaignGoal = "Test the synthetic product flow and give feedback";
     await builder
       .getByLabel("Campaign goal", { exact: true })
-      .fill("Test the synthetic product flow and give feedback");
+      .fill(campaignGoal);
+    await expect(
+      builder.getByText(`${campaignGoal.length} / 500 characters`, {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(
       builder.getByRole("button", { name: "Generate draft", exact: true }),
     ).toBeDisabled();

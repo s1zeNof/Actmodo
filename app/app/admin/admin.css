@@ -97,6 +97,180 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.a-admin-associations,
+.a-admin-details {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e5eadf;
+  border-radius: 11px;
+  background: #fbfcf9;
+}
+.a-admin-associations {
+  display: grid;
+  gap: 6px;
+  color: #65725b;
+  font-size: 12px;
+}
+.a-admin-associations strong {
+  color: #263241;
+}
+.a-admin-details summary {
+  cursor: pointer;
+  color: #263241;
+  font-size: 13px;
+  font-weight: 600;
+}
+.a-admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 14px;
+}
+.a-admin-detail-grid h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.a-admin-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, auto);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid #e5eadf;
+}
+.a-admin-member > div:first-child {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.a-admin-member span,
+.a-admin-event span {
+  color: #6b7583;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.a-admin-role-form {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.a-admin-role-form fieldset {
+  display: contents;
+}
+.a-admin-role-form .a-form-actions {
+  margin: 0;
+}
+.a-admin-role-form .a-form-actions .a-button {
+  padding: 8px 10px;
+  font-size: 11px;
+}
+.a-admin-role-form .a-admin-confirm {
+  margin: 0 !important;
+  font-size: 10px !important;
+}
+.a-admin-role-form .a-message {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.a-admin-protected-role {
+  color: #6b7583;
+  font-size: 11px;
+}
+.a-admin-event {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  border-top: 1px solid #e5eadf;
+}
+.a-admin-plan-catalog {
+  display: grid;
+  gap: 14px;
+}
+.a-admin-plan-intro {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8faf4;
+}
+.a-admin-plan-intro h3,
+.a-admin-plan-title h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.a-admin-plan-intro p {
+  margin: 7px 0 0;
+  color: #6b7583;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.a-admin-plan-card {
+  padding: 16px;
+  border: 1px solid #e5eadf;
+  border-radius: 12px;
+  background: #fff;
+}
+.a-admin-plan-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.a-admin-plan-title span {
+  color: #6b7583;
+  font-size: 11px;
+}
+.a-admin-plan-form fieldset,
+.a-admin-plan-limits,
+.a-admin-overrides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.a-admin-plan-form fieldset > label,
+.a-admin-plan-limits > label,
+.a-admin-overrides > label {
+  margin: 0 !important;
+  font-size: 11px !important;
+}
+.a-admin-plan-form .a-admin-plan-limits,
+.a-admin-plan-form .a-admin-confirm,
+.a-admin-plan-form .a-form-actions,
+.a-admin-plan-form .a-message {
+  grid-column: 1 / -1;
+}
+.a-admin-plan-form .a-admin-confirm {
+  margin: 0 !important;
+}
+.a-admin-override-note {
+  margin: 0 !important;
+  grid-column: 1 / -1;
+}
+.a-admin-overrides {
+  margin: -4px 0 8px;
+}
+.a-admin-overrides input {
+  min-width: 0;
+}
+.a-admin-account-controls {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.a-admin-account-status {
+  padding: 14px;
+  border: 1px solid #e5eadf;
+  border-radius: 12px;
+  background: #fbfcf8;
+}
+.a-admin-account-status textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+.a-admin-account-status .a-admin-confirm {
+  margin: 2px 0 0 !important;
+}
 @media (max-width: 800px) {
   .a-admin-row {
     grid-template-columns: 1fr;
@@ -106,5 +280,22 @@
   }
   .a-admin-integrations {
     grid-template-columns: 1fr;
+  }
+  .a-admin-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .a-admin-member {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .a-admin-plan-form,
+  .a-admin-plan-form fieldset,
+  .a-admin-plan-limits,
+  .a-admin-overrides {
+    grid-template-columns: 1fr;
+  }
+  .a-admin-role-form {
+    grid-template-columns: 1fr auto;
   }
 }

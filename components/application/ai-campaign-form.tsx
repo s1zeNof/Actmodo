@@ -141,6 +141,8 @@ export function AiCampaignForm({
             Campaign goal
             <textarea
               name="goal"
+              id="campaign-goal"
+              aria-describedby="campaign-goal-count"
               maxLength={500}
               rows={3}
               placeholder="e.g. Help new users complete onboarding and share feedback."
@@ -150,6 +152,9 @@ export function AiCampaignForm({
               }
             />
           </label>
+          <p id="campaign-goal-count" className="a-builder-character-count">
+            {values.goal.length} / 500 characters
+          </p>
           <label className="a-task-required a-builder-consent">
             <input
               type="checkbox"

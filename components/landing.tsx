@@ -1071,6 +1071,7 @@ export default function Landing() {
           </div>
           <div className="footer-links">
             <strong>Stay in the loop</strong>
+            <a href="/web3-campaign-management">Web3 campaign management</a>
             <a href="#waitlist">Get early access</a>
             <span>Social channels coming soon</span>
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

@@ -370,13 +370,45 @@ test("OpenRouter rate limits are safe, not retried and never trigger another mod
   let calls = 0;
   const provider = getCampaignProvider(routerConfig(), async () => {
     calls++;
-    return Response.json({ error: "secret" }, { status: 429 });
+    return Response.json(
+      {
+        error: {
+          message: "secret must not be exposed",
+          metadata: {
+            limit_source: "upstream_provider_shared_pool",
+            retry_after_seconds: 59,
+          },
+        },
+      },
+      { status: 429 },
+    );
   });
   await expect(
     provider.generateDraft(brief, new AbortController().signal),
   ).rejects.toMatchObject({
     code: "rate_limited",
     message: "AI request rate_limited.",
+    rateLimitReason: "provider_capacity",
+    retryAfterSeconds: 59,
   });
   expect(calls).toBe(1);
+});
+test("OpenRouter free-tier rate limits are identified without exposing provider text", async () => {
+  const provider = getCampaignProvider(routerConfig(), async () =>
+    Response.json(
+      {
+        error: {
+          message: "private provider response text",
+          metadata: { limit_source: "openrouter_free_tier_per_minute" },
+        },
+      },
+      { status: 429 },
+    ),
+  );
+  await expect(
+    provider.generateDraft(brief, new AbortController().signal),
+  ).rejects.toMatchObject({
+    code: "rate_limited",
+    rateLimitReason: "free_tier",
+  });
 });

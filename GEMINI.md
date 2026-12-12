@@ -1,5 +1,7 @@
 # Actmodo — Gemini handoff context
 
+For a complete compact brief usable by any agent, read `docs/AGENT-HANDOFF.md` first, then this Gemini-specific operational history. The prioritized engineering plan is `docs/roadmap.md`.
+
 **Updated:** 12 December 2026 (Europe/Kyiv)
 
 Read this file first when continuing Actmodo work with Gemini. Then read `AGENTS.md`, `docs/agents/README.md`, the current `docs/agents/STATUS.md`, and the feature-specific docs listed there. Do not treat old status entries as newer than the latest dated entries in this file and STATUS.
@@ -47,3 +49,10 @@ For local run: `npm run dev`, then `http://127.0.0.1:3000/app`. Do not use `/app
 - Apply DB changes only with SQL in `supabase/migrations` and update docs; never paste Markdown into Supabase SQL editor.
 - Keep `AGENTS.md`, this file, `docs/agents/STATUS.md`, and both bilingual application guides current after major changes. Ensure operational docs distinguish tested local readiness from hosted acceptance.
 - Use `docs/ai-drafting.md`, `docs/supabase-setup.md`, `docs/mvp-release.md`, and `docs/campaign-operations.md` for implementation details.
+
+## Latest owner update — 12 December 2026
+
+- Owner reports the admin control-plane migration 11 was applied after fixing migration order. This has not been independently checked against hosted Supabase.
+- Next active engineering item: admin account active/suspended control plus recent account activity. Migration 12 (`202612120002_admin_account_controls.sql`) is under local development and is not hosted. It blocks suspended accounts through `has_early_access`; never deploy the matching UI until the owner/operator applies that migration.
+- The user asked for a portable handoff for switching AI agents. `docs/AGENT-HANDOFF.md` is the primary file to provide, `docs/roadmap.md` is the current ordered product plan, and `AGENTS.md` remains repository instruction. See the handoff's exact reading list and security rules.
+- Continue after account controls with: investigate missing OpenRouter transactions (without exposing keys or sending unsolicited calls), deepen campaign analytics, define paid plans before implementing billing, then build Knowledge Engine, Community Activation and Testnet Lab. See roadmap for acceptance boundaries.

@@ -11,7 +11,7 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
 
   try {
     await db.exec(`create role anon; create role authenticated; create schema auth; grant usage on schema auth to authenticated;
-      create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+      create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz,created_at timestamptz not null default now());
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       insert into auth.users values('${a}','a@example.invalid',now()),('${b}','b@example.invalid',now()),('${v}','v@example.invalid',now());`);
     await db.exec(
@@ -1236,6 +1236,140 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
         copyId,
       ]),
     ).rejects.toThrow(/Complete all task/);
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612120001_admin_control_plane.sql",
+        "utf8",
+      ),
+    );
+    const schema11 = (
+      await db.query<{
+        data: { schema_version: number; admin_control_plane: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(schema11).toMatchObject({
+      schema_version: 11,
+      admin_control_plane: true,
+    });
+    await asUser(b);
+    await expect(
+      db.query("select public.admin_upsert_plan('pilot_plus',4,8,12,40)"),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role");
+    await db.query(
+      "insert into private.platform_admins(user_id,enabled) values($1,true) on conflict(user_id) do update set enabled=true",
+      [a],
+    );
+    await asUser(a);
+    await db.query("select public.admin_upsert_plan('pilot_plus',4,8,12,40)");
+    await db.query(
+      "select public.admin_update_workspace($1,'pilot_plus',true,2,6,3,20,'active')",
+      [aw],
+    );
+    const managed = (
+      await db.query<{
+        data: {
+          rows: {
+            effective_project_limit: number;
+            effective_ai_limit: number;
+            member_rows: unknown[];
+            recent_activity: unknown[];
+          }[];
+        };
+      }>("select public.admin_directory('workspaces',1) as data")
+    ).rows[0].data.rows.find((row) => row.effective_project_limit === 2);
+    expect(managed?.effective_ai_limit).toBe(3);
+    expect(managed?.member_rows.length).toBeGreaterThan(0);
+    expect(managed?.recent_activity.length).toBeGreaterThan(0);
+    await db.exec("reset role");
+    await db.query(
+      "insert into public.workspace_memberships(workspace_id,user_id,role) values($1,$2,'member') on conflict do nothing",
+      [aw, v],
+    );
+    await asUser(a);
+    await db.query("select public.admin_set_membership_role($1,$2,'viewer')", [
+      aw,
+      v,
+    ]);
+    await db.exec("reset role");
+    await db.query(
+      "update public.workspace_memberships set role='owner' where workspace_id=$1 and user_id=$2",
+      [aw, v],
+    );
+    await asUser(a);
+    await expect(
+      db.query("select public.admin_set_membership_role($1,$2,'viewer')", [
+        aw,
+        v,
+      ]),
+    ).rejects.toThrow(/owner role is protected/);
+    await db.query(
+      "select public.admin_update_workspace($1,'pilot_plus',true,null,null,null,null,'suspended')",
+      [aw],
+    );
+    expect(
+      (
+        await db.query<{ ok: boolean }>("select private.has_role($1) as ok", [
+          aw,
+        ])
+      ).rows[0].ok,
+    ).toBe(false);
+    await expect(
+      db.query("select public.create_project($1,'Blocked','blocked','')", [aw]),
+    ).rejects.toThrow(/Access denied/);
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612120002_admin_account_controls.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    await db.query(
+      "select public.admin_set_account_status($1,'suspended','Synthetic policy review')",
+      [b],
+    );
+    const accountDetails = (
+      await db.query<{
+        data: {
+          rows: {
+            id: string;
+            account_status: string;
+            recent_activity: unknown[];
+          }[];
+        };
+      }>("select public.admin_account_details(1) as data")
+    ).rows[0].data;
+    expect(
+      accountDetails.rows.find((row) => row.id === b)?.account_status,
+    ).toBe("suspended");
+    await asUser(b);
+    expect(
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.has_early_access() as ok",
+        )
+      ).rows[0].ok,
+    ).toBe(false);
+    await expect(
+      db.query(
+        "select public.admin_set_account_status($1,'suspended','Self lock')",
+        [b],
+      ),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(a);
+    await db.query("select public.admin_set_account_status($1,'active',null)", [
+      b,
+    ]);
+    await asUser(b);
+    expect(
+      (
+        await db.query<{ ok: boolean }>(
+          "select public.has_early_access() as ok",
+        )
+      ).rows[0].ok,
+    ).toBe(true);
   } finally {
     await db.close();
   }

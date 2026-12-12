@@ -58,9 +58,49 @@ export class AiProviderError extends Error {
   constructor(
     readonly code:
       "unavailable" | "rate_limited" | "invalid_output" | "timeout",
+    readonly rateLimitReason?: "free_tier" | "provider_capacity" | "unknown",
+    readonly retryAfterSeconds?: number,
   ) {
     super(`AI request ${code}.`);
   }
+}
+
+function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  const parsed = Number.isFinite(seconds)
+    ? seconds
+    : (Date.parse(value) - Date.now()) / 1000;
+  return parsed > 0 && parsed <= 86400 ? Math.ceil(parsed) : undefined;
+}
+
+async function readRateLimitDetails(response: Response) {
+  let metadata: Record<string, unknown> = {};
+  try {
+    const body = await boundedJson(response);
+    const error = body?.error;
+    if (error?.metadata && typeof error.metadata === "object") {
+      metadata = error.metadata;
+    }
+  } catch {
+    // Provider error details are intentionally not forwarded or logged.
+  }
+  const source =
+    typeof metadata.limit_source === "string" ? metadata.limit_source : "";
+  const retryFromBody = metadata.retry_after_seconds;
+  const retryAfterSeconds =
+    typeof retryFromBody === "number" &&
+    Number.isFinite(retryFromBody) &&
+    retryFromBody > 0 &&
+    retryFromBody <= 86400
+      ? Math.ceil(retryFromBody)
+      : parseRetryAfter(response.headers.get("retry-after"));
+  const rateLimitReason = source.startsWith("openrouter_free_tier_")
+    ? "free_tier"
+    : source === "upstream_provider_shared_pool"
+      ? "provider_capacity"
+      : "unknown";
+  return { rateLimitReason, retryAfterSeconds } as const;
 }
 export function aiConfiguration(
   env: Record<string, string | undefined> = process.env,
@@ -226,10 +266,16 @@ export function httpCampaignProvider(
         }
         if (!response) throw new AiProviderError("unavailable");
         if (!response.ok) {
+          if (response.status === 429) {
+            const details = await readRateLimitDetails(response);
+            throw new AiProviderError(
+              "rate_limited",
+              details.rateLimitReason,
+              details.retryAfterSeconds,
+            );
+          }
           await response.body?.cancel();
-          throw new AiProviderError(
-            response.status === 429 ? "rate_limited" : "unavailable",
-          );
+          throw new AiProviderError("unavailable");
         }
         const data = await boundedJson(response);
         let text: string;
