@@ -219,11 +219,7 @@ export function httpCampaignProvider(
               throw error;
             continue;
           }
-          const canFailOver =
-            openrouter &&
-            (response.status === 402 ||
-              response.status === 429 ||
-              response.status >= 500);
+          const canFailOver = openrouter && response.status >= 500;
           if (!canFailOver || index + 1 >= keys.length) break;
           await response.body?.cancel();
           response = undefined;

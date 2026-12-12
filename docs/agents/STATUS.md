@@ -80,7 +80,7 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Owner requested preparing the next AI work while supplying API access later. Added OpenRouter Chat Completions adapter alongside Gemini/OpenAI; only explicit vendor/model:free allowed. Candidate meta/muse-ember-1.1:free remains untested against a live provider.
 - Fixed host, no endpoint override/fallback, zero prompt/completion/request max price, parameter support required, privacy filter deny, bounded strict JSON draft and complete-response validation. Failure never switches to a paid model.
 - Blank OPENROUTER_API_KEY appended locally only if absent; existing values preserved. No key printed, live calls, flags enabled, quota changes or new migration. Shared tenant/consent/idempotency pipeline retained. Studio synthetic loopback transport now tests the OpenRouter path.
-- OpenRouter supports an optional server-only OPENROUTER_BACKUP_API_KEY. Failover is limited to retryable 402/429/5xx/transport failures using the same free-only model/privacy/zero-price constraints; both local keys remain blank, no live provider calls were made.
+- OpenRouter supports an optional server-only OPENROUTER_BACKUP_API_KEY. Failover is limited to 5xx/transport failures using the same free-only model/privacy/zero-price constraints; 402/429 do not switch accounts, preventing quota/spending bypass. Both local keys remain blank; no live provider calls were made.
 
 - Validation: 73 automated tests, TypeScript, production build, formatting and synthetic browser campaign/admin/analytics flow passed. Browser AI generation used the OpenRouter adapter via loopback only; no external inference.
 

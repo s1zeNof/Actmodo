@@ -239,7 +239,7 @@ test("OpenRouter uses a fixed host, free-only pricing, schema and privacy routin
   ).toEqual(draft);
   expect(calls).toBe(1);
 });
-test("OpenRouter uses the optional backup key only after retryable provider failures", async () => {
+test("OpenRouter uses the optional backup key only after temporary provider failures", async () => {
   const authHeaders: string[] = [];
   let calls = 0;
   const provider = getCampaignProvider(
@@ -251,7 +251,7 @@ test("OpenRouter uses the optional backup key only after retryable provider fail
       calls++;
       authHeaders.push(new Headers(init?.headers).get("authorization") || "");
       return calls === 1
-        ? new Response(null, { status: 429 })
+        ? new Response(null, { status: 503 })
         : Response.json(routerOutput());
     },
   );
@@ -279,6 +279,27 @@ test("OpenRouter does not fail over after invalid credentials", async () => {
     provider.generateDraft(brief, new AbortController().signal),
   ).rejects.toMatchObject({ code: "unavailable" });
   expect(calls).toBe(1);
+});
+test("OpenRouter does not use a second account to bypass credit or rate limits", async () => {
+  for (const status of [402, 429]) {
+    let calls = 0;
+    const provider = getCampaignProvider(
+      {
+        ...routerConfig(),
+        OPENROUTER_BACKUP_API_KEY: "synthetic-backup-key",
+      },
+      async () => {
+        calls++;
+        return new Response(null, { status });
+      },
+    );
+    await expect(
+      provider.generateDraft(brief, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: status === 429 ? "rate_limited" : "unavailable",
+    });
+    expect(calls).toBe(1);
+  }
 });
 test("OpenRouter rejects in-band errors, truncated/refused/tool output, model changes and invalid JSON", async () => {
   const good = routerOutput();
