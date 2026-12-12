@@ -133,3 +133,9 @@
 - Add detailed English and Ukrainian guides to the current sidebar pages, actual functionality, limitations, planned modules and setup paths.
 - Add root Gemini handoff context and update shared agent/AI/README docs for active .com and owner-configured local OpenRouter. No secrets, hosted database writes or external AI requests.
 - Validation: 13 synthetic provider tests, TypeScript, production build and formatting passed.
+
+## 2026-12-12 - Campaign Builder UI
+
+- Reworked the generation form as a responsive premium Campaign Builder panel using the installed Sparkles icon, restrained lime-to-mint border, accessible focus and reduced-motion rules. Removed provider-brand copy from the application UI.
+- Renamed campaign fields and action, clarified external-context consent, retained consent gating and single-attempt/backend flow. Updated the synthetic browser test to verify disabled-before-consent and one successful mock generation.
+- Validation: 13 provider tests, 2 campaign-studio tests, synthetic full-studio browser flow, typecheck, production build and Prettier passed; no external inference.

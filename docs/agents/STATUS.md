@@ -108,3 +108,10 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Owner saw the workspace AI draft disabled notice. Local global configuration is present; the feature still depends on workspace `ai_campaigns=true`, a plan with positive AI request units, and migration `202612110003_ai_draft_requests.sql`. Updated the UI to explain the disabled gate and provider label. No real model call or hosted DB change performed.
 - Added detailed English/Ukrainian app navigation guides and root `GEMINI.md` handoff. Updated README/AGENTS/AI docs to reflect active `.com`, current local AI configuration, migration uncertainty, and secure test boundaries.
 - Validation: OpenRouter provider tests (13), TypeScript, production build, and formatting passed. Tests use synthetic fetch only; no external inference.
+
+## 2026-12-12 - Campaign Builder interface
+
+- Redesigned the campaign-generation panel as a gradient-framed Actmodo Campaign Builder card with responsive spacing, Sparkles icon, accessible focus states, reduced-motion behavior, clearer field/action labels, and neutral provider wording. No OpenRouter branding remains in app/components UI.
+- Preserved the server action, schema, request id, consent gate, quota reservation, single-attempt behavior and response handling. Consent still clearly covers project details and saved-source excerpts sent to an external AI provider, excluding participant responses.
+- Updated the isolated browser smoke test for new selectors and confirmed it generates one saved draft via the synthetic loopback provider only.
+- Validation: 13 provider tests + 2 campaign-studio tests, full synthetic studio browser flow, TypeScript, production build and Prettier passed. No real model call or production database writes.

@@ -1,19 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 import type { Project } from "../../lib/application/data";
 import { generateCampaignDraft } from "../../lib/application/ai-actions";
 import { ActionForm } from "./forms";
+
 export function AiCampaignForm({
   workspaceId,
   projects,
   enabled,
-  provider,
   disabledReason,
 }: {
   workspaceId: string;
   projects: Project[];
   enabled: boolean;
-  provider: string;
   disabledReason?: "provider" | "plan" | "workspace";
 }) {
   const [requestId, setRequestId] = useState("");
@@ -27,134 +27,165 @@ export function AiCampaignForm({
   useEffect(() => {
     setRequestId(crypto.randomUUID());
   }, []);
+
   if (!enabled)
     return (
-      <section className="a-ai-draft-notice">
-        <h3>AI campaign draft</h3>
-        {disabledReason === "provider" ? (
-          <p>
-            The AI provider is not configured or global AI approval is off.
-            Check the server environment variables and restart the local server.
-          </p>
-        ) : disabledReason === "plan" ? (
-          <p>
-            This workspace plan has no AI request units. In Platform
-            administration, assign a plan with an AI allowance above zero.
-          </p>
-        ) : (
-          <p>
-            AI is configured, but the feature is off for this workspace. In
-            Platform administration, enable its Workspace AI feature. You also
-            need a plan with an AI allowance above zero.
-          </p>
-        )}
-        <p>
-          You can still create and publish a campaign using the scenarios above.
-        </p>
+      <section
+        className="a-campaign-builder"
+        aria-labelledby="campaign-builder-heading"
+      >
+        <div className="a-campaign-builder-inner">
+          <CampaignBuilderHeading />
+          <div className="a-builder-status" role="status">
+            {disabledReason === "provider" ? (
+              <p>
+                Draft generation is unavailable. Check the server configuration
+                and approval settings.
+              </p>
+            ) : disabledReason === "plan" ? (
+              <p>
+                This workspace plan has no draft-generation units. Assign a plan
+                with an allowance in Platform administration.
+              </p>
+            ) : (
+              <p>
+                Draft generation is not enabled for this workspace. Enable it
+                and assign a plan with an allowance in Platform administration.
+              </p>
+            )}
+            <p>
+              You can still create a campaign from one of the scenarios above.
+            </p>
+          </div>
+        </div>
       </section>
     );
+
   return (
-    <section className="a-ai-draft-notice">
-      <h3>Draft with {provider}</h3>
-      <p>
-        Use your saved project context to generate editable campaign steps.
-        Review the result before publishing.
-      </p>
-      <ActionForm
-        key={requestId}
-        action={generateCampaignDraft}
-        label="Generate AI draft"
-        pendingLabel="Generating draft…"
-        submitDisabled={!requestId || !values.consent}
-        secondaryAction={
-          <button
-            type="button"
-            className="a-button secondary"
-            onClick={() => {
-              setRequestId(crypto.randomUUID());
-              setValues({ ...values, consent: false });
-            }}
-          >
-            New AI attempt
-          </button>
-        }
-      >
-        <input type="hidden" name="workspaceId" value={workspaceId} />
-        <input type="hidden" name="requestId" value={requestId} />
-        <label>
-          Project for AI draft
-          <select
-            name="projectId"
-            aria-label="Project for AI draft"
-            value={values.projectId}
-            onChange={(e) =>
-              setValues({ ...values, projectId: e.target.value })
-            }
-          >
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          AI campaign title
-          <input
-            name="title"
-            maxLength={120}
-            value={values.title}
-            onChange={(e) =>
-              setValues({
-                ...values,
-                title: e.target.value,
-                slug: e.target.value
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, "-")
-                  .replace(/^-|-$/g, "")
-                  .slice(0, 48),
-              })
-            }
-          />
-        </label>
-        <label>
-          AI campaign handle
-          <input
-            name="slug"
-            maxLength={48}
-            value={values.slug}
-            onChange={(e) => setValues({ ...values, slug: e.target.value })}
-          />
-        </label>
-        <label>
-          What should participants achieve?
-          <textarea
-            name="goal"
-            maxLength={500}
-            rows={3}
-            value={values.goal}
-            onChange={(e) => setValues({ ...values, goal: e.target.value })}
-          />
-        </label>
-        <label className="a-task-required">
-          <input
-            type="checkbox"
-            name="consent"
-            checked={values.consent}
-            onChange={(e) =>
-              setValues({ ...values, consent: e.target.checked })
-            }
-          />
-          I agree to send this project's name, description and excerpts from up
-          to five saved sources to {provider}. Participant responses are not
-          included.
-        </label>
-        <p className="a-form-note">
-          One attempt uses one approved request unit, including failures.
-          Requests are not retried automatically. Start a new attempt only when
-          you intend another provider request.
-        </p>
-      </ActionForm>
+    <section
+      className="a-campaign-builder"
+      aria-labelledby="campaign-builder-heading"
+    >
+      <div className="a-campaign-builder-inner">
+        <CampaignBuilderHeading />
+        <ActionForm
+          key={requestId}
+          action={generateCampaignDraft}
+          label="Generate draft"
+          pendingLabel="Generating draft…"
+          className="a-campaign-builder-form"
+          submitDisabled={!requestId || !values.consent}
+          secondaryAction={
+            <button
+              type="button"
+              className="a-button secondary"
+              onClick={() => {
+                setRequestId(crypto.randomUUID());
+                setValues({ ...values, consent: false });
+              }}
+            >
+              New attempt
+            </button>
+          }
+        >
+          <input type="hidden" name="workspaceId" value={workspaceId} />
+          <input type="hidden" name="requestId" value={requestId} />
+          <label>
+            Project context
+            <select
+              name="projectId"
+              aria-label="Project context"
+              value={values.projectId}
+              onChange={(event) =>
+                setValues({ ...values, projectId: event.target.value })
+              }
+            >
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Campaign title
+            <input
+              name="title"
+              maxLength={120}
+              value={values.title}
+              onChange={(event) =>
+                setValues({
+                  ...values,
+                  title: event.target.value,
+                  slug: event.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-|-$/g, "")
+                    .slice(0, 48),
+                })
+              }
+            />
+          </label>
+          <label>
+            Campaign handle
+            <input
+              name="slug"
+              maxLength={48}
+              value={values.slug}
+              onChange={(event) =>
+                setValues({ ...values, slug: event.target.value })
+              }
+            />
+          </label>
+          <label>
+            Campaign goal
+            <textarea
+              name="goal"
+              maxLength={500}
+              rows={3}
+              placeholder="e.g. Help new users complete onboarding and share feedback."
+              value={values.goal}
+              onChange={(event) =>
+                setValues({ ...values, goal: event.target.value })
+              }
+            />
+          </label>
+          <label className="a-task-required a-builder-consent">
+            <input
+              type="checkbox"
+              name="consent"
+              checked={values.consent}
+              onChange={(event) =>
+                setValues({ ...values, consent: event.target.checked })
+              }
+            />
+            I agree to send the selected project’s name and description, plus
+            excerpts from up to five saved sources, to an external AI provider
+            to generate this draft. Participant responses are not included.
+          </label>
+          <p className="a-form-note a-builder-usage-note">
+            Each draft uses one workspace unit, including failed attempts.
+            Requests are not retried automatically.
+          </p>
+        </ActionForm>
+      </div>
     </section>
+  );
+}
+
+function CampaignBuilderHeading() {
+  return (
+    <header className="a-campaign-builder-heading">
+      <span className="a-campaign-builder-icon" aria-hidden="true">
+        <Sparkles size={19} strokeWidth={1.8} />
+      </span>
+      <div>
+        <h3 id="campaign-builder-heading">Campaign Builder</h3>
+        <p>
+          Turn your project context into a structured campaign draft. Review,
+          refine, and publish when ready.
+        </p>
+      </div>
+    </header>
   );
 }

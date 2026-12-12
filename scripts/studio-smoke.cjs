@@ -252,21 +252,30 @@ const workspace = "/app/w/20000000-0000-4000-8000-000000000001";
     ).toBeVisible();
     await fetch("http://127.0.0.1:3111/__fixture/enable-ai");
     await page.goto(base + workspace + "/campaigns");
+    const builder = page.getByRole("region", { name: "Campaign Builder" });
     await expect(
-      page.getByRole("heading", { name: "Draft with OpenAI", exact: true }),
+      builder.getByRole("heading", { name: "Campaign Builder", exact: true }),
     ).toBeVisible();
-    await page
-      .getByLabel("AI campaign title", { exact: true })
+    await expect(builder.getByText(/OpenRouter/i)).toHaveCount(0);
+    await expect(builder.locator(".a-builder-consent")).toContainText(
+      "external AI provider",
+    );
+    await expect(builder.locator(".a-builder-consent")).toContainText(
+      "Participant responses are not included",
+    );
+    await builder
+      .getByLabel("Campaign title", { exact: true })
       .fill("AI fixture campaign");
-    await page
-      .getByLabel("What should participants achieve?", { exact: true })
+    await builder
+      .getByLabel("Campaign goal", { exact: true })
       .fill("Test the synthetic product flow and give feedback");
     await expect(
-      page.getByRole("button", { name: "Generate AI draft", exact: true }),
+      builder.getByRole("button", { name: "Generate draft", exact: true }),
     ).toBeDisabled();
-    await page.locator('.a-ai-draft-notice input[name="consent"]').check();
+    await builder.locator('input[name="consent"]').check();
     await page
-      .getByRole("button", { name: "Generate AI draft", exact: true })
+      .getByRole("region", { name: "Campaign Builder" })
+      .getByRole("button", { name: "Generate draft", exact: true })
       .click();
     await expect(
       page

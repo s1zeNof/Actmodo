@@ -119,13 +119,6 @@ export default async function CampaignsPage({
               projects={data.projects}
               enabled={aiEnabled}
               disabledReason={aiDisabledReason}
-              provider={
-                ai.provider === "gemini"
-                  ? "Gemini"
-                  : ai.provider === "openrouter"
-                    ? "OpenRouter"
-                    : "OpenAI"
-              }
             />
           )}
         </section>

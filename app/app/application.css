@@ -1826,22 +1826,166 @@
   }
 }
 
-.a-ai-draft-notice {
-  border-top: 1px solid #e0e7d9;
+.a-campaign-builder {
   margin-top: 28px;
-  padding-top: 20px;
+  padding: 1px;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #c6f432 0%, #a7eb9b 48%, #8ee5df 100%);
+  background-size: 180% 180%;
+  background-position: left center;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 6%);
+  transition:
+    background-position 260ms ease,
+    box-shadow 260ms ease;
 }
-.a-ai-draft-notice h3 {
-  font-size: 18px;
-  margin-bottom: 10px;
+.a-campaign-builder:hover,
+.a-campaign-builder:focus-within {
+  background-position: right center;
+  box-shadow:
+    0 12px 30px rgb(17 24 39 / 11%),
+    0 0 0 3px rgb(198 244 50 / 13%);
 }
-.a-ai-draft-notice > p {
-  font-size: 13px;
-  line-height: 1.6;
-  color: #65715c;
+.a-campaign-builder-inner {
+  min-width: 0;
+  padding: clamp(18px, 2.6vw, 28px);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fff 0%, #fefff9 100%);
 }
-.a-ai-draft-notice .a-task-required {
-  white-space: normal;
+.a-campaign-builder-heading {
+  display: flex;
   align-items: flex-start;
-  line-height: 1.6;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.a-campaign-builder-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid rgb(130 166 53 / 18%);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #eaffad 0%, #c6f432 58%, #b2f0dc 100%);
+  color: #26351b;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%);
+}
+.a-campaign-builder-heading h3 {
+  margin: 1px 0 5px;
+  color: #111827;
+  font-size: 21px;
+  letter-spacing: -0.65px;
+}
+.a-campaign-builder-heading p {
+  max-width: 620px;
+  margin: 0;
+  color: #687384;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.a-campaign-builder-form label:not(.a-task-required) {
+  margin-bottom: 18px;
+  color: #4d5968;
+  font-size: 12px;
+  font-weight: 600;
+}
+.a-campaign-builder-form input,
+.a-campaign-builder-form select,
+.a-campaign-builder-form textarea {
+  border-color: #e1e7df;
+  background: #fcfdfb;
+  color: #263241;
+  font-size: 13px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+.a-campaign-builder-form input:focus,
+.a-campaign-builder-form select:focus,
+.a-campaign-builder-form textarea:focus {
+  border-color: #9dbd34;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(198 244 50 / 20%);
+  outline: 2px solid #759f24;
+  outline-offset: 1px;
+}
+.a-campaign-builder-form .a-builder-consent {
+  align-items: flex-start;
+  gap: 11px;
+  margin: 4px 0 14px !important;
+  padding: 13px 14px;
+  border: 1px solid #e7ecdf;
+  border-radius: 11px;
+  background: #f8faf4;
+  color: #526071;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.a-campaign-builder-form .a-builder-consent input {
+  width: 16px !important;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 2px 0 0;
+  accent-color: #89a92d;
+}
+.a-campaign-builder-form .a-builder-usage-note {
+  margin: 0 0 17px;
+  color: #7a8491;
+  font-size: 11px !important;
+  line-height: 1.55;
+}
+.a-campaign-builder-form .a-form-actions {
+  margin-top: 4px;
+}
+.a-builder-status {
+  padding: 14px 16px;
+  border: 1px solid #e8eddf;
+  border-radius: 11px;
+  background: #f8faf4;
+}
+.a-builder-status p {
+  margin: 0;
+  color: #566273;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.a-builder-status p + p {
+  margin-top: 6px;
+  color: #768091;
+}
+@media (max-width: 600px) {
+  .a-campaign-builder-inner {
+    padding: 18px;
+  }
+  .a-campaign-builder-heading {
+    gap: 11px;
+    margin-bottom: 20px;
+  }
+  .a-campaign-builder-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    border-radius: 12px;
+  }
+  .a-campaign-builder-heading h3 {
+    font-size: 19px;
+  }
+  .a-campaign-builder-heading p {
+    font-size: 12px;
+  }
+  .a-campaign-builder-form .a-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .a-campaign-builder-form .a-form-actions .a-button {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-campaign-builder,
+  .a-campaign-builder-form input,
+  .a-campaign-builder-form select,
+  .a-campaign-builder-form textarea {
+    transition: none;
+  }
 }
