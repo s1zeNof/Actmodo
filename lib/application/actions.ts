@@ -485,13 +485,23 @@ export async function submitCampaignEntry(
         )
         .map(([name, value]) => [name.slice(13), value]),
     ),
+    taskOutcomes: Object.fromEntries(
+      [...form.entries()]
+        .filter(
+          ([name, value]) =>
+            name.startsWith("taskOutcome:") &&
+            typeof value === "string" &&
+            value.trim(),
+        )
+        .map(([name, value]) => [name.slice(12), String(value).trim()]),
+    ),
     consent: form.get("consent") === "on",
   });
   if (!input.success) return { error: input.error.issues[0].message };
   const i = input.data;
   try {
     const db = supabasePublic();
-    const { error } = await db.rpc("submit_campaign_entry", {
+    let { error } = await db.rpc("submit_campaign_entry", {
       p_workspace_slug: i.workspaceSlug,
       p_campaign_slug: i.campaignSlug,
       p_participant_name: i.participantName,
@@ -502,7 +512,23 @@ export async function submitCampaignEntry(
       p_request_id: i.requestId,
       p_task_responses: i.taskResponses,
       p_consent: i.consent,
+      p_task_outcomes: i.taskOutcomes,
     });
+    if (error?.code === "PGRST202") {
+      // Fallback when migration 14 (task_outcomes) has not been applied on hosted Supabase yet.
+      ({ error } = await db.rpc("submit_campaign_entry", {
+        p_workspace_slug: i.workspaceSlug,
+        p_campaign_slug: i.campaignSlug,
+        p_participant_name: i.participantName,
+        p_participant_contact: i.participantContact,
+        p_completed_task_ids: i.completedTaskIds,
+        p_feedback: i.feedback,
+        p_expected_revision: i.revision,
+        p_request_id: i.requestId,
+        p_task_responses: i.taskResponses,
+        p_consent: i.consent,
+      }));
+    }
     if (error) {
       if (error.message?.includes("not accepting responses"))
         return {
@@ -535,7 +561,10 @@ export async function submitCampaignEntry(
             "Campaign participation is being updated. Please try again shortly.",
         };
       if (error.message?.includes("required tasks"))
-        return { error: "Complete all required tasks before submitting." };
+        return {
+          error:
+            "For each required step, mark it Done or choose Got stuck and add a brief note on what blocked you.",
+        };
       if (error.code === "42501")
         return { error: "This campaign is no longer accepting submissions." };
       return { error: "Could not submit your response. Please try again." };

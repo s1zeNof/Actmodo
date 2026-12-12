@@ -84,6 +84,7 @@ export type CampaignSubmission = {
   campaign_revision: number;
   task_snapshot: { id: string; title: string }[];
   task_responses?: Record<string, string>;
+  task_outcomes?: Record<string, "done" | "stuck" | "skipped">;
   consent_at?: string | null;
   participant_name: string;
   participant_contact: string;

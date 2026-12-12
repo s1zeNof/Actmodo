@@ -104,7 +104,6 @@
   border-radius: 11px;
   padding: 16px;
   background: #fbfcfa;
-  cursor: pointer;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease;
@@ -112,16 +111,93 @@
 .p-task-card:hover {
   border-color: #c2d699;
 }
-.p-task-card.done {
+.p-task-card.done,
+.p-task-card.outcome-done {
   border-color: #9dc24a;
   background: #f5f9eb;
 }
-.p-task-card input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
-  accent-color: #6f9622;
-  flex-shrink: 0;
+.p-task-card.outcome-stuck {
+  border-color: #e6a84c;
+  background: #fffaf0;
+}
+.p-task-card.outcome-skipped {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+.p-task-body {
+  width: 100%;
+  min-width: 0;
+}
+.p-optional {
+  color: var(--p-muted);
+}
+.p-outcome-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.p-outcome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d5dce3;
+  background: #fff;
+  color: #344054;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+.p-outcome-btn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.p-outcome-btn.done:hover:not(:disabled),
+.p-outcome-btn.done.active {
+  border-color: #7ca824;
+  background: #e9f6c7;
+  color: #2f4609;
+}
+.p-outcome-btn.stuck:hover:not(:disabled),
+.p-outcome-btn.stuck.active {
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #92400e;
+}
+.p-outcome-btn.skipped:hover:not(:disabled),
+.p-outcome-btn.skipped.active {
+  border-color: #94a3b8;
+  background: #e2e8f0;
+  color: #334155;
+}
+.p-stuck-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #92400e;
+}
+.p-stuck-required {
+  font-style: normal;
+  font-weight: 600;
+}
+.p-stuck-note textarea {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e6b86a;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--p-ink);
 }
 .p-task-card strong {
   display: block;

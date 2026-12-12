@@ -2,12 +2,14 @@
 import { useActionState, startTransition, useState, useEffect } from "react";
 import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import type { PublishedCampaign } from "../../lib/application/data";
+import type { TaskOutcome } from "../../lib/application/validation";
 import { CampaignSteps } from "./campaign-presentation";
 import { submitCampaignEntry } from "../../lib/application/actions";
 import { analyticsEvent } from "../../lib/analytics/client";
 
 export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
-  const [completed, setCompleted] = useState<string[]>([]);
+  const [outcomes, setOutcomes] = useState<Record<string, TaskOutcome>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [state, dispatch, pending] = useActionState(submitCampaignEntry, {});
   const [requestId, setRequestId] = useState("");
   useEffect(() => {
@@ -18,12 +20,19 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
     setRequestId(crypto.randomUUID());
   }, []);
 
-  const toggle = (taskId: string) => {
-    setCompleted((prev) =>
-      prev.includes(taskId)
-        ? prev.filter((id) => id !== taskId)
-        : [...prev, taskId],
-    );
+  const selectOutcome = (taskId: string, next: TaskOutcome) => {
+    setOutcomes((prev) => {
+      if (prev[taskId] === next) {
+        const copy = { ...prev };
+        delete copy[taskId];
+        return copy;
+      }
+      return { ...prev, [taskId]: next };
+    });
+  };
+
+  const updateNote = (taskId: string, value: string) => {
+    setNotes((prev) => ({ ...prev, [taskId]: value }));
   };
 
   if (state.success) {
@@ -46,10 +55,12 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
       <section className="p-feedback-card" role="status">
         <h2>Responses are closed</h2>
         <p>{message}</p>
-        <CampaignSteps tasks={data.tasks} completed={[]} preview />
+        <CampaignSteps tasks={data.tasks} outcomes={{}} preview />
       </section>
     );
   }
+
+  const nonStuckTasks = data.tasks.filter((t) => outcomes[t.id] !== "stuck");
 
   return (
     <form
@@ -82,27 +93,33 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
         )}
         <CampaignSteps
           tasks={data.tasks}
-          completed={completed}
-          onToggle={toggle}
+          outcomes={outcomes}
+          notes={notes}
+          onSelectOutcome={selectOutcome}
+          onNoteChange={updateNote}
         />
 
-        <details className="p-task-notes">
-          <summary>Add task notes or evidence (optional)</summary>
-          <p className="p-muted">
-            Share observations, links or test transaction hashes for the team to
-            review. Never include passwords, private keys or seed phrases.
-          </p>
-          {data.tasks.map((task) => (
-            <label key={task.id}>
-              Notes for: {task.title}
-              <textarea
-                name={`taskResponse:${task.id}`}
-                maxLength={2000}
-                rows={3}
-              />
-            </label>
-          ))}
-        </details>
+        {nonStuckTasks.length > 0 && (
+          <details className="p-task-notes">
+            <summary>Add extra task notes or evidence (optional)</summary>
+            <p className="p-muted">
+              Share observations, links or test transaction hashes for the team
+              to review. Never include passwords, private keys or seed phrases.
+            </p>
+            {nonStuckTasks.map((task) => (
+              <label key={task.id}>
+                Notes for: {task.title}
+                <textarea
+                  name={`taskResponse:${task.id}`}
+                  value={notes[task.id] || ""}
+                  onChange={(e) => updateNote(task.id, e.target.value)}
+                  maxLength={2000}
+                  rows={3}
+                />
+              </label>
+            ))}
+          </details>
+        )}
 
         <div className="p-feedback-card">
           <h2>Share your feedback</h2>
@@ -132,7 +149,7 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
               minLength={2}
               maxLength={2000}
               rows={4}
-              placeholder="Share concrete observations from completing the steps above..."
+              placeholder="Share concrete observations from trying the steps above..."
             />
           </label>
           <label className="p-consent">

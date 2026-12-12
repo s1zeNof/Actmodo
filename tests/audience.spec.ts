@@ -139,6 +139,8 @@ test("insights CSV export neutralizes spreadsheet formulas and formats all secti
     ],
   };
   expect(insightsCsv(sample, "campaigns")).toContain("\"'=CMD|' /C calc'!A0\"");
-  expect(insightsCsv(sample, "tasks")).toContain("\"'=SUM(1,1)\",\"'+Injected\",\"v2\",\"1\",\"2\",\"50%\"");
+  expect(insightsCsv(sample, "tasks")).toContain(
+    "\"'=SUM(1,1)\",\"'+Injected\",\"v2\",\"1\",\"0\",\"0\",\"2\",\"50%\"",
+  );
   expect(insightsCsv(sample, "daily")).toContain("\"2026-12-12\",\"2\",\"1\"");
 });

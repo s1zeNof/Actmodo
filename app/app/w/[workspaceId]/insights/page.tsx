@@ -369,7 +369,8 @@ export default async function Insights({
                     {[
                       "Campaign / task",
                       "Revision",
-                      "Completed",
+                      "Done",
+                      ...(data.filtered ? ["Got stuck", "Skipped"] : []),
                       "Responses",
                       "Rate",
                       ...(data.filtered ? ["New", "Reviewed", "Follow-up"] : []),
@@ -392,6 +393,12 @@ export default async function Insights({
                       </td>
                       <td>v{t.campaign_revision}</td>
                       <td>{t.completed}</td>
+                      {data.filtered && (
+                        <>
+                          <td>{t.stuck ?? 0}</td>
+                          <td>{t.skipped ?? 0}</td>
+                        </>
+                      )}
                       <td>{t.submissions}</td>
                       <td>
                         {t.submissions

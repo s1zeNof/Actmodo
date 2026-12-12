@@ -1443,6 +1443,127 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     ).rows[0].data;
     expect(readiness13.schema_version).toBe(13);
     expect(readiness13.insights_analytics).toBe(true);
+
+    // Migration 14: honest task outcomes (done / stuck / skipped)
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612120004_task_outcomes.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    const cid14 = (
+      await db.query<{ id: string }>(
+        "select public.create_campaign($1,$2,'Outcome Pilot','outcome-pilot','Test honest outcomes','Summary','manual',$3::jsonb) as id",
+        [
+          aw,
+          ap,
+          JSON.stringify([
+            {
+              kind: "test",
+              title: "Connect wallet",
+              instruction: "Try connecting your wallet.",
+              required: true,
+            },
+            {
+              kind: "feedback",
+              title: "Optional bonus check",
+              instruction: "Try the optional flow.",
+              required: false,
+            },
+          ]),
+        ],
+      )
+    ).rows[0].id;
+    await db.query("select public.set_campaign_status($1, $2, 'published')", [
+      aw,
+      cid14,
+    ]);
+    await db.exec("reset role; set role anon");
+    const pub14 = (
+      await db.query<{
+        data: {
+          campaign: { slug: string; revision: number };
+          tasks: { id: string; required: boolean }[];
+        };
+      }>("select public.get_published_campaign('alpha','outcome-pilot') as data")
+    ).rows[0].data;
+    const reqId14 = pub14.tasks.find((t) => t.required)!.id;
+    const optId14 = pub14.tasks.find((t) => !t.required)!.id;
+    // Required task marked stuck WITHOUT note must be rejected
+    await expect(
+      db.query(
+        "select public.submit_campaign_entry('alpha',$1,'Stuck User','', '{}'::uuid[],'Hit a blocker',$2,$3,'{}'::jsonb,true,$4::jsonb)",
+        [
+          pub14.campaign.slug,
+          pub14.campaign.revision,
+          "90000000-0000-4000-8000-000000000001",
+          JSON.stringify({ [reqId14]: "stuck" }),
+        ],
+      ),
+    ).rejects.toThrow(/required tasks/);
+    // Required task marked skipped must be rejected
+    await expect(
+      db.query(
+        "select public.submit_campaign_entry('alpha',$1,'Skip User','', '{}'::uuid[],'Tried skipping',$2,$3,'{}'::jsonb,true,$4::jsonb)",
+        [
+          pub14.campaign.slug,
+          pub14.campaign.revision,
+          "90000000-0000-4000-8000-000000000002",
+          JSON.stringify({ [reqId14]: "skipped" }),
+        ],
+      ),
+    ).rejects.toThrow(/required tasks/);
+    // Required task marked stuck WITH a brief note + optional task skipped succeeds and does NOT inflate completed_task_ids
+    const stuckSubId = (
+      await db.query<{ id: string }>(
+        "select public.submit_campaign_entry('alpha',$1,'Honest Tester','', '{}'::uuid[],'Button froze on step 1',$2,$3,$4::jsonb,true,$5::jsonb) as id",
+        [
+          pub14.campaign.slug,
+          pub14.campaign.revision,
+          "90000000-0000-4000-8000-000000000003",
+          JSON.stringify({ [reqId14]: "Wallet connect button did not respond" }),
+          JSON.stringify({ [reqId14]: "stuck", [optId14]: "skipped" }),
+        ],
+      )
+    ).rows[0].id;
+    await asUser(a);
+    const stuckRow = (
+      await db.query<{
+        completed_task_ids: string[];
+        task_outcomes: Record<string, string>;
+      }>(
+        "select completed_task_ids, task_outcomes from public.campaign_submissions where id=$1",
+        [stuckSubId],
+      )
+    ).rows[0];
+    expect(stuckRow.completed_task_ids).toEqual([]);
+    expect(stuckRow.task_outcomes).toEqual({
+      [reqId14]: "stuck",
+      [optId14]: "skipped",
+    });
+    const insights14 = (
+      await db.query<{
+        data: { tasks: { task_id: string; stuck: number; skipped: number }[] };
+      }>(
+        "select public.workspace_campaign_insights_filtered($1, 7, $2, null, null) as data",
+        [aw, cid14],
+      )
+    ).rows[0].data;
+    expect(
+      insights14.tasks.find((t) => t.task_id === reqId14)?.stuck,
+    ).toBe(1);
+    expect(
+      insights14.tasks.find((t) => t.task_id === optId14)?.skipped,
+    ).toBe(1);
+    const readiness14 = (
+      await db.query<{
+        data: { schema_version: number; task_outcomes: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(readiness14.schema_version).toBe(14);
+    expect(readiness14.task_outcomes).toBe(true);
   } finally {
     await db.close();
   }

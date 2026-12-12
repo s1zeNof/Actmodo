@@ -183,3 +183,10 @@ Responsive `/app` workspace chooser: stack action buttons (`Platform administrat
 - Add migration 13 (`202612120003_insights_analytics.sql`) and `workspace_campaign_insights_filtered` RPC for UTC date-window/custom-range filtering, campaign filtering, period-over-period response comparison, and per-task review-status breakdowns.
 - Upgrade `/app/w/[workspaceId]/insights` with UTC filters, comparison chart/metrics, expanded tables, graceful fallback when migration 13 is not yet hosted, and role-checked filtered CSV export (`/app/w/[workspaceId]/insights/export`).
 - Verified 85 automated tests (including PGlite coverage for migration 13), TypeScript check and production build.
+
+## 2026-12-12 - Honest task feedback outcomes (migration 14)
+
+- Add migration 14 (`202612120004_task_outcomes.sql`) with `task_outcomes` JSONB column on `campaign_submissions`, 11-arg `submit_campaign_entry` overload (preserving 10-arg backwards compatibility), and `stuck`/`skipped` counts in `workspace_campaign_insights_filtered`.
+- Replace rigid public campaign checkboxes with per-task outcome buttons (`Done`, `Got stuck` with inline blocker note, and `Skip` on optional tasks); required tasks accept either `Done` or `Got stuck` with a brief note without inflating `completed_task_ids`.
+- Show `stuck` badges/labels in Participant feedback and `Got stuck` / `Skipped` columns in Insights tables and CSV export; refine AI Campaign Builder prompt to set `required` selectively.
+- Verified locally by owner end-to-end plus 85 Playwright/PGlite tests, TypeScript and production build.

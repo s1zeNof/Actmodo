@@ -86,6 +86,9 @@ export const campaignStatusSchema = z.object({
   campaignId: z.uuid(),
   status: z.enum(["draft", "published", "archived"]),
 });
+export const TASK_OUTCOMES = ["done", "stuck", "skipped"] as const;
+export type TaskOutcome = (typeof TASK_OUTCOMES)[number];
+
 export const publicSubmissionSchema = z.object({
   workspaceSlug: slug,
   campaignSlug: slug,
@@ -98,6 +101,10 @@ export const publicSubmissionSchema = z.object({
   taskResponses: z
     .record(z.uuid(), z.string().trim().max(2000))
     .refine((value) => Object.keys(value).length <= 12),
+  taskOutcomes: z
+    .record(z.uuid(), z.enum(TASK_OUTCOMES))
+    .refine((value) => Object.keys(value).length <= 12)
+    .default({}),
   consent: z.literal(true, {
     error: "Please agree to share your response with the campaign team.",
   }),

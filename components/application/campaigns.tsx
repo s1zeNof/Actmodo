@@ -615,7 +615,15 @@ export function CampaignEditor({
                       </strong>
                       <span className="a-small-badge">
                         {sub.completed_task_ids.length} /{" "}
-                        {sub.task_snapshot.length} tasks
+                        {sub.task_snapshot.length} done
+                        {Object.values(sub.task_outcomes || {}).filter(
+                          (o) => o === "stuck",
+                        ).length > 0 &&
+                          ` · ${
+                            Object.values(sub.task_outcomes || {}).filter(
+                              (o) => o === "stuck",
+                            ).length
+                          } stuck`}
                       </span>
                     </div>
                     {sub.participant_contact && (
@@ -634,6 +642,11 @@ export function CampaignEditor({
                                 {sub.task_snapshot.find(
                                   (task) => task.id === id,
                                 )?.title || "Task response"}
+                                {sub.task_outcomes?.[id] === "stuck"
+                                  ? " (Got stuck)"
+                                  : sub.task_outcomes?.[id] === "skipped"
+                                    ? " (Skipped)"
+                                    : ""}
                               </strong>
                               <p>{answer}</p>
                             </div>

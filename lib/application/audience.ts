@@ -107,6 +107,8 @@ export type CampaignInsights = {
     title: string;
     submissions: number;
     completed: number;
+    stuck?: number;
+    skipped?: number;
     new_responses?: number;
     reviewed?: number;
     followup?: number;
@@ -188,6 +190,8 @@ export function insightsCsv(
         "Task",
         "Revision",
         "Completed",
+        "Got stuck",
+        "Skipped",
         "Responses",
         "Completion %",
         "New",
@@ -207,6 +211,8 @@ export function insightsCsv(
           row.title,
           `v${row.campaign_revision}`,
           row.completed,
+          row.stuck ?? 0,
+          row.skipped ?? 0,
           row.submissions,
           rate,
           row.new_responses ?? "",
