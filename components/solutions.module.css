@@ -1,0 +1,198 @@
+﻿.menu {
+  position: relative;
+  color: inherit;
+}
+.trigger,
+.top button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.flyout {
+  position: absolute;
+  z-index: 60;
+  top: 100%;
+  right: max(-80px, calc((820px - 100vw) / 2 + 20px));
+  padding-top: 14px;
+  width: min(820px, calc(100vw - 32px));
+}
+.panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  background: #fff;
+  color: #111827;
+  border: 1px solid #dce2da;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px #10182730;
+  padding: 28px;
+  font-family: var(--font-inter), sans-serif;
+  animation: appear 0.18s ease-out;
+}
+.panel strong {
+  display: block;
+  font-size: 0.8rem;
+  color: #506441;
+  border-bottom: 1px solid #dde5da;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+}
+.panel a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #111827 !important;
+  text-align: left;
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.panel a:hover,
+.panel a:focus-visible {
+  background: #c6f432;
+  border-color: #9dbf25;
+}
+.panel a > svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  color: #94bd24;
+  background: #fff;
+  border: 1px solid #d0dfad;
+  border-radius: 12px;
+}
+.panel a:hover > svg,.panel a:focus-visible > svg {background:#111827;color:#fff;border-color:#111827}
+.panel small {
+  display: block;
+  color: #53606b;
+  font-weight: 400;
+  font-size: 0.77rem;
+  margin-top: 3px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top > div {
+  display: flex;
+  gap: 6px;
+}
+.top button {
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #ccd4d9;
+  padding: 8px;
+}
+.top button:disabled {
+  opacity: 0.35;
+}
+.track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 18px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #a7b4a0 transparent;
+}
+.card {
+  flex: 0 0 min(315px, 84%);
+  scroll-snap-align: start;
+  border: 1px solid #d6ddd7;
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
+  color: #111827;
+}
+.art {
+  height: 180px;
+  background: #d8e7d0;
+  position: relative;
+  overflow: hidden;
+  padding: 14px 6% 0;
+}
+.art img {
+  width: 100%;
+  height: auto;
+  transform: none;
+  border-radius: 8px;
+  box-shadow: 0 6px 30px #18302a26;
+}
+.card:nth-child(3n + 2) .art {
+  background: #d1e6eb;
+}
+.card:nth-child(3n) .art {
+  background: #e3dff2;
+}
+.art i {
+  position: absolute;
+  bottom: 10px;
+  left: 14px;
+  background: #c6f432;
+  border: 1px solid #79941f;
+  border-radius: 12px;
+  padding: 9px;
+  display: grid;
+}
+.caption {
+  padding: 17px;
+  position: relative;
+}
+.caption h3 {
+  font-size: 1.12rem;
+  margin: 0 20px 5px 0;
+}
+.caption p {
+  font-size: 0.86rem;
+}
+.caption > svg {
+  position: absolute;
+  right: 12px;
+  top: 19px;
+}
+.card:hover {
+  border-color: #798b65;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+@media (max-width: 800px) {
+  .flyout {
+    position: static;
+    width: auto;
+    padding: 6px 0;
+  }
+  .panel {
+    display: block;
+    padding: 12px;
+    max-height: 48vh;
+    overflow: auto;
+  }
+  .panel a {
+    padding: 8px;
+  }
+  .menu {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+@media (max-width:1100px) and (min-width:801px){.flyout{right:0;width:min(760px,calc(100vw - 32px))}}
+@media (max-width:800px){.flyout{right:auto;width:100%}.panel{box-shadow:none;border-radius:12px}.panel a{font-size:.86rem}.panel a > svg{width:36px;height:36px;padding:8px}}

@@ -164,3 +164,15 @@
 ## 2026-12-12 - Public campaign use case
 
 Added /web3-campaign-management with product workflow, sample editor screenshot, page-specific metadata, sitemap entry and homepage footer link.
+
+Public Solutions navigation now connects campaign management, testnet feedback, community onboarding, campaign analytics, and separate Galxe Quest and Zealy comparisons. All six routes are in the sitemap. Verify production after deployment.
+
+Solutions design update: homepage and six public guides share an icon-based disclosure menu. The guide catalog uses scroll-snap cards with touch and arrow controls. Guide artwork uses approved product screenshots with sample data. Production build passed locally.
+
+Winter public-site polish: responsive Solutions menu uses lime icon containers and contrasting hover states. Product screenshots are displayed larger. A decorative, pointer-transparent snowfall overlay is enabled on public pages and disabled for reduced motion.
+
+Solution artwork now uses native 4x browser captures of the synthetic workspace, displayed losslessly. Snow uses branched crystals and lateral drift on public pages.
+
+Winter wordmarks: public landing header/footer and Solutions headers use approved Santa SVGs from src/winter-logos with proportional seasonal sizing. Switch WINTER_BRANDING in lib/brand.ts off at season end.
+
+Responsive `/app` workspace chooser: stack action buttons (`Platform administration`, `Create workspace`, `Your invitations`) in a column at `<= 850px` so mobile and tablet layouts do not overflow.

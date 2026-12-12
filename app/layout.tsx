@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SITE_URL, IS_PREVIEW } from "../lib/site";
 import { Suspense } from "react";
+import Snowfall from "../components/snowfall";
 import { Analytics } from "../components/analytics";
 import { GTM_ID, GA4_ID } from "../lib/analytics/config";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -47,6 +48,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} ${space.variable}`}>
         {children}
+        <Snowfall />
         <Suspense fallback={null}>
           <Analytics gtmId={GTM_ID} measurementId={GA4_ID} origin={SITE_URL} />
         </Suspense>

@@ -72,3 +72,5 @@ Actmodo is a private, AI-assisted workspace for Web3 teams to plan campaigns, co
 - Start with public English use-case pages for Web3 campaign management, testnet feedback collection, and Web3 campaign analytics. Use real screenshots, explain each workflow, and label Early Access and roadmap features accurately. Give each page its own metadata, canonical URL and internal links, and include it in the sitemap.
 - Research competitor-alternative queries before writing comparisons. Publish only where Actmodo addresses the same use case. Cite official sources and distinguish available features from planned ones.
 - Keep public pages crawlable for Googlebot and OAI-SearchBot. Track non-brand impressions and clicks in Search Console, relevant referrals in GA4 when enabled, and waitlist signups. Periodically check whether search-enabled assistants cite Actmodo for a fixed set of relevant prompts.
+
+Public Solutions navigation now connects campaign management, testnet feedback, community onboarding, campaign analytics, and separate Galxe Quest and Zealy comparisons. All six routes are in the sitemap. Verify production after deployment.

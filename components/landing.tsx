@@ -1,5 +1,11 @@
 "use client";
-import { CONTACT_EMAIL } from "../lib/brand";
+import { SolutionsMenu } from "./solution-links";
+import {
+  CONTACT_EMAIL,
+  WINTER_BRANDING,
+  publicWordmark,
+  publicWordmarkLime,
+} from "../lib/brand";
 import { analyticsEvent } from "../lib/analytics/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -143,24 +149,28 @@ const faqs = [
     "A public launch date has not been announced. Waitlist members will receive updates as the first version becomes ready to test.",
   ],
 ];
-function Logo({ adaptive = false }: { adaptive?: boolean }) {
+function Logo({ adaptive = false, seasonal = false }: { adaptive?: boolean; seasonal?: boolean }) {
+  const useWinter = seasonal && WINTER_BRANDING;
+  const width = useWinter ? 152 : 148;
+  const height = useWinter ? 53 : 38;
+  const baseClass = useWinter ? "logo-image logo-seasonal" : "logo-image";
   return (
     <span className={adaptive ? "logo logo-switch" : "logo"}>
       <img
-        src="/brand/wordmark.svg"
+        src={useWinter ? publicWordmark : "/brand/wordmark.svg"}
         alt="Actmodo"
-        width={148}
-        height={38}
-        className="logo-image"
+        width={width}
+        height={height}
+        className={baseClass}
       />
       {adaptive && (
         <img
-          src="/brand/wordmark-lime.svg"
+          src={useWinter ? publicWordmarkLime : "/brand/wordmark-lime.svg"}
           alt=""
           aria-hidden="true"
-          width={148}
-          height={38}
-          className="logo-image logo-lime"
+          width={width}
+          height={height}
+          className={`${baseClass} logo-lime`}
         />
       )}
     </span>
@@ -545,7 +555,7 @@ export default function Landing() {
       <header className={compact ? "header compact" : "header"}>
         <div className="container header-inner">
           <a href="#" aria-label="Actmodo home">
-            <Logo adaptive />
+            <Logo seasonal adaptive />
           </a>
           <nav
             id="main-navigation"
@@ -557,6 +567,7 @@ export default function Landing() {
                 {title}
               </a>
             ))}
+            <SolutionsMenu />
           </nav>
           <Button asChild className="header-cta">
             <a href="#waitlist">
@@ -1054,7 +1065,7 @@ export default function Landing() {
         <div className="footer-top">
           <div>
             <a href="#" aria-label="Actmodo home">
-              <Logo />
+              <Logo seasonal />
             </a>
             <p>Turn community into action.</p>
             <span className="footer-note">

@@ -13,6 +13,14 @@
   height: 38px;
   object-fit: contain;
 }
+.logo-image.logo-seasonal {
+  width: 152px;
+  height: 53px;
+  object-position: left bottom;
+}
+.header .logo-image.logo-seasonal {
+  margin-top: -6px;
+}
 .sidebar .logo-image {
   width: 118px;
   height: 30px;
@@ -1596,6 +1604,10 @@ h1 {
   }
   .logo {
     font-size: 24px;
+  }
+  .logo-image.logo-seasonal {
+    width: 136px;
+    height: 48px;
   }
   .header-cta {
     margin-left: auto;

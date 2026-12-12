@@ -1,21 +1,141 @@
-﻿.page { min-height: 100vh; background: #f7f8fb; color: #111827; }
-.header, .main { width: min(1100px, calc(100% - 40px)); margin-inline: auto; }
-.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; }
-.cta { display: inline-block; border-radius: 10px; background: #c6f432; color: #111827; font-weight: 700; padding: 12px 16px; }
-.cta:hover { background: #b3e125; }
-.header a:focus-visible, .cta:focus-visible { outline: 2px solid #111827; outline-offset: 4px; }
-.hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 5vw, 72px); padding-block: clamp(36px, 7vw, 92px); }
-.hero h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -.05em; margin: 12px 0 20px; }
-.page p, .page figcaption { color: #475569; line-height: 1.65; }
-.hero figure { margin: 0; }
-.hero figure img { width: 100%; height: auto; border: 1px solid #dce2e9; border-radius: 18px; }
-.hero figcaption { font-size: .875rem; margin-top: 8px; }
-.eyebrow { font-size: .875rem; font-weight: 700; }
-.section { border-top: 1px solid #dce2e9; padding-block: 36px; }
-.section > p { max-width: 68ch; margin-block: 12px 24px; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0; margin-top: 20px; list-style: none; }
-.steps li { background: white; border: 1px solid #dce2e9; border-radius: 16px; padding: 20px; }
-.steps p { margin-top: 8px; }
+﻿.page {
+  min-height: 100vh;
+  background: #f7f8fb;
+  color: #111827;
+}
+.header,
+.main {
+  width: min(1100px, calc(100% - 40px));
+  margin-inline: auto;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 22px;
+}
+.cta {
+  display: inline-block;
+  border-radius: 10px;
+  background: #c6f432;
+  color: #111827;
+  font-weight: 700;
+  padding: 12px 16px;
+}
+.cta:hover {
+  background: #b3e125;
+}
+.header a:focus-visible,
+.cta:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 4px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(36px, 7vw, 92px);
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+  margin: 12px 0 20px;
+}
+.page p,
+.page figcaption {
+  color: #475569;
+  line-height: 1.65;
+}
+.hero figure {
+  margin: 0;
+}
+.hero figure img {
+  width: 100%;
+  height: auto;
+  border: 1px solid #dce2e9;
+  border-radius: 18px;
+}
+.hero figcaption {
+  font-size: 0.875rem;
+  margin-top: 8px;
+}
+.eyebrow {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.section {
+  border-top: 1px solid #dce2e9;
+  padding-block: 36px;
+}
+.section > p {
+  max-width: 68ch;
+  margin-block: 12px 24px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 0;
+  margin-top: 20px;
+  list-style: none;
+}
+.steps li {
+  background: white;
+  border: 1px solid #dce2e9;
+  border-radius: 16px;
+  padding: 20px;
+}
+.steps p {
+  margin-top: 8px;
+}
 @media (max-width: 760px) {
-  .hero, .steps { grid-template-columns: 1fr; }
+  .hero,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+.hero figure {
+  padding: clamp(8px, 1.5vw, 16px);
+  background:
+    radial-gradient(ellipse at top right, #e7f8ba, transparent 60%), #e2ebe6;
+  border-radius: 28px;
+  border: 1px solid #cfdccd;
+}
+.hero figure img {
+  display: block;
+  box-shadow: 0 15px 30px #16292018;
+}
+.hero figcaption {
+  margin-top: 15px;
+}
+.detail {
+  padding: 24px 18px;
+  border-top: 3px solid #b9d958;
+}
+.detail h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+}
+.section > p a {
+  text-decoration: underline;
+}
+.header {
+  position: relative;
+  z-index: 4;
+}
+@media (max-width: 800px) {
+  .header {
+    align-items: flex-start;
+  }
+  .header:has(button[aria-expanded="true"]) {
+    flex-wrap: wrap;
+  }
+  .header:has(button[aria-expanded="true"]) > div {
+    order: 3;
+    width: 100%;
+  }
 }
