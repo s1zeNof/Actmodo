@@ -1071,6 +1071,20 @@ export default function Landing() {
             <span className="footer-note">
               The AI operating system for Web3.
             </span>
+            <div style={{ marginTop: "14px" }}>
+              <a
+                href="https://sellwithboost.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: "inline-block" }}
+              >
+                <img
+                  src="https://sellwithboost.com/badge/listing.svg"
+                  alt="Listed on Sell With boost"
+                  style={{ height: "40px", width: "auto", display: "block" }}
+                />
+              </a>
+            </div>
           </div>
           <div className="footer-links">
             <strong>Explore</strong>
