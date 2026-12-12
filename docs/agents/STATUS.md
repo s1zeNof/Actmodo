@@ -1,6 +1,6 @@
 ﻿# Current state
 
-Updated: 2026-12-11 (Europe/Kyiv).
+Updated: 2026-12-12 (Europe/Kyiv).
 
 ## Owner-approved scope and infrastructure
 
@@ -11,8 +11,8 @@ Updated: 2026-12-11 (Europe/Kyiv).
 - Approved landing, current logo, animations and scroll header must remain unchanged.
 - Marketing framework: ACT — Activate. Create. Transform. Main slogan: Don't wait. Just ACT.
 - Source: https://github.com/s1zeNof/Actmodo, main. Local: D:/My IT Projects/Actmodo.
-- Live landing: https://www.actmodo.xyz on Vercel. xyz DNS/mail at Hostinger; hello@actmodo.xyz unchanged.
-- actmodo.com order pending IONOS review. No premature domain/redirect changes.
+- Live landing: https://www.actmodo.com on Vercel. Legacy xyz DNS/mail at Hostinger; hello@actmodo.xyz unchanged.
+- Owner confirms actmodo.com is active and canonical; preserve the xyz mailbox.
 - Brevo list/attributes/Production variables configured per owner; authentication and real waitlist test still pending. No production test contacts authorized.
 - Official X and Telegram channel created. Instagram setup ongoing. No account URLs/handles supplied; none guessed.
 
@@ -101,3 +101,10 @@ TypeScript, production build, Prettier formatting check, 63 automated Playwright
 - Added docs/product-overview.uk.md with professional/plain-language explanations, intended audiences, actual code readiness and phased roadmap. Real AI remains off pending key/approval/pilot; no claim that all future modules are live.
 
 - Validation: 78 automated tests, TypeScript/production build, formatting and synthetic browser studio/audience/admin/analytics/operations checks passed. Operations cover future visibility, paused/ended/full public states, viewer denial, UTC controls, copy redirect and 320/390/768/1440. Five marketing compositions were rendered to PNG/JPG plus editable SVG, dimension/text bounds checked and representative X/feed/Story images visually inspected. No real AI calls, participant writes, hosted migrations or social publishing.
+
+## 2026-12-12 - OpenRouter local pilot and application handoff
+
+- Owner reports an OpenRouter key is now configured in ignored `.env.local`, with `AI_PROVIDER=openrouter`, `AI_MODEL=meta/muse-ember-1.1:free`, and local global AI/context flags enabled. The key value was not printed or committed. Backup key is optional and blank. Vercel AI environment and hosted migration status are unknown.
+- Owner saw the workspace AI draft disabled notice. Local global configuration is present; the feature still depends on workspace `ai_campaigns=true`, a plan with positive AI request units, and migration `202612110003_ai_draft_requests.sql`. Updated the UI to explain the disabled gate and provider label. No real model call or hosted DB change performed.
+- Added detailed English/Ukrainian app navigation guides and root `GEMINI.md` handoff. Updated README/AGENTS/AI docs to reflect active `.com`, current local AI configuration, migration uncertainty, and secure test boundaries.
+- Validation: OpenRouter provider tests (13), TypeScript, production build, and formatting passed. Tests use synthetic fetch only; no external inference.

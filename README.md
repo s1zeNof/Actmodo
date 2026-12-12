@@ -1,6 +1,6 @@
 # Actmodo
 
-Approved landing: https://www.actmodo.xyz | Contact: hello@actmodo.xyz
+Approved landing: https://www.actmodo.com | Contact: hello@actmodo.xyz
 Repository: https://github.com/s1zeNof/Actmodo
 Preserve approved layout, logo, colors, typography, animations and header behavior.
 
@@ -12,11 +12,13 @@ After a production build, `npm run test:auth` runs isolated loopback browser tes
 
 Application development is now explicitly authorized. Read [application architecture](docs/application-foundation.md) and [exact Supabase setup instructions](docs/supabase-setup.md).
 
-Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, real-data overview and audit activity. The SQL migration/RLS and security tests are in supabase/ and tests/. Local server-only Supabase configuration is present; hosted schema, sign-in and persistence still need owner verification. No paid service is connected. Public registration stays closed. Marketing landing/waitlist are unchanged.
+Implemented under /app: closed Early Access, Supabase SSR auth structure, onboarding, workspaces/projects, saved project notes/URLs, role-checked invitations, settings, campaign studio/operations, audience, insights and admin. The SQL migration/RLS and security tests are in supabase/ and tests/. Public registration stays closed. Marketing landing/waitlist are unchanged.
 
 For local design review run `npm run dev:app`, then open http://127.0.0.1:3000/app/preview. This is an explicitly labeled empty-state preview, with no accounts/sample metrics or writes. It cannot run on Vercel. Real login at /app/login requires configured Supabase, APP_ACCESS_MODE=invite-only, a confirmed account and an operator-managed Early Access grant. APP_ACCESS_MODE blank/closed disables application access even if keys exist.
 
-New empty fields are appended to .env.local without modifying existing values: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_ACCESS_MODE, APP_PREVIEW_ENABLED, APP_AUTH_ORIGIN. Never use service-role/secret keys. Production APP_AUTH_ORIGIN normally stays unset to inherit SITE_URL; local testing uses a configured HTTP localhost origin and exact allowed callback. Plans/limits are DB-enforced; AI is disabled and cannot incur provider charges.
+Never use service-role/secret Supabase keys. Production APP_AUTH_ORIGIN normally stays unset to inherit SITE_URL; local testing uses a configured HTTP localhost origin and exact allowed callback. Plans/limits are DB-enforced. Owner reports that local OpenRouter settings are configured; actual AI generation is still gated by workspace feature/allowance and has not yet been live-tested.
+
+For a page-by-page description of current behavior and planned modules, read [Ukrainian app guide](docs/application-guide.uk.md) or [English app guide](docs/application-guide.en.md). Gemini handoff context is maintained in [GEMINI.md](GEMINI.md).
 
 ## Marketing creative kit
 
@@ -24,15 +26,15 @@ New empty fields are appended to .env.local without modifying existing values: S
 
 ## Current infrastructure
 
-Vercel deployment is live. Hostinger manages xyz DNS and the hello@actmodo.xyz mailbox. Apex actmodo.xyz currently redirects to www.actmodo.xyz; the default canonical follows that actual destination.
+Vercel deployment is live on https://www.actmodo.com. The apex .com redirects to www.actmodo.com; .xyz remains a legacy domain. Hostinger manages the legacy xyz DNS and the hello@actmodo.xyz mailbox.
 
 Per owner: Brevo Free, Actmodo Waitlist list, four attributes, Contacts > All API key and Production variables are configured. Sender domain authentication is in progress. Live contact persistence has not been verified by an agent; never create production test contacts without explicit owner permission.
 
-actmodo.com was ordered through Brevo / Entri / IONOS and is pending IONOS review. It is the intended future primary domain, not active production configuration. No redirects to .com are configured by this code. Email remains hello@actmodo.xyz.
+The owner confirms actmodo.com is the active product domain. Keep contact email at hello@actmodo.xyz. Canonical metadata defaults to https://www.actmodo.com.
 
 ## Local development and variables
 
-Use Node.js 22.x and npm. Run `npm ci`, fill `.env.local`, then `npm run dev` and open http://127.0.0.1:3000. Production locally: `npm run build`, then `npm start`.
+Use Node.js 22.x and npm. Run `npm ci`, configure `.env.local`, then `npm run dev` and open http://127.0.0.1:3000. Production locally: `npm run build`, then `npm start`. Local application actions may still write to hosted Supabase based on `SUPABASE_URL`.
 
 .env.local has been created with blank Brevo entries if missing. Never overwrite an existing file or print its values. Git ignores all .env files except the blank .env.example template.
 
@@ -40,10 +42,12 @@ Use Node.js 22.x and npm. Run `npm ci`, fill `.env.local`, then `npm run dev` an
 | ---------------------- | ----------------------------------------------------------------------------- |
 | BREVO_API_KEY          | Required for contact persistence, server-only Brevo API v3 key                |
 | BREVO_WAITLIST_LIST_ID | Required positive numeric ID of the dedicated list                            |
-| SITE_URL               | Optional non-secret HTTPS primary origin; defaults to https://www.actmodo.xyz |
+| SITE_URL               | Optional non-secret HTTPS primary origin; defaults to https://www.actmodo.com |
 
 Never prefix Brevo variables with NEXT_PUBLIC_. Build requires no secrets. Without valid Brevo configuration the form returns 503, not false success; there is no disk fallback.
-SITE_URL is resolved at build time for SEO; redeploy after changing it. Keep it unset or on the current xyz URL until .com is approved and serving HTTPS.
+SITE_URL is resolved at build time for SEO; redeploy after changing it. Current production origin is https://www.actmodo.com.
+
+For the owner's OpenRouter AI pilot, add these server-side values locally and in Vercel only when enabling the feature: `AI_PROVIDER=openrouter`, `AI_MODEL=meta/muse-ember-1.1:free`, `OPENROUTER_API_KEY`, `AI_CAMPAIGN_ENABLED=true`, and `AI_CONTEXT_SHARING_APPROVED=true`. `OPENROUTER_BACKUP_API_KEY` is optional. Gemini/OpenAI keys are not needed for this provider. Never use `NEXT_PUBLIC_` prefixes. See [AI setup](docs/ai-drafting.md) for workspace feature/quota gates and data sharing.
 
 ## Vercel
 
@@ -73,7 +77,7 @@ Finish sender hello@actmodo.xyz verification/domain authentication for future em
 
 Read [docs/domains.md](docs/domains.md). lib/site-config.ts validates SITE_URL; lib/site.ts exports SITE_URL, SITE_HOSTNAME, publicUrl(path) and origin validation. SEO metadata, canonical, Open Graph, sitemap, robots and Brevo source use this configuration. New public links and future auth callbacks must use publicUrl, never hardcoded hosts or request Host headers.
 
-The default follows www.actmodo.xyz; xyz aliases are allowed origins. .com becomes allowed only when SITE_URL is deliberately changed. Local/protected-preview requests may use their exact own origin. No automatic domain redirects are introduced. Contact email is independent in lib/brand.ts. The social share image is domain-neutral.
+The default follows www.actmodo.com. Legacy xyz aliases remain allowed where configured. Local/protected-preview requests may use their exact own origin. Contact email is independent in lib/brand.ts. The social share image is domain-neutral.
 
 Supabase PKCE callback is now implemented at /auth/callback with a trusted configured origin. Update Supabase callback allowlists and any APP_AUTH_ORIGIN override when migrating. Cookies cannot be assumed to transfer from xyz to com. See docs/supabase-setup.md.
 
@@ -144,7 +148,7 @@ For a concrete Senzo Crypto Lab beta workflow and remaining milestones, see [bet
 
 ## OpenRouter preparation
 
-AI Campaign Builder supports OpenRouter using an explicit `vendor/model:free`, zero-price routing, and server-only credentials. An optional `OPENROUTER_BACKUP_API_KEY` can fail over across accounts only on transient provider/transport failures; it does not increase a model's capacity and is subject to the backup account's own limits. No paid model fallback is allowed. Provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-prepared-no-key-or-live-calls). No new migration or landing redesign.
+AI Campaign Builder supports OpenRouter using an explicit `vendor/model:free`, zero-price routing, and server-only credentials. An optional `OPENROUTER_BACKUP_API_KEY` only covers 5xx/network failure; it never bypasses 402/429 limits or adds guaranteed capacity. No paid model fallback is allowed. Provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-owner-configured-locally-no-live-call-verified). Migration `202612110003_ai_draft_requests.sql` is required for real generation; hosted application status is unknown until owner confirms it.
 
 ## Audience and campaign insights
 

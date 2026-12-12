@@ -1,6 +1,6 @@
-# AI drafting — prepared, disabled until approved
+# AI drafting — owner-configured locally; live call unverified
 
-The original MVP includes real AI campaign generation. Deterministic scenario starters do not satisfy that requirement. Gemini/OpenAI/OpenRouter adapters, quota reservation, draft persistence and the private UI are implemented, but real provider use is not enabled or verified. No model is chosen automatically and no real provider calls have been made by the agent.
+The original MVP includes real AI campaign generation. Deterministic scenario starters do not satisfy that requirement. Gemini/OpenAI/OpenRouter adapters, quota reservation, draft persistence and the private UI are implemented. The owner reports that OpenRouter and local global flags are configured; a real provider request and output quality have not yet been verified. No model is chosen automatically and no real provider calls have been made by the agent.
 
 ## Enablement gates
 
@@ -18,7 +18,7 @@ AI_MODEL=YOUR_APPROVED_STRUCTURED_OUTPUT_MODEL
 GEMINI_API_KEY=YOUR_SERVER_ONLY_KEY
 ```
 
-For OpenAI, use `AI_PROVIDER=openai` and `OPENAI_API_KEY` instead. Never set `NEXT_PUBLIC_` variants, paste keys in chat or commit them. Blank example/local fields leave AI disabled. Model IDs are operator-selected and must support the adapter's structured-output API; no fallback models or automatic retries are used.
+For OpenAI, use `AI_PROVIDER=openai` and `OPENAI_API_KEY` instead. Never set `NEXT_PUBLIC_` variants, paste keys in chat or commit them. Missing provider credentials, a model ID or explicit approval flags leave AI disabled. Model IDs are operator-selected and must support the adapter's structured-output API; no automatic model fallback is used.
 
 4. Explicitly assign a small AI pilot allowance and enable only the intended workspace feature. The migration does neither. Example operator SQL, **only after approval** and after replacing the workspace placeholder:
 
@@ -60,9 +60,9 @@ After approval/configuration, perform one intentionally chosen request with an o
 
 API references checked during implementation: [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [Gemini supported generateContent compatibility](https://aistudio.google.com/docs/interactions-overview), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
 
-## OpenRouter free-only pilot (prepared; no key or live calls)
+## OpenRouter free-only pilot (owner-configured locally; no live call verified)
 
-Owner authorized preparing OpenRouter while supplying the key later. No live model call, paid balance purchase, real context-sharing approval or workspace quota change was made. Existing Gemini/OpenAI integrations remain available.
+The owner added an OpenRouter key directly to ignored local `.env.local` and enabled local OpenRouter/global context-sharing flags. Never print or inspect the secret value. No live model call or workspace quota change has been made by the agent. Vercel AI environment status must be verified separately. Existing Gemini/OpenAI integrations remain available.
 
 When ready, set the following server-only configuration in .env.local or Vercel Production. Add the actual key directly in those settings, never in chat or Git:
 
@@ -76,7 +76,7 @@ AI_CAMPAIGN_ENABLED=true
 AI_CONTEXT_SHARING_APPROVED=true
 ```
 
-These enablement values are instructions for the later owner-approved pilot, not defaults changed by implementation. An approved workspace ai_campaigns feature and a nonzero plan allowance are still necessary; see the operator steps above. No new SQL migration is required. Redeploy Vercel after updating variables. The current candidate's actual availability, privacy compatibility, latency, quality and structured-output behavior must be checked using one intentionally chosen public/synthetic project first. Candidate selection is not a quality endorsement or zero-retention guarantee.
+The local environment is owner-configured for this example; copy the values into Vercel only when ready to enable the hosted pilot. An approved workspace ai_campaigns feature and a nonzero plan allowance are still necessary; see the operator steps above. Apply `202612110003_ai_draft_requests.sql` in filename order if it is not already installed. Redeploy Vercel after updating variables. The current candidate's actual availability, privacy compatibility, latency, quality and structured-output behavior must be checked using one intentionally chosen public/synthetic project first. Candidate selection is not a quality endorsement or zero-retention guarantee.
 
 The adapter sends a non-streamed POST to https://openrouter.ai/api/v1/chat/completions, with explicit JSON schema, require_parameters=true, allow_fallbacks=false, data_collection=deny and max_price prompt/completion/request all zero. Only an explicit vendor/model:free identifier is accepted. Paid model IDs, automatic OpenRouter routers and endpoint override inputs are not supported. There is no OPENROUTER_BASE_URL or OPENROUTER_FALLBACK_MODEL configuration. If no matching privacy/JSON/free endpoint is available, fail closed; do not loosen filters silently.
 

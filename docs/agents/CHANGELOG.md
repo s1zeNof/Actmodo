@@ -6,7 +6,6 @@
 - Add confirmed GA4/GTM configuration, runtime opt-in, consent controls and public-only sanitized events. Keep real collection off pending operator Google settings review; no hosted grant or production contact created.
 - Verify 67 automated tests and isolated admin/analytics browser flows, including responsive layouts, permission denial, consent and event sanitization.
 
-
 ## 2026-12-11 - MVP participation and response operations
 
 - Add version-bound, consented participant responses with task notes/evidence, idempotent request replay and atomic database rate/volume limits.
@@ -14,7 +13,6 @@
 - Prepare approval-gated Gemini/OpenAI structured-output adapters, role/tenant-bound atomic AI attempt reservations, explicit sharing consent and an isolated mocked AI browser flow. No external AI requests or enabling real flags/allowances.
 - Verified 63 automated tests, production build, typecheck/formatting and loopback browser flows, including mocked AI, timezone differences, response review/pagination and streamed CSV above 4.5 MB.
 - Add read-only database/deployment readiness diagnosis and explicit MVP release/acceptance instructions. Production app remains closed at the time of the read-only check; no hosted migrations or real participant/account changes performed.
-
 
 ## 2026-12-11 - Campaign Studio continuation
 
@@ -25,7 +23,6 @@
 - Verified TypeScript, production build, formatting, 54 automated tests, Campaign Studio/auth browser fixtures, landing regression and closed-access/preview checks.
 - Preserve existing owner/Gemini changes and approved landing. Paid AI stays disabled; no hosted accounts, participant data or Brevo contacts created.
 - Prepare Dec 11 social manifesto captions and point to existing per-platform artwork.
-
 
 ## 2026-12-09 - Header logo-switch fix and Campaigns vertical slice
 
@@ -129,3 +126,10 @@
 - Prepare third social post, five platform compositions with PNG/JPG/SVG exports, dimension references and updated Ukrainian product overview/roadmap. No social publishing or external inference.
 
 - Validation: 78 automated tests, TypeScript/production build, formatting and synthetic browser studio/audience/admin/analytics/operations checks passed. Operations cover future visibility, paused/ended/full public states, viewer denial, UTC controls, copy redirect and 320/390/768/1440. Five marketing compositions were rendered to PNG/JPG plus editable SVG, dimension/text bounds checked and representative X/feed/Story images visually inspected. No real AI calls, participant writes, hosted migrations or social publishing.
+
+## 2026-12-12 - OpenRouter local setup and application guides
+
+- Explain the Campaigns workspace URL and AI availability gates; show the precise local disabled reason and fix the OpenRouter provider label.
+- Add detailed English and Ukrainian guides to the current sidebar pages, actual functionality, limitations, planned modules and setup paths.
+- Add root Gemini handoff context and update shared agent/AI/README docs for active .com and owner-configured local OpenRouter. No secrets, hosted database writes or external AI requests.
+- Validation: 13 synthetic provider tests, TypeScript, production build and formatting passed.

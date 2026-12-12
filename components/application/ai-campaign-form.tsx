@@ -8,11 +8,13 @@ export function AiCampaignForm({
   projects,
   enabled,
   provider,
+  disabledReason,
 }: {
   workspaceId: string;
   projects: Project[];
   enabled: boolean;
   provider: string;
+  disabledReason?: "provider" | "plan" | "workspace";
 }) {
   const [requestId, setRequestId] = useState("");
   const [values, setValues] = useState({
@@ -29,9 +31,25 @@ export function AiCampaignForm({
     return (
       <section className="a-ai-draft-notice">
         <h3>AI campaign draft</h3>
+        {disabledReason === "provider" ? (
+          <p>
+            The AI provider is not configured or global AI approval is off.
+            Check the server environment variables and restart the local server.
+          </p>
+        ) : disabledReason === "plan" ? (
+          <p>
+            This workspace plan has no AI request units. In Platform
+            administration, assign a plan with an AI allowance above zero.
+          </p>
+        ) : (
+          <p>
+            AI is configured, but the feature is off for this workspace. In
+            Platform administration, enable its Workspace AI feature. You also
+            need a plan with an AI allowance above zero.
+          </p>
+        )}
         <p>
-          AI drafting is not enabled for this workspace yet. You can create and
-          publish a campaign using the scenarios above.
+          You can still create and publish a campaign using the scenarios above.
         </p>
       </section>
     );

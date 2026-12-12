@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Actmodo shared instructions (all agents)
 
-Read docs/agents/README.md and linked memory before work. Preserve approved landing design, logo, colors, styling, animations and header behavior. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Phase 2 Application Foundation is explicitly authorized; read docs/application-foundation.md and docs/supabase-setup.md.
+Read docs/agents/README.md and linked memory before work. Gemini CLI handoff is maintained in root GEMINI.md. Preserve approved landing design, logo, colors, styling, animations and header behavior. Update STATUS.md and CHANGELOG.md after meaningful changes. Never commit secrets, .env files or participant data. Phase 2 Application Foundation is explicitly authorized; read docs/application-foundation.md and docs/supabase-setup.md.
 
 Live: https://www.actmodo.com on Vercel; apex .com redirects to www. Owner confirmed activation. xyz DNS/mail remain at Hostinger. Review Production SITE_URL/APP_AUTH_ORIGIN and Supabase redirect allowlists; code defaults to www.actmodo.com. SITE_URL in lib/site.ts owns canonical origin; use publicUrl for absolute links and future callbacks. Contact remains hello@actmodo.xyz. Read docs/domains.md before domain changes.
 
@@ -34,11 +34,11 @@ Campaign Studio follow-up is authorized: scenario starters, shared preview/publi
 
 MVP launch preparation: read docs/mvp-release.md. Keep invite-only access and distinguish local readiness from hosted launch. Participant schema now requires revision, request UUID and consent; use all ten migrations in order. Never log/export participant data to Git or enable paid AI/public signup by inference.
 
-AI drafting adapters are prepared but globally disabled. Read docs/ai-drafting.md. Both owner provider/sharing/budget approval and workspace-specific feature/allowance are required before real calls; "continue" alone does not authorize paid services. Test AI only through synthetic fetch/loopback fixtures until approval.
+AI drafting supports Gemini, OpenAI and OpenRouter. Owner reports OpenRouter credentials and local global flags are now configured; live model quality/provider acceptance is still unverified. Read docs/ai-drafting.md and GEMINI.md. Real requests require the explicit in-form context-sharing checkbox plus workspace ai_campaigns enablement and a plan with positive request allowance. Use public/synthetic project context for the owner's first test. No paid-model routing; account 402/429 limits must not fail over across accounts. Never reveal or commit keys.
 
 Platform administration: read docs/platform-admin.md and docs/analytics.md. /app/admin requires an explicit private platform grant plus confirmed Early Access; workspace admin is insufficient. Migration 8 grants nobody automatically. Analytics uses GTM-5J853CM3 and owner-confirmed GA4 G-9CCP5BRBPP, disabled until ANALYTICS_ENABLED=true after Google settings review. No Google on private app/auth routes; no PII/raw URLs in explicit events. Never add a duplicate GA4 event forwarding tag.
 
-OpenRouter preparation is authorized, live API key is pending. Read docs/ai-drafting.md. The OpenRouter adapter accepts explicit vendor/model:free IDs only, fixed host, zero maximum price, no automatic fallback, JSON schema and data_collection=deny. Do not loosen filters or enable real flags/quotas by inference. Keys go directly in ignored local env/Vercel, never chat or Git.
+OpenRouter is selected locally by the owner using `meta/muse-ember-1.1:free`; the value of the key must never be read/displayed by an agent. The adapter accepts explicit vendor/model:free IDs only, fixed host, zero maximum price, no model/provider auto-fallback, JSON schema and data_collection=deny. Optional second key only handles 5xx/transport failures; 402/429 never switch accounts. Keys go directly in ignored local env/Vercel, never chat or Git. See docs/application-guide.uk.md for the disabled-workspace troubleshooting flow.
 
 Audience/Insights are implemented private workspace routes, not a full Growth Intelligence release. Read docs/audience-insights.md. Apply migration 9 after prior eight. Contact text is self-reported: group only within workspace, keep blank contacts separate, never claim verified identity or marketing consent. Preserve SQL aggregation and revision-specific task denominators; no fabricated visitor conversion. Annotation writes require owner/admin/member; viewer is read-only.
 

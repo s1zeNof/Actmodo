@@ -24,12 +24,18 @@ export default async function CampaignsPage({
   ]);
 
   const ai = aiConfiguration();
+  const hasAiFeature = data.features.some(
+    (feature) => feature.feature_key === "ai_campaigns" && feature.enabled,
+  );
   const aiEnabled =
-    ai.enabled &&
-    data.plan.ai_request_limit > 0 &&
-    data.features.some(
-      (feature) => feature.feature_key === "ai_campaigns" && feature.enabled,
-    );
+    ai.enabled && data.plan.ai_request_limit > 0 && hasAiFeature;
+  const aiDisabledReason = !ai.enabled
+    ? "provider"
+    : data.plan.ai_request_limit <= 0
+      ? "plan"
+      : !hasAiFeature
+        ? "workspace"
+        : undefined;
   return (
     <>
       <PageTitle
@@ -112,6 +118,7 @@ export default async function CampaignsPage({
               workspaceId={workspaceId}
               projects={data.projects}
               enabled={aiEnabled}
+              disabledReason={aiDisabledReason}
               provider={
                 ai.provider === "gemini"
                   ? "Gemini"
