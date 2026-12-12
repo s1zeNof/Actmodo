@@ -144,7 +144,7 @@ For a concrete Senzo Crypto Lab beta workflow and remaining milestones, see [bet
 
 ## OpenRouter preparation
 
-AI Campaign Builder now supports an additional OpenRouter adapter, prepared without a real key or live calls. The pilot accepts an explicit `vendor/model:free` only, requires JSON/privacy-compatible zero-price routing, and never switches automatically to a paid model. Add `OPENROUTER_API_KEY` server-side later; provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-prepared-no-key-or-live-calls). No new migration or landing redesign.
+AI Campaign Builder supports OpenRouter using an explicit `vendor/model:free`, zero-price routing, and server-only credentials. An optional `OPENROUTER_BACKUP_API_KEY` can fail over across accounts only on transient provider/transport failures; it does not increase a model's capacity and is subject to the backup account's own limits. No paid model fallback is allowed. Provider/model/approval flags and workspace feature/quota are also required. See [AI setup](docs/ai-drafting.md#openrouter-free-only-pilot-prepared-no-key-or-live-calls). No new migration or landing redesign.
 
 ## Audience and campaign insights
 

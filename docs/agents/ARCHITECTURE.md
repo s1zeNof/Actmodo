@@ -65,7 +65,7 @@ Migration 8 adds private administrator grants/events and narrow guarded RPCs. `l
 
 ## OpenRouter adapter
 
-http-provider.ts adds a fixed OpenRouter Chat Completions endpoint with bounded context/output and existing local schema checks. Configuration uses OPENROUTER_API_KEY and AI_PROVIDER=openrouter, validating vendor/model:free; no base URL/fallback env. Server request carries schema, no fallback, data_collection deny and zero max price. Response must contain one complete assistant answer for the same model. The existing AI action/atomic reservation/create-draft transaction remains unchanged.
+http-provider.ts adds a fixed OpenRouter Chat Completions endpoint with bounded context/output and existing local schema checks. Configuration uses OPENROUTER_API_KEY and AI_PROVIDER=openrouter, validating vendor/model:free; optional OPENROUTER_BACKUP_API_KEY is a separately managed credential and not a model fallback. Only 402/429/5xx and transport failures trigger the backup; invalid credentials/output, aborts/timeouts do not. Both calls retain explicit schema, allow_fallbacks=false, data_collection=deny and zero max price. Response must contain one complete assistant answer for the same model. The existing AI action/atomic reservation/create-draft transaction remains unchanged.
 
 ## Audience and insights
 

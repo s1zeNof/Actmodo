@@ -239,6 +239,47 @@ test("OpenRouter uses a fixed host, free-only pricing, schema and privacy routin
   ).toEqual(draft);
   expect(calls).toBe(1);
 });
+test("OpenRouter uses the optional backup key only after retryable provider failures", async () => {
+  const authHeaders: string[] = [];
+  let calls = 0;
+  const provider = getCampaignProvider(
+    {
+      ...routerConfig(),
+      OPENROUTER_BACKUP_API_KEY: "synthetic-backup-key",
+    },
+    async (_url, init) => {
+      calls++;
+      authHeaders.push(new Headers(init?.headers).get("authorization") || "");
+      return calls === 1
+        ? new Response(null, { status: 429 })
+        : Response.json(routerOutput());
+    },
+  );
+  await expect(
+    provider.generateDraft(brief, new AbortController().signal),
+  ).resolves.toEqual(draft);
+  expect(authHeaders).toEqual([
+    "Bearer synthetic-openrouter-key",
+    "Bearer synthetic-backup-key",
+  ]);
+});
+test("OpenRouter does not fail over after invalid credentials", async () => {
+  let calls = 0;
+  const provider = getCampaignProvider(
+    {
+      ...routerConfig(),
+      OPENROUTER_BACKUP_API_KEY: "synthetic-backup-key",
+    },
+    async () => {
+      calls++;
+      return new Response(null, { status: 401 });
+    },
+  );
+  await expect(
+    provider.generateDraft(brief, new AbortController().signal),
+  ).rejects.toMatchObject({ code: "unavailable" });
+  expect(calls).toBe(1);
+});
 test("OpenRouter rejects in-band errors, truncated/refused/tool output, model changes and invalid JSON", async () => {
   const good = routerOutput();
   for (const output of [

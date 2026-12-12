@@ -73,6 +73,8 @@ export function aiConfiguration(
       : provider === "openrouter"
         ? env.OPENROUTER_API_KEY
         : env.OPENAI_API_KEY;
+  const backupKey =
+    provider === "openrouter" ? env.OPENROUTER_BACKUP_API_KEY : undefined;
   const validModel =
     provider === "openrouter"
       ? /^[a-z0-9][a-z0-9_-]{0,79}\/[a-z0-9][a-z0-9._-]{0,119}:free$/.test(
@@ -89,6 +91,9 @@ export function aiConfiguration(
     provider,
     model,
     key,
+    keys: [key, backupKey].filter((value): value is string =>
+      Boolean(value && /^[^\r\n]{8,512}$/.test(value)),
+    ),
   };
 }
 async function boundedJson(response: Response) {
@@ -189,22 +194,41 @@ export function httpCampaignProvider(
                   },
                 },
               };
-        const response = await fetcher(url, {
-          method: "POST",
-          headers: gemini
-            ? {
-                "x-goog-api-key": config.key!,
-                "Content-Type": "application/json",
-              }
-            : {
-                Authorization: `Bearer ${config.key}`,
-                "Content-Type": "application/json",
-              },
-          body: JSON.stringify(body),
-          cache: "no-store",
-          redirect: "error",
-          signal: AbortSignal.any([signal, timeout]),
-        });
+        const keys = openrouter ? config.keys : [config.key!];
+        let response: Response | undefined;
+        for (let index = 0; index < keys.length; index++) {
+          try {
+            response = await fetcher(url, {
+              method: "POST",
+              headers: gemini
+                ? {
+                    "x-goog-api-key": keys[index],
+                    "Content-Type": "application/json",
+                  }
+                : {
+                    Authorization: `Bearer ${keys[index]}`,
+                    "Content-Type": "application/json",
+                  },
+              body: JSON.stringify(body),
+              cache: "no-store",
+              redirect: "error",
+              signal: AbortSignal.any([signal, timeout]),
+            });
+          } catch (error) {
+            if (index + 1 >= keys.length || signal.aborted || timeout.aborted)
+              throw error;
+            continue;
+          }
+          const canFailOver =
+            openrouter &&
+            (response.status === 402 ||
+              response.status === 429 ||
+              response.status >= 500);
+          if (!canFailOver || index + 1 >= keys.length) break;
+          await response.body?.cancel();
+          response = undefined;
+        }
+        if (!response) throw new AiProviderError("unavailable");
         if (!response.ok) {
           await response.body?.cancel();
           throw new AiProviderError(

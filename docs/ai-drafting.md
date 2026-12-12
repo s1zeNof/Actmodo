@@ -70,18 +70,22 @@ When ready, set the following server-only configuration in .env.local or Vercel 
 AI_PROVIDER=openrouter
 AI_MODEL=meta/muse-ember-1.1:free
 OPENROUTER_API_KEY=YOUR_SERVER_ONLY_KEY
+# Optional: a separately managed account key for limited failover
+OPENROUTER_BACKUP_API_KEY=
 AI_CAMPAIGN_ENABLED=true
 AI_CONTEXT_SHARING_APPROVED=true
 ```
 
 These enablement values are instructions for the later owner-approved pilot, not defaults changed by implementation. An approved workspace ai_campaigns feature and a nonzero plan allowance are still necessary; see the operator steps above. No new SQL migration is required. Redeploy Vercel after updating variables. The current candidate's actual availability, privacy compatibility, latency, quality and structured-output behavior must be checked using one intentionally chosen public/synthetic project first. Candidate selection is not a quality endorsement or zero-retention guarantee.
 
-The adapter sends one non-streamed POST to https://openrouter.ai/api/v1/chat/completions, with explicit JSON schema, require_parameters=true, allow_fallbacks=false, data_collection=deny and max_price prompt/completion/request all zero. Only an explicit vendor/model:free identifier is accepted. Paid model IDs, automatic OpenRouter routers and endpoint override inputs are not supported. There is no OPENROUTER_BASE_URL or OPENROUTER_FALLBACK_MODEL configuration. If no matching privacy/JSON/free endpoint is available, fail closed; do not loosen filters silently.
+The adapter sends a non-streamed POST to https://openrouter.ai/api/v1/chat/completions, with explicit JSON schema, require_parameters=true, allow_fallbacks=false, data_collection=deny and max_price prompt/completion/request all zero. Only an explicit vendor/model:free identifier is accepted. Paid model IDs, automatic OpenRouter routers and endpoint override inputs are not supported. There is no OPENROUTER_BASE_URL or OPENROUTER_FALLBACK_MODEL configuration. If no matching privacy/JSON/free endpoint is available, fail closed; do not loosen filters silently.
+
+An optional `OPENROUTER_BACKUP_API_KEY` can hold a second account's server-side key. The same selected free model and zero-price/provider privacy restrictions apply to both keys. The backup is tried only after a primary 402/429/5xx or a transport failure; invalid credentials, invalid output, aborts and timeouts do not trigger a second request. This is operational failover, not extra model capacity: each account has its own limits and billing, and each workspace draft attempt still reserves one Actmodo usage unit. Do not share either key in chat or source control. For most early testing, one narrowly capped key is simpler; keep the second unused until the primary's availability limits are understood.
 
 Only one complete assistant response from the requested model is accepted. Refusal, tool calls, truncation, in-band error and invalid output are rejected; the shared bounds, timeout and local schema validation apply. No tools, search plugins, retries, alternate models, auto publication or participant data sharing. Free API rate limits and workspace attempt quotas are different: a failed attempt still consumes the reserved workspace unit, as with other adapters.
 
 OpenRouter model inference may involve another provider. Review the account privacy settings and the selected endpoint's terms before transmitting confidential context. The data_collection filter narrows routing according to provider policy metadata; it does not independently prove retention behavior.
 
-Verification uses synthetic injected responses and a loopback browser interceptor; the studio fixture now exercises OpenRouter generation through the real Next action and saved-draft flow without calling OpenRouter. Tests cover fixed-host/key handling, free-only model validation, zero-price/privacy/schema routing, refusal/truncation/model mismatch/error rejection and no retry. A populated key alone is not proof of a working live integration.
+Verification uses synthetic injected responses and a loopback browser interceptor; the studio fixture exercises OpenRouter generation through the real Next action and saved-draft flow without calling OpenRouter. Tests cover fixed-host/key handling, free-only model validation, zero-price/privacy/schema routing, retryable-status backup failover, no failover on invalid credentials, refusal/truncation/model mismatch/error rejection. A populated key alone is not proof of a working live integration.
 
 References: [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).
