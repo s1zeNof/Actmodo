@@ -1564,6 +1564,75 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     ).rows[0].data;
     expect(readiness14.schema_version).toBe(14);
     expect(readiness14.task_outcomes).toBe(true);
+
+    // Migration 15: campaign themes & workspace brand kit
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612120005_campaign_themes.sql",
+        "utf8",
+      ),
+    );
+    const darkTheme = {
+      preset: "dark-protocol",
+      accentColor: "#c6f432",
+      backgroundColor: "#0b0f17",
+      cardColor: "#131a27",
+      textColor: "#f1f5f9",
+      eyebrow: "Testnet Sprint",
+    };
+    await asUser(b);
+    await expect(
+      db.query("select public.set_campaign_theme($1, $2, $3::jsonb)", [
+        aw,
+        cid14,
+        JSON.stringify(darkTheme),
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await expect(
+      db.query("select public.set_workspace_brand_kit($1, $2::jsonb)", [
+        aw,
+        JSON.stringify(darkTheme),
+      ]),
+    ).rejects.toThrow(/Access denied/);
+    await asUser(a);
+    await db.query("select public.set_campaign_theme($1, $2, $3::jsonb)", [
+      aw,
+      cid14,
+      JSON.stringify(darkTheme),
+    ]);
+    await db.query("select public.set_workspace_brand_kit($1, $2::jsonb)", [
+      aw,
+      JSON.stringify(darkTheme),
+    ]);
+    // Draft theme change must NOT alter the already-published snapshot until re-published
+    await db.exec("reset role; set role anon");
+    const beforePubTheme = (
+      await db.query<{
+        data: { campaign: { theme_config?: Record<string, unknown> } };
+      }>("select public.get_published_campaign('alpha','outcome-pilot') as data")
+    ).rows[0].data;
+    expect(beforePubTheme.campaign.theme_config?.preset).toBeUndefined();
+    await asUser(a);
+    await db.query("select public.set_campaign_status($1, $2, 'published')", [
+      aw,
+      cid14,
+    ]);
+    await db.exec("reset role; set role anon");
+    const afterPubTheme = (
+      await db.query<{
+        data: { campaign: { theme_config?: { preset?: string; eyebrow?: string } } };
+      }>("select public.get_published_campaign('alpha','outcome-pilot') as data")
+    ).rows[0].data;
+    expect(afterPubTheme.campaign.theme_config?.preset).toBe("dark-protocol");
+    expect(afterPubTheme.campaign.theme_config?.eyebrow).toBe("Testnet Sprint");
+    const readiness15 = (
+      await db.query<{
+        data: { schema_version: number; campaign_themes: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(readiness15.schema_version).toBe(15);
+    expect(readiness15.campaign_themes).toBe(true);
   } finally {
     await db.close();
   }

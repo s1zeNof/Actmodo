@@ -29,6 +29,7 @@ export type Workspace = {
   plan_key: string;
   logo_path?: string | null;
   logo_url?: string | null;
+  default_theme_config?: Record<string, unknown> | null;
 };
 export type Project = {
   id: string;
@@ -60,6 +61,7 @@ export type Campaign = {
   slug: string;
   goal: string;
   summary: string;
+  theme_config?: Record<string, unknown> | null;
   status: "draft" | "published" | "archived";
   draft_source: "manual" | "template" | "ai";
   published_at: string | null;
@@ -108,6 +110,7 @@ export type PublishedCampaign = {
     slug: string;
     goal: string;
     summary: string;
+    theme_config?: Record<string, unknown> | null;
     published_at: string | null;
     revision: number;
   };
@@ -126,6 +129,7 @@ function workspaceIdentity(row: Workspace): Workspace {
     plan_key: row.plan_key,
     logo_path: row.logo_path || null,
     logo_url: workspaceLogoUrl(row.logo_path, process.env.SUPABASE_URL),
+    default_theme_config: row.default_theme_config || null,
   };
 }
 export const workspaceList = cache(async () => {

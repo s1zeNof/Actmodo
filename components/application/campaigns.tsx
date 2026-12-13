@@ -1,13 +1,31 @@
 "use client";
 import { campaignTemplates } from "../../lib/application/campaign-templates";
-import { CampaignIntro, CampaignSteps } from "./campaign-presentation";
-import { useState } from "react";
+import {
+  CampaignBanner,
+  CampaignCallout,
+  CampaignFaq,
+  CampaignIntro,
+  CampaignQuickLinks,
+  CampaignSteps,
+  CampaignThankYou,
+} from "./campaign-presentation";
+import { CampaignThemeCustomizer } from "./campaign-theme-customizer";
+import {
+  campaignThemeStyle,
+  normalizeCampaignTheme,
+  type CampaignTheme,
+} from "../../lib/application/campaign-theme";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  FileEdit,
+  MessageSquare,
+  Palette,
   Plus,
+  SlidersHorizontal,
   Trash2,
   Globe,
 } from "lucide-react";
@@ -150,6 +168,10 @@ export function CreateCampaignForm({
 export function CampaignEditor({
   workspaceId,
   workspaceSlug,
+  workspaceName,
+  workspaceLogoUrl,
+  workspaceBrandKit,
+  canManageBrandKit = false,
   projectName,
   campaign,
   initialTasks,
@@ -157,9 +179,14 @@ export function CampaignEditor({
   canEdit,
   responsePage,
   responseStats,
+  operations,
 }: {
   workspaceId: string;
   workspaceSlug: string;
+  workspaceName?: string;
+  workspaceLogoUrl?: string | null;
+  workspaceBrandKit?: Record<string, unknown> | null;
+  canManageBrandKit?: boolean;
   projectName: string;
   campaign: Campaign;
   initialTasks: CampaignTask[];
@@ -177,6 +204,7 @@ export function CampaignEditor({
     reviewed: number;
     needs_followup: number;
   } | null;
+  operations?: ReactNode;
 }) {
   const [tasks, setTasks] = useState<EditableTask[]>(
     initialTasks.map((t) => ({
@@ -192,7 +220,20 @@ export function CampaignEditor({
     goal: campaign.goal,
     summary: campaign.summary,
   });
+  const [activeTab, setActiveTab] = useState<
+    "content" | "design" | "responses" | "operations"
+  >("content");
   const [previewSize, setPreviewSize] = useState("desktop");
+  const [previewScreen, setPreviewScreen] = useState<"page" | "thankyou">(
+    "page",
+  );
+  const [theme, setTheme] = useState<CampaignTheme>(() => {
+    const raw =
+      campaign.theme_config && Object.keys(campaign.theme_config).length > 0
+        ? campaign.theme_config
+        : workspaceBrandKit;
+    return normalizeCampaignTheme(raw);
+  });
   const [dirty, setDirty] = useState(false);
   const publicPath = `/p/${workspaceSlug}/${campaign.published_slug || campaign.slug}`;
   const markDirty = () => setDirty(true);
@@ -315,7 +356,65 @@ export function CampaignEditor({
         </div>
       </section>
 
-      <div className="a-two-column">
+      <nav className="a-studio-tabs" role="tablist" aria-label="Campaign workspace sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "content"}
+          className={`a-studio-tab ${activeTab === "content" ? "active" : ""}`}
+          onClick={() => setActiveTab("content")}
+        >
+          <FileEdit size={15} /> Content &amp; tasks
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "design"}
+          className={`a-studio-tab ${activeTab === "design" ? "active" : ""}`}
+          onClick={() => setActiveTab("design")}
+        >
+          <Palette size={15} /> Design &amp; themes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "responses"}
+          className={`a-studio-tab ${activeTab === "responses" ? "active" : ""}`}
+          onClick={() => setActiveTab("responses")}
+        >
+          <MessageSquare size={15} /> Responses
+          <span className="a-studio-tab-count">
+            {responseStats?.total ?? responsePage.total}
+          </span>
+        </button>
+        {operations && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "operations"}
+            className={`a-studio-tab ${activeTab === "operations" ? "active" : ""}`}
+            onClick={() => setActiveTab("operations")}
+          >
+            <SlidersHorizontal size={15} /> Launch &amp; operations
+          </button>
+        )}
+      </nav>
+
+      {activeTab === "operations" && operations}
+
+      {(activeTab === "content" || activeTab === "design") && (
+      <div className="a-two-column a-studio-split">
+        {activeTab === "design" ? (
+          <CampaignThemeCustomizer
+            workspaceId={workspaceId}
+            campaignId={campaign.id}
+            theme={theme}
+            onChange={setTheme}
+            workspaceBrandKit={workspaceBrandKit}
+            canEdit={canEdit}
+            canManageBrandKit={canManageBrandKit}
+          />
+        ) : (
         <section className="a-card">
           <div className="a-card-heading">
             <div>
@@ -500,8 +599,9 @@ export function CampaignEditor({
             </div>
           )}
         </section>
+        )}
 
-        <div className="a-campaign-side">
+        <div className="a-campaign-side a-preview-sticky">
           <section className="a-card a-preview-card">
             <div className="a-card-heading">
               <div>
@@ -514,7 +614,7 @@ export function CampaignEditor({
             <div
               className="a-preview-controls"
               role="group"
-              aria-label="Preview width"
+              aria-label="Preview options"
             >
               {["desktop", "mobile"].map((size) => (
                 <button
@@ -527,25 +627,72 @@ export function CampaignEditor({
                   {size === "mobile" ? "Mobile" : "Desktop"}
                 </button>
               ))}
+              <button
+                type="button"
+                className="a-button secondary"
+                aria-pressed={previewScreen === "page"}
+                onClick={() => setPreviewScreen("page")}
+              >
+                Campaign page
+              </button>
+              <button
+                type="button"
+                className="a-button secondary"
+                aria-pressed={previewScreen === "thankyou"}
+                onClick={() => setPreviewScreen("thankyou")}
+              >
+                Thank-you screen
+              </button>
             </div>
-            <div className={`a-campaign-preview p-surface ${previewSize}`}>
-              <CampaignIntro {...copy} />
-              <CampaignSteps
-                preview
-                tasks={tasks.map((task, index) => ({
-                  ...task,
-                  id: String(index),
-                }))}
-              />
-              <div className="p-feedback-card">
-                <h2>Share your feedback</h2>
-                <p className="p-muted">
-                  Participants can submit their observations on the published
-                  page.
-                </p>
-              </div>
+            <div
+              className={`a-campaign-preview p-surface ${previewSize}`}
+              style={campaignThemeStyle(theme)}
+            >
+              {(workspaceLogoUrl || workspaceName) && (
+                <div className="p-pill" style={{ marginBottom: 14, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {workspaceLogoUrl && (
+                    <img src={workspaceLogoUrl} width={22} height={22} alt="" />
+                  )}
+                  <span>
+                    {workspaceName || workspaceSlug} · {projectName}
+                  </span>
+                </div>
+              )}
+              <CampaignBanner theme={theme} />
+              <CampaignIntro {...copy} eyebrow={theme.eyebrow} />
+              {previewScreen === "thankyou" ? (
+                <CampaignThankYou theme={theme} preview />
+              ) : (
+                <>
+                  <CampaignQuickLinks links={theme.quickLinks} preview />
+                  <CampaignCallout
+                    title={theme.calloutTitle}
+                    body={theme.calloutBody}
+                  />
+                  <CampaignSteps
+                    preview
+                    tasks={tasks.map((task, index) => ({
+                      ...task,
+                      id: String(index),
+                    }))}
+                  />
+                  <div className="p-feedback-card" style={{ marginTop: 18 }}>
+                    <h2>Share your feedback</h2>
+                    <p className="p-muted">
+                      Participants can submit their observations on the
+                      published page.
+                    </p>
+                  </div>
+                  <CampaignFaq items={theme.faq} />
+                </>
+              )}
             </div>
           </section>
+        </div>
+      </div>
+      )}
+
+      {activeTab === "responses" && (
           <section className="a-card">
             <div className="a-card-heading">
               <div>
@@ -734,8 +881,7 @@ export function CampaignEditor({
               )}
             </nav>
           </section>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -190,3 +190,11 @@ Responsive `/app` workspace chooser: stack action buttons (`Platform administrat
 - Replace rigid public campaign checkboxes with per-task outcome buttons (`Done`, `Got stuck` with inline blocker note, and `Skip` on optional tasks); required tasks accept either `Done` or `Got stuck` with a brief note without inflating `completed_task_ids`.
 - Show `stuck` badges/labels in Participant feedback and `Got stuck` / `Skipped` columns in Insights tables and CSV export; refine AI Campaign Builder prompt to set `required` selectively.
 - Verified locally by owner end-to-end plus 85 Playwright/PGlite tests, TypeScript and production build.
+
+## 2026-12-12 - Campaign Page Customizer & 5 Web3 themes (migration 15)
+
+- Add migration 15 (`202612120005_campaign_themes.sql`) adding `theme_config` on `campaigns`, `default_theme_config` on `workspaces`, freezing `theme_config` in `get_campaign_draft_snapshot`, and adding `set_campaign_theme` and `set_workspace_brand_kit` RPCs.
+- Add `lib/application/campaign-theme.ts` with 5 curated Web3 presets (`Clean Light`, `Dark Protocol`, `Soft Glass`, `Bold Acid`, `Warm Editorial`), strict Zod/HTTPS validation, Contrast Guard, and CSS variable generator.
+- Add `CampaignThemeCustomizer` in the campaign editor with instant Desktop/Mobile and Campaign/Thank-You Live Preview, Hero banner, Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen, and Workspace Brand Kit controls.
+- Render frozen campaign themes on public `/p/<workspaceSlug>/<campaignSlug>` pages (with automatic dark/light Actmodo wordmark switching and OpenGraph banner image support).
+- Verified 89 automated tests (including `tests/campaign-theme.spec.ts` and PGlite migration 15), TypeScript and production build locally.

@@ -20,6 +20,8 @@ import {
   ArrowUpRight,
   Sparkles,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import type { Workspace, Project, Event } from "../../lib/application/data";
 import { signOut } from "../../lib/application/actions";
@@ -46,7 +48,26 @@ export function AppShell({
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<"expanded" | "compact">(
+    "expanded",
+  );
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("actmodo.sidebarMode");
+      if (saved === "compact" || saved === "expanded") setSidebarMode(saved);
+    } catch {
+      /* Ignore storage access restrictions. */
+    }
+  }, []);
+  const updateSidebarMode = (next: "expanded" | "compact") => {
+    setSidebarMode(next);
+    try {
+      window.localStorage.setItem("actmodo.sidebarMode", next);
+    } catch {
+      /* Ignore storage access restrictions. */
+    }
+  };
   const search = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -80,7 +101,9 @@ export function AppShell({
     return () => window.removeEventListener("keydown", close);
   }, [open]);
   return (
-    <div className="a-shell">
+    <div
+      className={`a-shell ${sidebarMode === "compact" ? "compact-sidebar" : ""}`}
+    >
       {open && (
         <button
           aria-label="Close sidebar"
@@ -92,14 +115,49 @@ export function AppShell({
         id="workspace-navigation"
         className={`a-sidebar ${open ? "open" : ""}`}
       >
-        <Link className="a-brand" href={preview ? "/app/preview" : "/app"}>
-          <img
-            src="/brand/wordmark.svg"
-            alt="Actmodo"
-            width={145}
-            height={39}
-          />
-        </Link>
+        <div className="a-sidebar-head">
+          <Link className="a-brand" href={preview ? "/app/preview" : "/app"}>
+            <img
+              src="/brand/wordmark.svg"
+              alt="Actmodo"
+              width={145}
+              height={39}
+              className="a-brand-full"
+            />
+            <img
+              src="/brand/icon.svg"
+              alt="Actmodo"
+              width={32}
+              height={32}
+              className="a-brand-icon-only"
+            />
+          </Link>
+          <button
+            type="button"
+            className="a-icon-button a-sidebar-pin"
+            title={
+              sidebarMode === "compact"
+                ? "Keep sidebar expanded"
+                : "Auto-collapse sidebar to icons"
+            }
+            aria-label={
+              sidebarMode === "compact"
+                ? "Keep sidebar expanded"
+                : "Auto-collapse sidebar to icons"
+            }
+            onClick={() =>
+              updateSidebarMode(
+                sidebarMode === "compact" ? "expanded" : "compact",
+              )
+            }
+          >
+            {sidebarMode === "compact" ? (
+              <PanelLeftOpen size={16} />
+            ) : (
+              <PanelLeftClose size={16} />
+            )}
+          </button>
+        </div>
         <label className="a-workspace-select">
           <span className="a-workspace-avatar">
             {preview ? (
@@ -110,7 +168,7 @@ export function AppShell({
               current.name.slice(0, 1).toUpperCase()
             )}
           </span>
-          <span>
+          <span className="a-workspace-meta">
             <small>Workspace</small>
             <select
               aria-label="Switch workspace"
@@ -128,7 +186,7 @@ export function AppShell({
               ))}
             </select>
           </span>
-          <ChevronDown size={14} />
+          <ChevronDown size={14} className="a-workspace-chevron" />
         </label>
         <span className="a-nav-label">Your workspace</span>
         <nav aria-label="Workspace navigation">
@@ -136,22 +194,26 @@ export function AppShell({
             preview ? (
               <span
                 key={title}
+                title={title}
                 className={`a-nav-item ${title === "Overview" ? "active" : "disabled"}`}
                 aria-disabled={title !== "Overview"}
               >
                 <Icon size={18} />
-                {title}
-                {title !== "Overview" && <LockKeyhole size={12} />}
+                <span className="a-nav-text">{title}</span>
+                {title !== "Overview" && (
+                  <LockKeyhole size={12} className="a-nav-text" />
+                )}
               </span>
             ) : (
               <Link
                 onClick={() => setOpen(false)}
+                title={title}
                 className={`a-nav-item ${path === base + suffix || (suffix !== "" && path.startsWith(base + suffix + "/")) ? "active" : ""}`}
                 key={title}
                 href={base + suffix}
               >
                 <Icon size={18} />
-                {title}
+                <span className="a-nav-text">{title}</span>
               </Link>
             ),
           )}
@@ -162,20 +224,23 @@ export function AppShell({
             <span
               className="a-nav-item disabled"
               key={n.key}
+              title={n.name}
               aria-disabled="true"
             >
               <Sparkles size={16} />
-              {n.name}
-              <small>Planned</small>
+              <span className="a-nav-text">{n.name}</span>
+              <small className="a-nav-text">Planned</small>
             </span>
           ))}
         </div>
         <div className="a-sidebar-bottom">
-          <span className="a-small-badge">Private Early Access</span>
-          <p>Activate. Create. Transform.</p>
-          <a href="mailto:hello@actmodo.xyz">
-            Share feedback <ArrowUpRight size={13} />
-          </a>
+          <div className="a-sidebar-bottom-copy">
+            <span className="a-small-badge">Private Early Access</span>
+            <p>Activate. Create. Transform.</p>
+            <a href="mailto:hello@actmodo.xyz">
+              Share feedback <ArrowUpRight size={13} />
+            </a>
+          </div>
         </div>
       </aside>
       <div className="a-main">
@@ -252,6 +317,27 @@ export function AppShell({
                     ? "Local layout preview. No account session."
                     : "Private Early Access"}
                 </p>
+                <div className="a-account-pref">
+                  <small>Sidebar layout</small>
+                  <div className="a-pref-toggle" role="group" aria-label="Sidebar layout">
+                    <button
+                      type="button"
+                      className={sidebarMode === "expanded" ? "active" : ""}
+                      aria-pressed={sidebarMode === "expanded"}
+                      onClick={() => updateSidebarMode("expanded")}
+                    >
+                      Expanded
+                    </button>
+                    <button
+                      type="button"
+                      className={sidebarMode === "compact" ? "active" : ""}
+                      aria-pressed={sidebarMode === "compact"}
+                      onClick={() => updateSidebarMode("compact")}
+                    >
+                      Icons (hover)
+                    </button>
+                  </div>
+                </div>
                 {preview ? (
                   <Link href="/">Back to website</Link>
                 ) : (

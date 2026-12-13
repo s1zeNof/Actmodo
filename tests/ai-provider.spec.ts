@@ -434,3 +434,69 @@ test("OpenRouter non-429 rejections map to safe diagnostic reasons without expos
     });
   }
 });
+test("OpenRouter falls back only to explicit :free models on provider_capacity or 5xx, never on paid models or account limits", async () => {
+  const seenModels: string[] = [];
+  const provider = getCampaignProvider(
+    {
+      ...routerConfig(),
+      AI_FALLBACK_MODELS:
+        "openai/gpt-4o, openrouter/auto:free, nvidia/nemotron-3.5-super-vl:free",
+    },
+    async (_url, init) => {
+      const req = JSON.parse(String(init?.body));
+      seenModels.push(req.model);
+      if (req.model === "meta/muse-ember-1.1:free") {
+        return Response.json(
+          {
+            error: {
+              metadata: { limit_source: "upstream_provider_shared_pool" },
+            },
+          },
+          { status: 429 },
+        );
+      }
+      return Response.json({
+        model: req.model,
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify(draft) },
+          },
+        ],
+      });
+    },
+  );
+  const result = await provider.generateDraft(
+    brief,
+    new AbortController().signal,
+  );
+  expect(result).toEqual(draft);
+  expect(seenModels).toEqual([
+    "meta/muse-ember-1.1:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+  ]);
+
+  // Personal free-tier limit must never switch to a fallback model
+  const accountLimitedModels: string[] = [];
+  const limitedProvider = getCampaignProvider(
+    {
+      ...routerConfig(),
+      AI_FALLBACK_MODELS: "nvidia/nemotron-3.5-super-vl:free",
+    },
+    async (_url, init) => {
+      accountLimitedModels.push(JSON.parse(String(init?.body)).model);
+      return Response.json(
+        {
+          error: {
+            metadata: { limit_source: "openrouter_free_tier_per_minute" },
+          },
+        },
+        { status: 429 },
+      );
+    },
+  );
+  await expect(
+    limitedProvider.generateDraft(brief, new AbortController().signal),
+  ).rejects.toMatchObject({ code: "rate_limited", rateLimitReason: "free_tier" });
+  expect(accountLimitedModels).toEqual(["meta/muse-ember-1.1:free"]);
+});

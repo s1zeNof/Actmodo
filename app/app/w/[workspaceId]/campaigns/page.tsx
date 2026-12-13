@@ -1,4 +1,4 @@
-import { AiCampaignForm } from "../../../../../components/application/ai-campaign-form";
+import { CampaignCreatorTabs } from "../../../../../components/application/campaign-creator-tabs";
 import { aiConfiguration } from "../../../../../lib/ai/http-provider";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -6,7 +6,6 @@ import {
   workspaceCampaigns,
   workspaceData,
 } from "../../../../../lib/application/data";
-import { CreateCampaignForm } from "../../../../../components/application/campaigns";
 import {
   EmptyState,
   PageTitle,
@@ -100,9 +99,11 @@ export default async function CampaignsPage({
           <h2>Create a campaign</h2>
           {data.role !== "viewer" ? (
             data.projects.length ? (
-              <CreateCampaignForm
+              <CampaignCreatorTabs
                 workspaceId={workspaceId}
                 projects={data.projects}
+                aiEnabled={aiEnabled}
+                aiDisabledReason={aiDisabledReason}
               />
             ) : (
               <p>Create a project first before drafting a campaign.</p>
@@ -112,14 +113,6 @@ export default async function CampaignsPage({
               Your viewer role can read campaigns. Ask an owner, admin, or
               member to create one.
             </p>
-          )}
-          {data.role !== "viewer" && data.projects.length > 0 && (
-            <AiCampaignForm
-              workspaceId={workspaceId}
-              projects={data.projects}
-              enabled={aiEnabled}
-              disabledReason={aiDisabledReason}
-            />
           )}
         </section>
       </div>

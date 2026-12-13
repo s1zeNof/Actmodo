@@ -1,4 +1,15 @@
-import { CampaignIntro } from "../../../../components/application/campaign-presentation";
+import {
+  CampaignBanner,
+  CampaignCallout,
+  CampaignFaq,
+  CampaignIntro,
+  CampaignQuickLinks,
+} from "../../../../components/application/campaign-presentation";
+import {
+  campaignThemeStyle,
+  isDarkColor,
+  normalizeCampaignTheme,
+} from "../../../../lib/application/campaign-theme";
 import { workspaceLogoUrl } from "../../../../lib/application/logo-url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,12 +34,18 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+  const theme = normalizeCampaignTheme(data.campaign.theme_config);
+  const ogImages =
+    theme.bannerStyle === "image" && theme.bannerImageUrl
+      ? [theme.bannerImageUrl]
+      : undefined;
   return {
     title: `${data.campaign.title} — ${data.workspace_name} | Actmodo`,
     description:
       data.campaign.goal ||
       data.campaign.summary ||
       "Participate and share structured product feedback.",
+    openGraph: ogImages ? { images: ogImages } : undefined,
   };
 }
 
@@ -41,40 +58,38 @@ export default async function PublicCampaignPage({
   const data = await publishedCampaign(workspaceSlug, campaignSlug);
   if (!data) notFound();
 
+  const theme = normalizeCampaignTheme(data.campaign.theme_config);
+  const darkHeader = isDarkColor(theme.backgroundColor);
+  const logoUrl = workspaceLogoUrl(
+    data.workspace_logo_path,
+    process.env.SUPABASE_URL,
+  );
+
   return (
-    <div className="p-surface">
+    <div className="p-surface" style={campaignThemeStyle(theme)}>
       <header className="p-header">
         <div className="p-container p-header-inner">
           <Link href="/" aria-label="Actmodo home">
             <img
-              src="/brand/wordmark.svg"
+              src={darkHeader ? "/brand/wordmark-lime.svg" : "/brand/wordmark.svg"}
               alt="Actmodo"
               width={136}
               height={35}
             />
           </Link>
           <span className="p-pill">
-            {workspaceLogoUrl(
-              data.workspace_logo_path,
-              process.env.SUPABASE_URL,
-            ) && (
-              <img
-                src={workspaceLogoUrl(
-                  data.workspace_logo_path,
-                  process.env.SUPABASE_URL,
-                )!}
-                width={28}
-                height={28}
-                alt=""
-              />
-            )}
+            {logoUrl && <img src={logoUrl} width={28} height={28} alt="" />}
             {data.workspace_name} · {data.project_name}
           </span>
         </div>
       </header>
       <main className="p-container p-main">
-        <CampaignIntro {...data.campaign} />
-        <PublicCampaignForm data={data} />
+        <CampaignBanner theme={theme} />
+        <CampaignIntro {...data.campaign} eyebrow={theme.eyebrow} />
+        <CampaignQuickLinks links={theme.quickLinks} />
+        <CampaignCallout title={theme.calloutTitle} body={theme.calloutBody} />
+        <PublicCampaignForm data={data} theme={theme} />
+        <CampaignFaq items={theme.faq} />
       </main>
       <footer className="p-container p-footer">
         <span>Powered by Actmodo</span>

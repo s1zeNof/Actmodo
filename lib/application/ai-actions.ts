@@ -137,7 +137,7 @@ export async function generateCampaignDraft(
         : " Check the AI service logs before trying again.";
       if (error.rateLimitReason === "provider_capacity")
         return {
-          error: `The AI service is temporarily at capacity.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
+          error: `The AI service is temporarily under heavy load or maintenance.${wait} You can also create a campaign from a scenario while free capacity recovers; this attempt uses one workspace unit.`,
         };
       if (error.rateLimitReason === "free_tier")
         return {
@@ -163,6 +163,26 @@ export async function generateCampaignDraft(
           error:
             "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No automatic retry was made; this attempt uses one workspace unit.",
         };
+      if (error.unavailableReason === "upstream")
+        return {
+          error:
+            "The AI provider returned a temporary server error (5xx). Please try again shortly. No automatic retry was made; this attempt uses one workspace unit.",
+        };
+    }
+    if (error instanceof AiProviderError && error.code === "invalid_output") {
+      const detail =
+        error.invalidDetail === "finish_reason"
+          ? "The model stopped early or did not complete the response."
+          : error.invalidDetail === "json_parse"
+            ? "The model did not return valid JSON."
+            : error.invalidDetail === "schema_validation"
+              ? "The model response did not match the required campaign draft format."
+              : error.invalidDetail === "network"
+                ? "The connection to the AI provider was interrupted."
+                : "The provider returned an invalid draft.";
+      return {
+        error: `${detail} No automatic retry was made. This attempt counts toward the workspace allowance.`,
+      };
     }
     if (error instanceof AiProviderError && error.code === "timeout") {
       return {

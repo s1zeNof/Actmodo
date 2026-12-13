@@ -1,0 +1,549 @@
+"use client";
+import { useActionState, startTransition } from "react";
+import { Palette, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  BANNER_GRADIENTS,
+  BANNER_STYLES,
+  FONT_PAIRS,
+  RADIUS_MODES,
+  SURFACE_STYLES,
+  THEME_PRESETS,
+  normalizeCampaignTheme,
+  type BannerGradient,
+  type BannerStyle,
+  type CampaignTheme,
+  type FontPair,
+  type RadiusMode,
+  type SurfaceStyle,
+  type ThemePresetId,
+} from "../../lib/application/campaign-theme";
+import {
+  saveCampaignTheme,
+  saveWorkspaceBrandKit,
+} from "../../lib/application/theme-actions";
+import "./campaign-theme-customizer.css";
+
+export function CampaignThemeCustomizer({
+  workspaceId,
+  campaignId,
+  theme,
+  onChange,
+  workspaceBrandKit,
+  canEdit,
+  canManageBrandKit,
+}: {
+  workspaceId: string;
+  campaignId: string;
+  theme: CampaignTheme;
+  onChange: (next: CampaignTheme) => void;
+  workspaceBrandKit?: Record<string, unknown> | null;
+  canEdit: boolean;
+  canManageBrandKit: boolean;
+}) {
+  const [saveState, dispatchSave, saving] = useActionState(
+    saveCampaignTheme,
+    {},
+  );
+  const [kitState, dispatchKit, savingKit] = useActionState(
+    saveWorkspaceBrandKit,
+    {},
+  );
+
+  const update = (patch: Partial<CampaignTheme>) =>
+    onChange({ ...theme, ...patch });
+
+  const applyPreset = (presetId: ThemePresetId) => {
+    const preset = THEME_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    onChange({
+      ...theme,
+      ...preset.values,
+    });
+  };
+
+  const hasBrandKit = Boolean(
+    workspaceBrandKit && Object.keys(workspaceBrandKit).length > 0,
+  );
+
+  const submitSave = () => {
+    const fd = new FormData();
+    fd.set("workspaceId", workspaceId);
+    fd.set("campaignId", campaignId);
+    fd.set("themeJson", JSON.stringify(theme));
+    startTransition(() => dispatchSave(fd));
+  };
+
+  const submitBrandKit = () => {
+    const fd = new FormData();
+    fd.set("workspaceId", workspaceId);
+    fd.set("themeJson", JSON.stringify(theme));
+    startTransition(() => dispatchKit(fd));
+  };
+
+  return (
+    <section className="a-card a-theme-customizer">
+      <div className="a-card-heading">
+        <div>
+          <h2>
+            <Palette size={17} /> Page design &amp; themes
+          </h2>
+          <p>
+            Customize how your public campaign page looks. Changes update Live
+            preview immediately and go live when you publish.
+          </p>
+        </div>
+      </div>
+
+      <div className="a-preset-grid" role="group" aria-label="Theme presets">
+        {THEME_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            disabled={!canEdit}
+            aria-pressed={theme.preset === preset.id}
+            className={`a-preset-card ${theme.preset === preset.id ? "active" : ""}`}
+            onClick={() => applyPreset(preset.id)}
+          >
+            <span className="a-preset-swatches" aria-hidden="true">
+              <i style={{ background: preset.values.backgroundColor }} />
+              <i style={{ background: preset.values.cardColor }} />
+              <i style={{ background: preset.values.accentColor }} />
+            </span>
+            <strong>{preset.name}</strong>
+            <small>{preset.tagline}</small>
+          </button>
+        ))}
+      </div>
+
+      {canEdit && (
+        <div className="a-theme-sections">
+          <details open>
+            <summary>Colors, fonts &amp; surface</summary>
+            <div className="a-theme-grid">
+              <label className="a-color-field">
+                Accent
+                <div>
+                  <input
+                    type="color"
+                    value={theme.accentColor}
+                    onChange={(e) => update({ accentColor: e.target.value })}
+                  />
+                  <span>{theme.accentColor}</span>
+                </div>
+              </label>
+              <label className="a-color-field">
+                Background
+                <div>
+                  <input
+                    type="color"
+                    value={theme.backgroundColor}
+                    onChange={(e) =>
+                      update({ backgroundColor: e.target.value })
+                    }
+                  />
+                  <span>{theme.backgroundColor}</span>
+                </div>
+              </label>
+              <label className="a-color-field">
+                Card surface
+                <div>
+                  <input
+                    type="color"
+                    value={theme.cardColor}
+                    onChange={(e) => update({ cardColor: e.target.value })}
+                  />
+                  <span>{theme.cardColor}</span>
+                </div>
+              </label>
+              <label className="a-color-field">
+                Text
+                <div>
+                  <input
+                    type="color"
+                    value={theme.textColor}
+                    onChange={(e) => update({ textColor: e.target.value })}
+                  />
+                  <span>{theme.textColor}</span>
+                </div>
+              </label>
+              <label>
+                Typography
+                <select
+                  value={theme.fontPair}
+                  onChange={(e) =>
+                    update({ fontPair: e.target.value as FontPair })
+                  }
+                >
+                  {FONT_PAIRS.map((font) => (
+                    <option key={font} value={font}>
+                      {font === "space"
+                        ? "Space Grotesk + Inter"
+                        : font === "inter"
+                          ? "Clean Inter"
+                          : font === "mono"
+                            ? "Protocol Mono + Inter"
+                            : "Editorial Serif + Inter"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Corners
+                <select
+                  value={theme.radius}
+                  onChange={(e) =>
+                    update({ radius: e.target.value as RadiusMode })
+                  }
+                >
+                  {RADIUS_MODES.map((r) => (
+                    <option key={r} value={r}>
+                      {r === "sharp"
+                        ? "Sharp"
+                        : r === "rounded"
+                          ? "Rounded"
+                          : "Pill / Soft"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Card style
+                <select
+                  value={theme.surfaceStyle}
+                  onChange={(e) =>
+                    update({ surfaceStyle: e.target.value as SurfaceStyle })
+                  }
+                >
+                  {SURFACE_STYLES.map((s) => (
+                    <option key={s} value={s}>
+                      {s === "bordered"
+                        ? "Bordered"
+                        : s === "elevated"
+                          ? "Soft shadow"
+                          : "Frosted glass"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="a-theme-note">
+              Contrast Guard automatically adjusts button and muted text colors
+              for legibility.
+            </p>
+          </details>
+
+          <details>
+            <summary>Hero banner &amp; label</summary>
+            <div className="a-theme-stack">
+              <label>
+                Badge label above title (optional)
+                <input
+                  maxLength={40}
+                  value={theme.eyebrow}
+                  placeholder="Community campaign"
+                  onChange={(e) => update({ eyebrow: e.target.value })}
+                />
+              </label>
+              <label>
+                Hero banner (16:9)
+                <select
+                  value={theme.bannerStyle}
+                  onChange={(e) =>
+                    update({ bannerStyle: e.target.value as BannerStyle })
+                  }
+                >
+                  {BANNER_STYLES.map((b) => (
+                    <option key={b} value={b}>
+                      {b === "none"
+                        ? "No banner"
+                        : b === "gradient"
+                          ? "Styled gradient banner"
+                          : "Custom HTTPS image"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {theme.bannerStyle === "gradient" && (
+                <label>
+                  Gradient preset
+                  <select
+                    value={theme.bannerGradient}
+                    onChange={(e) =>
+                      update({
+                        bannerGradient: e.target.value as BannerGradient,
+                      })
+                    }
+                  >
+                    {BANNER_GRADIENTS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {theme.bannerStyle === "image" && (
+                <label>
+                  Banner image URL (https://)
+                  <input
+                    type="url"
+                    maxLength={400}
+                    value={theme.bannerImageUrl}
+                    placeholder="https://yourproject.xyz/campaign-banner.png"
+                    onChange={(e) => update({ bannerImageUrl: e.target.value })}
+                  />
+                </label>
+              )}
+            </div>
+          </details>
+
+          <details>
+            <summary>Extra blocks (Quick links, Callout, Mini FAQ)</summary>
+            <div className="a-theme-stack">
+              <div className="a-theme-subblock">
+                <div className="a-theme-subhead">
+                  <strong>Quick links ({theme.quickLinks.length}/3)</strong>
+                  {theme.quickLinks.length < 3 && (
+                    <button
+                      type="button"
+                      className="a-button secondary"
+                      onClick={() =>
+                        update({
+                          quickLinks: [
+                            ...theme.quickLinks,
+                            { label: "Open app", url: "https://" },
+                          ],
+                        })
+                      }
+                    >
+                      <Plus size={13} /> Add link
+                    </button>
+                  )}
+                </div>
+                {theme.quickLinks.map((link, i) => (
+                  <div className="a-theme-row" key={i}>
+                    <input
+                      maxLength={40}
+                      placeholder="Label (e.g. Open testnet)"
+                      value={link.label}
+                      onChange={(e) =>
+                        update({
+                          quickLinks: theme.quickLinks.map((item, idx) =>
+                            idx === i
+                              ? { ...item, label: e.target.value }
+                              : item,
+                          ),
+                        })
+                      }
+                    />
+                    <input
+                      type="url"
+                      maxLength={300}
+                      placeholder="https://..."
+                      value={link.url}
+                      onChange={(e) =>
+                        update({
+                          quickLinks: theme.quickLinks.map((item, idx) =>
+                            idx === i ? { ...item, url: e.target.value } : item,
+                          ),
+                        })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="a-icon-btn"
+                      aria-label="Remove link"
+                      onClick={() =>
+                        update({
+                          quickLinks: theme.quickLinks.filter(
+                            (_, idx) => idx !== i,
+                          ),
+                        })
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="a-theme-subblock">
+                <strong>Info / context callout</strong>
+                <input
+                  maxLength={80}
+                  placeholder="Callout heading (optional)"
+                  value={theme.calloutTitle}
+                  onChange={(e) => update({ calloutTitle: e.target.value })}
+                />
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  placeholder="Highlight a deadline, test focus, or how your team uses feedback..."
+                  value={theme.calloutBody}
+                  onChange={(e) => update({ calloutBody: e.target.value })}
+                />
+              </div>
+
+              <div className="a-theme-subblock">
+                <div className="a-theme-subhead">
+                  <strong>Mini FAQ ({theme.faq.length}/4)</strong>
+                  {theme.faq.length < 4 && (
+                    <button
+                      type="button"
+                      className="a-button secondary"
+                      onClick={() =>
+                        update({
+                          faq: [...theme.faq, { question: "", answer: "" }],
+                        })
+                      }
+                    >
+                      <Plus size={13} /> Add FAQ
+                    </button>
+                  )}
+                </div>
+                {theme.faq.map((item, i) => (
+                  <div className="a-theme-faq-item" key={i}>
+                    <div className="a-theme-row">
+                      <input
+                        maxLength={120}
+                        placeholder="Question"
+                        value={item.question}
+                        onChange={(e) =>
+                          update({
+                            faq: theme.faq.map((q, idx) =>
+                              idx === i
+                                ? { ...q, question: e.target.value }
+                                : q,
+                            ),
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="a-icon-btn"
+                        aria-label="Remove FAQ"
+                        onClick={() =>
+                          update({
+                            faq: theme.faq.filter((_, idx) => idx !== i),
+                          })
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={400}
+                      placeholder="Short, clear answer"
+                      value={item.answer}
+                      onChange={(e) =>
+                        update({
+                          faq: theme.faq.map((q, idx) =>
+                            idx === i ? { ...q, answer: e.target.value } : q,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </details>
+
+          <details>
+            <summary>Custom Thank-You screen</summary>
+            <div className="a-theme-stack">
+              <label>
+                Thank-you heading
+                <input
+                  maxLength={80}
+                  placeholder="Thank you for participating"
+                  value={theme.thankYouTitle}
+                  onChange={(e) => update({ thankYouTitle: e.target.value })}
+                />
+              </label>
+              <label>
+                Thank-you message
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  placeholder="Your feedback goes directly to our product team."
+                  value={theme.thankYouMessage}
+                  onChange={(e) => update({ thankYouMessage: e.target.value })}
+                />
+              </label>
+              <div className="a-theme-row">
+                <input
+                  maxLength={40}
+                  placeholder="Next-step button (e.g. Join Telegram)"
+                  value={theme.thankYouCtaLabel}
+                  onChange={(e) => update({ thankYouCtaLabel: e.target.value })}
+                />
+                <input
+                  type="url"
+                  maxLength={300}
+                  placeholder="https://t.me/..."
+                  value={theme.thankYouCtaUrl}
+                  onChange={(e) => update({ thankYouCtaUrl: e.target.value })}
+                />
+              </div>
+            </div>
+          </details>
+
+          <div className="a-theme-actions">
+            <button
+              type="button"
+              className="a-button"
+              disabled={saving}
+              onClick={submitSave}
+            >
+              {saving ? "Saving design…" : "Save page design"}
+            </button>
+            {hasBrandKit && (
+              <button
+                type="button"
+                className="a-button secondary"
+                onClick={() =>
+                  onChange(normalizeCampaignTheme(workspaceBrandKit))
+                }
+              >
+                Apply workspace Brand Kit
+              </button>
+            )}
+            {canManageBrandKit && (
+              <button
+                type="button"
+                className="a-button secondary"
+                disabled={savingKit}
+                onClick={submitBrandKit}
+              >
+                <Sparkles size={14} />{" "}
+                {savingKit ? "Saving kit…" : "Save as workspace Brand Kit"}
+              </button>
+            )}
+          </div>
+          {saveState.error && (
+            <p className="a-message error" role="status">
+              {saveState.error}
+            </p>
+          )}
+          {saveState.success && (
+            <p className="a-message success" role="status">
+              {saveState.success}
+            </p>
+          )}
+          {kitState.error && (
+            <p className="a-message error" role="status">
+              {kitState.error}
+            </p>
+          )}
+          {kitState.success && (
+            <p className="a-message success" role="status">
+              {kitState.success}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -44,17 +44,13 @@ export default async function CampaignDetailPage({
           </Link>
         }
       />
-      <CampaignOperations
-        workspaceId={workspaceId}
-        campaign={detail.campaign}
-        tasks={detail.tasks}
-        responses={detail.responseStats?.total || 0}
-        canEdit={data.role !== "viewer"}
-        now={Date.now()}
-      />
       <CampaignEditor
         workspaceId={workspaceId}
         workspaceSlug={data.workspace.slug}
+        workspaceName={data.workspace.name}
+        workspaceLogoUrl={data.workspace.logo_url || null}
+        workspaceBrandKit={data.workspace.default_theme_config || null}
+        canManageBrandKit={data.role === "owner" || data.role === "admin"}
         projectName={projectName}
         campaign={detail.campaign}
         initialTasks={detail.tasks}
@@ -62,6 +58,16 @@ export default async function CampaignDetailPage({
         responsePage={detail.responsePage}
         responseStats={detail.responseStats}
         canEdit={data.role !== "viewer"}
+        operations={
+          <CampaignOperations
+            workspaceId={workspaceId}
+            campaign={detail.campaign}
+            tasks={detail.tasks}
+            responses={detail.responseStats?.total || 0}
+            canEdit={data.role !== "viewer"}
+            now={Date.now()}
+          />
+        }
       />
     </>
   );

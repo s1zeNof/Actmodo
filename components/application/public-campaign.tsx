@@ -1,13 +1,23 @@
 "use client";
 import { useActionState, startTransition, useState, useEffect } from "react";
-import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import type { PublishedCampaign } from "../../lib/application/data";
+import {
+  DEFAULT_CAMPAIGN_THEME,
+  type CampaignTheme,
+} from "../../lib/application/campaign-theme";
 import type { TaskOutcome } from "../../lib/application/validation";
-import { CampaignSteps } from "./campaign-presentation";
+import { CampaignSteps, CampaignThankYou } from "./campaign-presentation";
 import { submitCampaignEntry } from "../../lib/application/actions";
 import { analyticsEvent } from "../../lib/analytics/client";
 
-export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
+export function PublicCampaignForm({
+  data,
+  theme = DEFAULT_CAMPAIGN_THEME,
+}: {
+  data: PublishedCampaign;
+  theme?: CampaignTheme;
+}) {
   const [outcomes, setOutcomes] = useState<Record<string, TaskOutcome>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [state, dispatch, pending] = useActionState(submitCampaignEntry, {});
@@ -37,11 +47,7 @@ export function PublicCampaignForm({ data }: { data: PublishedCampaign }) {
 
   if (state.success) {
     return (
-      <div className="p-success-card" role="status">
-        <CheckCircle2 size={28} />
-        <h2>Thank you for participating</h2>
-        <p>{state.success}</p>
-      </div>
+      <CampaignThankYou theme={theme} fallbackMessage={state.success} />
     );
   }
 
