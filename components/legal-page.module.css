@@ -1,0 +1,58 @@
+﻿.page {
+  background: #f7f9fc;
+  color: #111827;
+  min-height: 100vh;
+}
+.header {
+  width: min(1080px, calc(100% - 40px));
+  margin: auto;
+  padding: 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.header a,
+.content a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.content {
+  width: min(760px, calc(100% - 40px));
+  margin: 24px auto 64px;
+  background: #fff;
+  border: 1px solid #e5eaf0;
+  border-radius: 24px;
+  padding: clamp(22px, 5vw, 56px);
+}
+.content h1 {
+  font-family: var(--font-space), sans-serif;
+  font-size: clamp(2.2rem, 6vw, 3.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.content h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.025em;
+  margin: 30px 0 10px;
+}
+.content p,
+.content li {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #475569;
+  margin: 12px 0;
+}
+.content ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+.date {
+  font-size: 0.9rem !important;
+}
+.page a:focus-visible {
+  outline: 2px solid #668608;
+  outline-offset: 5px;
+  border-radius: 3px;
+}

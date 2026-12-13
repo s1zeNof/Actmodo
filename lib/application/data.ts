@@ -1,5 +1,9 @@
 import "server-only";
-import { workspaceLogoUrl } from "./logo-url";
+import { userAvatarUrl, workspaceLogoUrl } from "./logo-url";
+import {
+  PROFILE_LANGUAGE_CODES,
+  type ProfileLanguageCode,
+} from "./profile-validation";
 import { responseQuery } from "./responses";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -193,7 +197,7 @@ export const workspaceData = cache(async (id: string) => {
         .eq("workspace_id", id),
       access.db
         .from("profiles")
-        .select("display_name")
+        .select("*")
         .eq("id", access.user.id)
         .maybeSingle(),
       access.db
@@ -216,6 +220,11 @@ export const workspaceData = cache(async (id: string) => {
       ? []
       : (features.data as { feature_key: string; enabled: boolean }[]),
     displayName: profile.data?.display_name || "Your account",
+    username: (profile.data?.username as string | null | undefined) || null,
+    avatarUrl: userAvatarUrl(
+      profile.data?.avatar_path as string | null | undefined,
+      process.env.SUPABASE_URL,
+    ),
     plan: checked(plan) as {
       project_limit: number;
       member_limit: number;
@@ -349,3 +358,114 @@ export const publishedCampaign = cache(
     return data as PublishedCampaign;
   },
 );
+
+export type AccountWorkspaceSummary = Workspace & {
+  role: string;
+};
+
+export type ConnectedIdentity = {
+  id: string;
+  provider: string;
+  created_at?: string | null;
+  last_sign_in_at?: string | null;
+};
+
+export type AccountProfile = {
+  userId: string;
+  email: string;
+  displayName: string;
+  username: string;
+  bio: string;
+  language: ProfileLanguageCode;
+  timezone: string;
+  avatarUrl: string | null;
+  profileVisibility: "private" | "public";
+  memberSince: string;
+  lastSignInAt: string | null;
+  workspaces: AccountWorkspaceSummary[];
+  identities: ConnectedIdentity[];
+  hasPasswordAuth: boolean;
+  migrationReady: boolean;
+};
+
+export const accountProfile = cache(async (): Promise<AccountProfile> => {
+  const { db, user } = await requireUser();
+  const [profileRes, workspacesRes, membershipsRes] = await Promise.all([
+    db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    db.from("workspaces").select("*").order("created_at"),
+    db
+      .from("workspace_memberships")
+      .select("workspace_id,role")
+      .eq("user_id", user.id),
+  ]);
+
+  const roleByWorkspace = new Map<string, string>(
+    ((membershipsRes.data || []) as { workspace_id: string; role: string }[]).map(
+      (m) => [m.workspace_id, m.role],
+    ),
+  );
+  const workspaces = ((workspacesRes.data || []) as Workspace[])
+    .map(workspaceIdentity)
+    .map((ws) => ({
+      ...ws,
+      role: roleByWorkspace.get(ws.id) || "member",
+    }));
+
+  const row = (profileRes.data || {}) as Record<string, unknown>;
+  const fallbackName =
+    (typeof user.user_metadata?.full_name === "string" &&
+      user.user_metadata.full_name.trim()) ||
+    (typeof user.user_metadata?.name === "string" &&
+      user.user_metadata.name.trim()) ||
+    (user.email ? user.email.split("@")[0] : "Your account");
+
+  const identities: ConnectedIdentity[] = Array.isArray(user.identities)
+    ? user.identities.map((id) => ({
+        id: id.identity_id || id.id,
+        provider: id.provider,
+        created_at: id.created_at ?? null,
+        last_sign_in_at: id.last_sign_in_at ?? null,
+      }))
+    : [];
+
+  const providers = Array.isArray(user.app_metadata?.providers)
+    ? (user.app_metadata.providers as string[])
+    : identities.map((i) => i.provider);
+
+  return {
+    userId: user.id,
+    email: user.email || "",
+    displayName:
+      typeof row.display_name === "string" && row.display_name.trim()
+        ? row.display_name
+        : fallbackName,
+    username: typeof row.username === "string" ? row.username : "",
+    bio: typeof row.bio === "string" ? row.bio : "",
+    language: PROFILE_LANGUAGE_CODES.includes(
+      row.language as ProfileLanguageCode,
+    )
+      ? (row.language as ProfileLanguageCode)
+      : "en",
+    timezone:
+      typeof row.timezone === "string" && row.timezone.trim()
+        ? row.timezone
+        : "UTC",
+    avatarUrl: userAvatarUrl(
+      typeof row.avatar_path === "string" ? row.avatar_path : null,
+      process.env.SUPABASE_URL,
+    ),
+    profileVisibility: row.profile_visibility === "public" ? "public" : "private",
+    memberSince:
+      (typeof row.created_at === "string" && row.created_at) ||
+      user.created_at ||
+      new Date().toISOString(),
+    lastSignInAt: user.last_sign_in_at ?? null,
+    workspaces,
+    identities,
+    hasPasswordAuth: providers.includes("email") || identities.length === 0,
+    migrationReady:
+      !profileRes.data ||
+      "username" in row ||
+      "avatar_path" in row,
+  };
+});

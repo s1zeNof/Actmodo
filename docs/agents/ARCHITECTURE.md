@@ -74,3 +74,10 @@ Migration 9 adds private.audience_rows (no client grant), public.audience_annota
 ## Campaign Operations
 
 Migration 10 adds campaign start/end/pause/limit and copy-request metadata. set_campaign_intake and duplicate_campaign are tenant/writer guarded; existing publish/get-public/submit functions enforce readiness and time/cap boundaries. SQL time gates are request-time, with write checks after the campaign lock. Client panel and actions reuse ActionForm/requireWorkspace, explicit UTC parsing and review confirmation. Existing public form renders closed states without participant writes. No background scheduler or service-role/API dependency.
+
+## Account Profile & Identity Foundation (P2.7a — 2026-12-13)
+
+- Reuses a single Supabase Auth account (`auth.users`) and `public.profiles` for both Workspace Users and future Participant mode (`P2.7b`).
+- Migration 17 (`supabase/migrations/202612130002_account_profile.sql`) adds `username` (case-insensitive unique, reserved-word protected), `bio`, `language`, `timezone`, `avatar_path`, `profile_visibility` (`private` by default) and `updated_at`, plus a dedicated `user-avatars` Storage bucket (`512 KB` max WebP) scoped strictly to `auth.uid()` via `can_manage_user_avatar`.
+- All profile writes execute through narrow `security definer` RPCs (`update_my_profile`, `set_my_avatar`) requiring `public.has_early_access()`; direct table writes remain denied by RLS so privileged tables/fields (`platform_admins`, `early_access`, `workspace_memberships`, AI quotas) cannot be mutated by users.
+- `/app/profile` is workspace-independent and renders real workspace memberships, real Supabase Auth identities, email confirmation flow, password management, and global session sign-out without exposing demo data or unsafe cascading account deletion.

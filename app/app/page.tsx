@@ -38,6 +38,9 @@ export default async function AppPage() {
         <Link className="a-button" href="/app/onboarding">
           Create workspace
         </Link>
+        <Link className="a-button secondary" href="/app/profile">
+          My profile
+        </Link>
         <Link className="a-text-link" href="/app/invitations">
           Your invitations
         </Link>

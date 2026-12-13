@@ -4,6 +4,29 @@
 
 
 
+
+## 2026-12-13 ? Legal pages, personal export and controlled account closure
+
+Implemented locally, awaiting owner review before commit/push:
+- Public /privacy and /terms with canonical metadata, sitemap entries and links in landing footer, login, campaign footer/consent area and profile security.
+- GET /app/profile/export uses requireUser (verified Auth + Early Access), explicit account metadata allowlist and export_my_personal_data scoped to auth.uid(). Private no-store JSON attachment; own profile/memberships, latest 200 own audit events and latest 50 own closure requests. Participant submissions and other users' records are excluded.
+- New migration 19: 202612130004_account_privacy.sql, sequentially after profile_languages. Own-request SELECT RLS, checked request/cancel RPCs, active-workspace sole-owner blockers, unique active request and workspace/account locking. SQL never deletes Auth accounts, workspaces or team audit history.
+- Profile lists blocking workspaces by name/slug and links to their team page. Otherwise DELETE plus checkbox records a request. Pending/reviewed requests can be cancelled by their owner.
+- /app/admin/deletion-requests requires platform-admin authorization, paginates active requests and records manual triage via Mark reviewed. This action does not complete deletion. Operators must recheck identity, current sole ownership and retention before processing through the support procedure.
+- Missing migration fails closed for closure and returns an unavailable export response; existing profile editing remains usable.
+- Verified npx tsc --noEmit, production build and npm test (97 passing tests). New Playwright browser/loopback tests cover legal routes/canonical/sitemap and private authenticated export headers; PGlite executes migrations 1?19 and verifies cross-user export isolation, bounded audit history, owner blocking, request idempotency, own cancellation and admin/anon boundaries.
+- Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
+
+## Latest update — 13 December 2026 (P2.7a Account Profile & KB compression, uncommitted)
+
+- Pushed `cf5e633` to `main`: custom sidebar Workspace Switcher, wider root page scrollbar (`13px`), global real-activity `TopProgressBar`, Vercel-safe `4.5mb` Server Action body limit, and adaptive Sharp KB compression (`normalizeBanner` 4 MB input → ~80–350 KB WebP; `normalizeAvatar` 256×256 WebP ~10–40 KB).
+- Implemented **P2.7a — Account Profile & Identity Foundation** (currently uncommitted, awaiting owner review before commit/push):
+  - Migration 17 (`supabase/migrations/202612130002_account_profile.sql`): extends existing `public.profiles` (`username` unique/reserved-checked, `bio`, `language`, `timezone`, `avatar_path`, `profile_visibility` defaulting to `'private'`, `updated_at`), adds `user-avatars` bucket with user-scoped Storage RLS, narrow `update_my_profile` and `set_my_avatar` RPCs, and updates `mvp_readiness()` to `schema_version: 17`.
+  - Route `/app/profile` (`app/app/profile/page.tsx`, `components/application/profile-view.tsx`, `lib/application/profile-actions.ts`, `lib/application/profile-validation.ts`): Overview, Personal Information + avatar upload/remove, real My Workspaces with membership roles, real Connected Accounts (Supabase Auth identities), Preferences, and Security & Privacy (email change via Auth confirmation, password update, sign out current/all sessions, private-by-default & controlled deletion notice).
+  - Upgraded `AppShell` user menu (sidebar footer + topbar avatar) with real avatar rendering and quick links (`My profile`, `Account settings`, `My workspaces`, `Platform admin`, `Sign out`).
+  - Verified with `npx tsc --noEmit`, `94/94` Playwright + PGlite tests (including new `tests/account-profile.spec.ts`), and `npm run build`.
+  - Hosted Supabase migrations 16 & 17 and production acceptance on `www.actmodo.com` remain owner-verified steps.
+
 ## Latest reconciliation ? 13 December 2026, after c08e24d
 
 This entry supersedes earlier P2.6 proposal, public-goal and failed-unit notes.

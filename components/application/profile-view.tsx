@@ -1,0 +1,747 @@
+"use client";
+import type { ClosureState } from "../../lib/application/account-privacy";
+import { AccountPrivacyControls } from "./account-privacy-controls";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  startTransition,
+} from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Globe,
+  KeyRound,
+  Link2,
+  Lock,
+  LogOut,
+  Mail,
+  Plus,
+  Shield,
+  Sliders,
+  Trash2,
+  Upload,
+  User,
+} from "lucide-react";
+import type { AccountProfile } from "../../lib/application/data";
+import {
+  COMMON_TIMEZONES,
+  PROFILE_LANGUAGES,
+  type ProfileLanguageCode,
+} from "../../lib/application/profile-validation";
+import { BioText } from "./rich-text";
+import {
+  removeProfileAvatar,
+  requestEmailChange,
+  signOutAllSessions,
+  updatePassword,
+  updateProfile,
+  uploadProfileAvatar,
+} from "../../lib/application/profile-actions";
+import { signOut } from "../../lib/application/actions";
+import "./profile.css";
+
+function formatMemberDate(iso: string) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function providerLabel(provider: string) {
+  if (provider === "google") return "Google";
+  if (provider === "discord") return "Discord";
+  if (provider === "email") return "Email & password";
+  return provider.charAt(0).toUpperCase() + provider.slice(1);
+}
+
+export function ProfileView({
+  profile,
+  isPlatformAdmin,
+  closure,
+}: {
+  closure: ClosureState;
+  profile: AccountProfile;
+  isPlatformAdmin: boolean;
+}) {
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [username, setUsername] = useState(profile.username);
+  const [bio, setBio] = useState(profile.bio);
+  const [language, setLanguage] = useState<ProfileLanguageCode>(
+    profile.language,
+  );
+  const [timezone, setTimezone] = useState(profile.timezone);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
+  const [clientAvatarError, setClientAvatarError] = useState<string | null>(
+    null,
+  );
+  const [sidebarMode, setSidebarMode] = useState<"expanded" | "compact">(
+    "expanded",
+  );
+
+  const [profileState, dispatchProfile, savingProfile] = useActionState(
+    updateProfile,
+    {},
+  );
+  const [avatarState, dispatchAvatar, uploadingAvatar] = useActionState(
+    uploadProfileAvatar,
+    {},
+  );
+  const [removeState, dispatchRemove, removingAvatar] = useActionState(
+    removeProfileAvatar,
+    {},
+  );
+  const [emailState, dispatchEmail, savingEmail] = useActionState(
+    requestEmailChange,
+    {},
+  );
+  const [passwordState, dispatchPassword, savingPassword] = useActionState(
+    updatePassword,
+    {},
+  );
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("actmodo.sidebarMode");
+      if (saved === "compact" || saved === "expanded") setSidebarMode(saved);
+    } catch {
+      /* Ignore storage restrictions */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (avatarState.url) {
+      setAvatarUrl(avatarState.url);
+      setClientAvatarError(null);
+    }
+  }, [avatarState.url]);
+
+  useEffect(() => {
+    if (removeState.success) {
+      setAvatarUrl(null);
+    }
+  }, [removeState.success]);
+
+  const updateSidebarPreference = (next: "expanded" | "compact") => {
+    setSidebarMode(next);
+    try {
+      window.localStorage.setItem("actmodo.sidebarMode", next);
+    } catch {
+      /* Ignore storage restrictions */
+    }
+  };
+
+  const handleAvatarSelect = (file?: File | null) => {
+    if (!file) return;
+    setClientAvatarError(null);
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setClientAvatarError("Choose a PNG, JPEG or WebP image.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setClientAvatarError("Choose an image smaller than 4 MB.");
+      return;
+    }
+    const fd = new FormData();
+    fd.set("avatar", file);
+    startTransition(() => dispatchAvatar(fd));
+  };
+
+  const timezoneOptions = COMMON_TIMEZONES.includes(
+    timezone as (typeof COMMON_TIMEZONES)[number],
+  )
+    ? [...COMMON_TIMEZONES]
+    : [timezone, ...COMMON_TIMEZONES];
+
+  const primaryWorkspace = profile.workspaces[0];
+
+  return (
+    <main className="a-profile-shell" id="app-content">
+      <header className="a-profile-topbar">
+        <div className="a-profile-topbar-left">
+          <Link href="/app" aria-label="Actmodo workspaces">
+            <img
+              src="/brand/wordmark.svg"
+              alt="Actmodo"
+              width={134}
+              height={34}
+            />
+          </Link>
+        </div>
+        <div className="a-profile-topbar-actions">
+          {primaryWorkspace ? (
+            <Link
+              className="a-button secondary"
+              href={`/app/w/${primaryWorkspace.id}`}
+            >
+              <ArrowLeft size={14} /> Back to {primaryWorkspace.name}
+            </Link>
+          ) : (
+            <Link className="a-button secondary" href="/app">
+              <ArrowLeft size={14} /> Workspaces
+            </Link>
+          )}
+          {isPlatformAdmin && (
+            <Link className="a-button secondary" href="/app/admin">
+              <Shield size={14} /> Platform admin
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {!profile.migrationReady && (
+        <p className="a-message error" role="status">
+          Profile fields require migration 17 (
+          <code>202612130002_account_profile.sql</code>) in Supabase. Apply it
+          before saving username, bio, timezone, or avatar changes.
+        </p>
+      )}
+
+      {/* Overview */}
+      <section className="a-profile-hero" id="overview">
+        <div className="a-profile-hero-banner" aria-hidden="true" />
+        <div className="a-profile-hero-body">
+          <div className="a-profile-hero-main">
+            <div className="a-profile-avatar-lg">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={displayName} width={84} height={84} />
+              ) : (
+                displayName.slice(0, 1).toUpperCase()
+              )}
+            </div>
+            <div className="a-profile-hero-copy">
+              <h1>{displayName}</h1>
+              <span className="a-profile-handle">
+                {username ? `@${username}` : profile.email}
+              </span>
+              {bio && (
+                <p className="a-profile-bio">
+                  <BioText text={bio} />
+                </p>
+              )}
+              <div className="a-profile-badges">
+                <span className="a-profile-meta-pill">
+                  <CheckCircle2 size={12} /> Private Early Access
+                </span>
+                {isPlatformAdmin && (
+                  <span className="a-profile-meta-pill">
+                    <Shield size={12} /> Platform Admin
+                  </span>
+                )}
+                <span className="a-profile-meta-pill neutral">
+                  <Calendar size={12} /> Member since{" "}
+                  {formatMemberDate(profile.memberSince)}
+                </span>
+                <span className="a-profile-meta-pill neutral">
+                  <Lock size={12} /> Profile private
+                </span>
+              </div>
+            </div>
+          </div>
+          <a className="a-button secondary" href="#personal">
+            Edit profile
+          </a>
+        </div>
+      </section>
+
+      <div className="a-profile-layout">
+        <nav className="a-profile-nav" aria-label="Profile sections">
+          <a href="#personal">
+            <User size={15} /> Personal info
+          </a>
+          <a href="#workspaces">
+            <Building2 size={15} /> My workspaces
+          </a>
+          <a href="#connected">
+            <Link2 size={15} /> Connected accounts
+          </a>
+          <a href="#preferences">
+            <Sliders size={15} /> Preferences
+          </a>
+          <a href="#security">
+            <Shield size={15} /> Security &amp; privacy
+          </a>
+        </nav>
+
+        <div className="a-profile-sections">
+          {/* Personal Information */}
+          <section className="a-profile-card" id="personal">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>Personal information</h2>
+                <p>
+                  Your personal identity across Actmodo. Plans, AI units and
+                  limits stay scoped to each workspace.
+                </p>
+              </div>
+            </div>
+
+            <div className="a-avatar-row">
+              <div
+                className="a-profile-avatar-lg"
+                style={{ width: 56, height: 56, fontSize: 22 }}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" width={56} height={56} />
+                ) : (
+                  displayName.slice(0, 1).toUpperCase()
+                )}
+              </div>
+              <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 200 }}>
+                <div className="a-avatar-actions">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      handleAvatarSelect(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="a-button secondary"
+                    disabled={uploadingAvatar}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={14} />{" "}
+                    {uploadingAvatar ? "Uploading…" : "Upload avatar"}
+                  </button>
+                  {avatarUrl && (
+                    <form action={dispatchRemove}>
+                      <button
+                        type="submit"
+                        className="a-button secondary"
+                        disabled={removingAvatar}
+                      >
+                        <Trash2 size={14} />{" "}
+                        {removingAvatar ? "Removing…" : "Remove"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+                <span className="a-profile-hint">
+                  PNG, JPEG or WebP up to 4 MB. Automatically compressed to a
+                  lightweight 256×256 WebP avatar.
+                </span>
+                {(clientAvatarError || avatarState.error || removeState.error) && (
+                  <p className="a-message error" role="status">
+                    {clientAvatarError || avatarState.error || removeState.error}
+                  </p>
+                )}
+                {(avatarState.success || removeState.success) && (
+                  <p className="a-message success" role="status">
+                    {avatarState.success || removeState.success}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <form
+              className="a-profile-form"
+              action={dispatchProfile}
+              aria-busy={savingProfile}
+            >
+              <div className="a-profile-grid-2">
+                <label>
+                  Display name
+                  <input
+                    name="displayName"
+                    required
+                    minLength={1}
+                    maxLength={80}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Username
+                  <input
+                    name="username"
+                    maxLength={30}
+                    placeholder="e.g. alex_builder"
+                    value={username}
+                    onChange={(e) =>
+                      setUsername(e.target.value.toLowerCase().replace(/\s+/g, ""))
+                    }
+                  />
+                  <span className="a-profile-hint">
+                    3–30 lowercase letters, numbers, hyphens or underscores.
+                    Unique across Actmodo.
+                  </span>
+                </label>
+              </div>
+
+              <label>
+                Short bio ({bio.length}/280)
+                <textarea
+                  name="bio"
+                  rows={3}
+                  maxLength={280}
+                  placeholder="Founder, product tester, community builder..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                />
+              </label>
+
+              <div className="a-profile-grid-2">
+                <label>
+                  Language
+                  <select
+                    name="language"
+                    value={language}
+                    onChange={(e) =>
+                      setLanguage(e.target.value as ProfileLanguageCode)
+                    }
+                  >
+                    {PROFILE_LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="a-profile-hint">
+                    Saved as your account language preference. Full localized UI
+                    is planned.
+                  </span>
+                </label>
+                <label>
+                  Timezone
+                  <select
+                    name="timezone"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                  >
+                    {timezoneOptions.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {profileState.error && (
+                <p className="a-message error" role="status">
+                  {profileState.error}
+                </p>
+              )}
+              {profileState.success && (
+                <p className="a-message success" role="status">
+                  {profileState.success}
+                </p>
+              )}
+
+              <div className="a-profile-actions-row">
+                <button
+                  type="submit"
+                  className="a-button"
+                  disabled={savingProfile}
+                >
+                  {savingProfile ? "Saving…" : "Save profile"}
+                </button>
+              </div>
+            </form>
+
+            <hr className="a-profile-divider" />
+
+            <form
+              className="a-profile-form"
+              action={dispatchEmail}
+              aria-busy={savingEmail}
+            >
+              <label>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Mail size={13} /> Account email
+                </span>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  maxLength={254}
+                  defaultValue={profile.email}
+                />
+                <span className="a-profile-hint">
+                  Sends a secure Supabase Auth confirmation link. In Private
+                  Early Access, your new email must also be approved for Early
+                  Access before confirming.
+                </span>
+              </label>
+              {emailState.error && (
+                <p className="a-message error" role="status">
+                  {emailState.error}
+                </p>
+              )}
+              {emailState.success && (
+                <p className="a-message success" role="status">
+                  {emailState.success}
+                </p>
+              )}
+              <div className="a-profile-actions-row">
+                <button
+                  type="submit"
+                  className="a-button secondary"
+                  disabled={savingEmail}
+                >
+                  {savingEmail ? "Sending confirmation…" : "Request email change"}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* My Workspaces */}
+          <section className="a-profile-card" id="workspaces">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>My workspaces ({profile.workspaces.length})</h2>
+                <p>
+                  Workspaces you belong to. Billing plans, AI request allowances
+                  and campaign quotas are managed per workspace.
+                </p>
+              </div>
+              <div className="a-profile-actions-row">
+                <Link className="a-button secondary" href="/app/invitations">
+                  Invitations
+                </Link>
+                <Link className="a-button" href="/app/onboarding">
+                  <Plus size={14} /> Create workspace
+                </Link>
+              </div>
+            </div>
+
+            {profile.workspaces.length === 0 ? (
+              <p className="a-profile-hint">
+                You are not a member of any workspace yet. Create one or accept
+                an invitation.
+              </p>
+            ) : (
+              <div className="a-profile-ws-list">
+                {profile.workspaces.map((ws) => (
+                  <div className="a-profile-ws-row" key={ws.id}>
+                    <div className="a-profile-ws-left">
+                      <span className="a-workspace-avatar">
+                        {ws.logo_url ? (
+                          <img src={ws.logo_url} alt="" width={36} height={36} />
+                        ) : (
+                          ws.name.slice(0, 1).toUpperCase()
+                        )}
+                      </span>
+                      <div className="a-profile-ws-copy">
+                        <strong>{ws.name}</strong>
+                        <small>
+                          {ws.slug} · plan: {ws.plan_key}
+                        </small>
+                      </div>
+                    </div>
+                    <div className="a-profile-ws-right">
+                      <span className="a-role-pill">{ws.role}</span>
+                      <Link
+                        className="a-button secondary"
+                        href={`/app/w/${ws.id}`}
+                      >
+                        Open <ArrowUpRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Connected Accounts */}
+          <section className="a-profile-card" id="connected">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>Connected accounts</h2>
+                <p>
+                  Authentication providers currently linked to your single
+                  Actmodo account.
+                </p>
+              </div>
+            </div>
+
+            <div className="a-identity-list">
+              {profile.identities.length > 0 ? (
+                profile.identities.map((identity) => (
+                  <div className="a-identity-row" key={identity.id}>
+                    <div className="a-identity-provider">
+                      <Globe size={15} />
+                      <span>{providerLabel(identity.provider)}</span>
+                    </div>
+                    <span className="a-identity-meta">
+                      Connected
+                      {identity.created_at
+                        ? ` · ${formatMemberDate(identity.created_at)}`
+                        : ""}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="a-identity-row">
+                  <div className="a-identity-provider">
+                    <Mail size={15} />
+                    <span>Email authentication</span>
+                  </div>
+                  <span className="a-identity-meta">{profile.email}</span>
+                </div>
+              )}
+            </div>
+            <p className="a-profile-hint">
+              Self-service linking or unlinking of additional OAuth identities
+              will be added once multi-provider verification flows are enabled.
+            </p>
+          </section>
+
+          {/* Preferences */}
+          <section className="a-profile-card" id="preferences">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>Preferences</h2>
+                <p>
+                  Interface behavior stored for your browser, alongside your
+                  profile language and timezone above.
+                </p>
+              </div>
+            </div>
+
+            <div className="a-privacy-box">
+              <strong>Sidebar layout</strong>
+              <p>
+                Choose whether the workspace sidebar stays fully expanded or
+                collapses to icons and expands smoothly on hover.
+              </p>
+              <div
+                className="a-pref-toggle"
+                role="group"
+                aria-label="Sidebar layout"
+                style={{ maxWidth: 280, marginTop: 6 }}
+              >
+                <button
+                  type="button"
+                  className={sidebarMode === "expanded" ? "active" : ""}
+                  aria-pressed={sidebarMode === "expanded"}
+                  onClick={() => updateSidebarPreference("expanded")}
+                >
+                  Expanded
+                </button>
+                <button
+                  type="button"
+                  className={sidebarMode === "compact" ? "active" : ""}
+                  aria-pressed={sidebarMode === "compact"}
+                  onClick={() => updateSidebarPreference("compact")}
+                >
+                  Icons (hover)
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Security & Privacy */}
+          <section className="a-profile-card" id="security">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>Security &amp; privacy</h2>
+                <p>
+                  Manage your password, active sessions, and personal data
+                  boundaries.
+                </p>
+              </div>
+            </div>
+
+            {profile.hasPasswordAuth && (
+              <form
+                className="a-profile-form"
+                action={dispatchPassword}
+                aria-busy={savingPassword}
+              >
+                <div className="a-profile-grid-2">
+                  <label>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <KeyRound size={13} /> New password
+                    </span>
+                    <input
+                      type="password"
+                      name="password"
+                      minLength={10}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      placeholder="At least 10 characters"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Confirm new password
+                    <input
+                      type="password"
+                      name="confirmPassword"
+                      minLength={10}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      placeholder="Repeat new password"
+                      required
+                    />
+                  </label>
+                </div>
+                {passwordState.error && (
+                  <p className="a-message error" role="status">
+                    {passwordState.error}
+                  </p>
+                )}
+                {passwordState.success && (
+                  <p className="a-message success" role="status">
+                    {passwordState.success}
+                  </p>
+                )}
+                <div className="a-profile-actions-row">
+                  <button
+                    type="submit"
+                    className="a-button secondary"
+                    disabled={savingPassword}
+                  >
+                    {savingPassword ? "Updating…" : "Update password"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <hr className="a-profile-divider" />
+
+            <div className="a-privacy-box">
+              <strong>Sessions</strong>
+              <p>
+                {profile.lastSignInAt
+                  ? `Last sign-in: ${new Date(profile.lastSignInAt).toUTCString()}`
+                  : "Active authenticated session."}
+              </p>
+              <div className="a-profile-actions-row" style={{ marginTop: 6 }}>
+                <form action={signOut}>
+                  <button type="submit" className="a-button secondary">
+                    <LogOut size={14} /> Sign out this device
+                  </button>
+                </form>
+                <form action={signOutAllSessions}>
+                  <button type="submit" className="a-button secondary">
+                    <LogOut size={14} /> Sign out all sessions
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <AccountPrivacyControls closure={closure} />
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}

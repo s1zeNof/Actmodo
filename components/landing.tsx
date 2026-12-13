@@ -1106,7 +1106,7 @@ export default function Landing() {
           <span>
             © {new Date().getFullYear()} Actmodo. Built for what’s next.
           </span>
-          <span>Privacy & terms: available before public launch.</span>
+          <span><a href="/privacy">Privacy Policy</a> ? <a href="/terms">Terms of Service</a></span>
           <span className="footer-status">
             <span className="live-dot" /> Building in progress
           </span>

@@ -12,5 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: publicUrl("/web3-campaign-analytics") },
         { url: publicUrl("/actmodo-vs-galxe") },
         { url: publicUrl("/actmodo-vs-zealy") },
+        { url: publicUrl("/privacy") },
+        { url: publicUrl("/terms") },
       ];
 }

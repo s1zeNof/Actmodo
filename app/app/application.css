@@ -2479,3 +2479,123 @@ button.a-workspace-select.open {
 .a-workspace-menu-footer:hover {
   background: #f4f8ec;
 }
+
+/* Sidebar user profile menu & avatar image */
+.a-user-avatar {
+  overflow: hidden;
+}
+.a-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.a-user-avatar-sm {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.a-sidebar-user-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+.a-sidebar-user-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid #e2e7da;
+  background: #ffffff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.a-sidebar-user-btn:hover {
+  border-color: #c2d49e;
+  background: #fbfdf8;
+}
+.a-sidebar-user-btn.open {
+  border-color: #8ab032;
+  box-shadow: 0 0 0 3px #c6f43240;
+}
+.a-sidebar-user-meta {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+}
+.a-sidebar-user-meta strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-sidebar-user-meta small {
+  font-size: 10px;
+  color: #7b8573;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-user-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 214px;
+  z-index: 50;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #d9e3c8;
+  box-shadow: 0 16px 36px #1118271f;
+  display: grid;
+  gap: 2px;
+}
+.a-user-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.a-user-menu-item:hover {
+  background: #f2f7e8;
+  color: #111827;
+}
+.a-user-menu-signout {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid #edf2e5;
+}
+.a-user-menu-item.danger {
+  color: #a63d33;
+}
+.a-user-menu-item.danger:hover {
+  background: #fdf2f2;
+  color: #8c261c;
+}
+@media (min-width: 961px) {
+  .a-shell.compact-sidebar .a-sidebar:not(:hover):not(:focus-within) .a-sidebar-user-meta {
+    display: none;
+  }
+  .a-shell.compact-sidebar .a-sidebar:not(:hover):not(:focus-within) .a-sidebar-user-btn {
+    justify-content: center;
+    padding: 5px;
+  }
+}

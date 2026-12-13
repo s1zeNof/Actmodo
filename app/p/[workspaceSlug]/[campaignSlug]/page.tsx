@@ -91,7 +91,7 @@ export default async function PublicCampaignPage({
         <CampaignFaq items={theme.faq} />
       </main>
       <footer className="p-container p-footer">
-        <span>Powered by Actmodo</span>
+        <span>Powered by Actmodo ? <Link href="/privacy">Privacy Policy</Link> ? <Link href="/terms">Terms of Service</Link></span>
         <Link href="/" target="_blank" rel="noopener noreferrer">
           Learn about Actmodo <ArrowUpRight size={14} />
         </Link>

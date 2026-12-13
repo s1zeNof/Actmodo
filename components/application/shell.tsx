@@ -24,6 +24,9 @@ import {
   PanelLeftOpen,
   Check,
   Plus,
+  User,
+  Building2,
+  Shield,
 } from "lucide-react";
 import type { Workspace, Project, Event } from "../../lib/application/data";
 import { signOut } from "../../lib/application/actions";
@@ -35,6 +38,8 @@ export function AppShell({
   projects,
   events,
   name,
+  username = null,
+  avatarUrl = null,
   preview = false,
   platformAdmin = false,
 }: {
@@ -44,6 +49,8 @@ export function AppShell({
   projects: Project[];
   events: Event[];
   name: string;
+  username?: string | null;
+  avatarUrl?: string | null;
   preview?: boolean;
   platformAdmin?: boolean;
 }) {
@@ -51,7 +58,9 @@ export function AppShell({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [wsOpen, setWsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const wsRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const [sidebarMode, setSidebarMode] = useState<"expanded" | "compact">(
     "expanded",
   );
@@ -110,6 +119,26 @@ export function AppShell({
       document.removeEventListener("keydown", onKey);
     };
   }, [wsOpen]);
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (
+        userMenuRef.current &&
+        !userMenuRef.current.contains(e.target as Node)
+      ) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [userMenuOpen]);
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => {
@@ -310,6 +339,89 @@ export function AppShell({
           ))}
         </div>
         <div className="a-sidebar-bottom">
+          {!preview && (
+            <div className="a-sidebar-user-wrap" ref={userMenuRef}>
+              <button
+                type="button"
+                className={`a-sidebar-user-btn ${userMenuOpen ? "open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-label="Open account menu"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+              >
+                <span className="a-user-avatar a-user-avatar-sm">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="" width={30} height={30} />
+                  ) : (
+                    name.slice(0, 1).toUpperCase()
+                  )}
+                </span>
+                <span className="a-sidebar-user-meta">
+                  <strong>{name}</strong>
+                  <small>{username ? `@${username}` : "Account profile"}</small>
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={`a-workspace-chevron ${userMenuOpen ? "open" : ""}`}
+                />
+              </button>
+              {userMenuOpen && (
+                <div className="a-user-menu" role="menu" aria-label="Account">
+                  <Link
+                    href="/app/profile"
+                    role="menuitem"
+                    className="a-user-menu-item"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setOpen(false);
+                    }}
+                  >
+                    <User size={14} /> My profile
+                  </Link>
+                  <Link
+                    href="/app/profile#security"
+                    role="menuitem"
+                    className="a-user-menu-item"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setOpen(false);
+                    }}
+                  >
+                    <Settings size={14} /> Account settings
+                  </Link>
+                  <Link
+                    href="/app"
+                    role="menuitem"
+                    className="a-user-menu-item"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setOpen(false);
+                    }}
+                  >
+                    <Building2 size={14} /> My workspaces
+                  </Link>
+                  {platformAdmin && (
+                    <Link
+                      href="/app/admin"
+                      role="menuitem"
+                      className="a-user-menu-item"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setOpen(false);
+                      }}
+                    >
+                      <Shield size={14} /> Platform admin
+                    </Link>
+                  )}
+                  <form action={signOut} className="a-user-menu-signout">
+                    <button type="submit" className="a-user-menu-item danger">
+                      <LogOut size={14} /> Sign out
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
           <div className="a-sidebar-bottom-copy">
             <span className="a-small-badge">Private Early Access</span>
             <p>Activate. Create. Transform.</p>
@@ -383,7 +495,13 @@ export function AppShell({
             <details className="a-popover">
               <summary aria-label="Account menu">
                 <span className="a-user-avatar">
-                  {preview ? "P" : name.slice(0, 1).toUpperCase()}
+                  {preview ? (
+                    "P"
+                  ) : avatarUrl ? (
+                    <img src={avatarUrl} alt="" width={34} height={34} />
+                  ) : (
+                    name.slice(0, 1).toUpperCase()
+                  )}
                 </span>
               </summary>
               <div className="a-popover-content">
@@ -391,7 +509,9 @@ export function AppShell({
                 <p>
                   {preview
                     ? "Local layout preview. No account session."
-                    : "Private Early Access"}
+                    : username
+                      ? `@${username} · Private Early Access`
+                      : "Private Early Access"}
                 </p>
                 <div className="a-account-pref">
                   <small>Sidebar layout</small>
@@ -418,8 +538,10 @@ export function AppShell({
                   <Link href="/">Back to website</Link>
                 ) : (
                   <>
+                    <Link href="/app/profile">My profile</Link>
+                    <Link href="/app/profile#security">Account settings</Link>
+                    <Link href="/app">My workspaces</Link>
                     <Link href="/app/invitations">Your invitations</Link>
-                    <Link href="/app/onboarding">Create workspace</Link>
                     {platformAdmin && (
                       <Link href="/app/admin">Platform administration</Link>
                     )}

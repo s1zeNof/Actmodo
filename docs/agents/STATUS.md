@@ -2,6 +2,15 @@
 
 Updated: 2026-12-13 (Europe/Kyiv).
 
+## 2026-12-13 — P2.7a Account Profile & KB Image Compression (local, awaiting review)
+
+- Pushed `cf5e633` to `main`: Workspace Switcher, wider root scrollbar, global `TopProgressBar`, Vercel-safe `4.5mb` body limit, and adaptive Sharp KB compression for banners/logos/avatars.
+- Implemented **P2.7a — Account Profile & Identity Foundation** locally (ready for owner review before commit/push):
+  - Migration 17 (`supabase/migrations/202612130002_account_profile.sql`) extending `public.profiles` + `user-avatars` Storage bucket/RLS + `update_my_profile` & `set_my_avatar` RPCs (`schema_version: 17`).
+  - Workspace-independent `/app/profile` route (`app/app/profile/page.tsx`, `components/application/profile-view.tsx`) and upgraded `AppShell` user dropdown menu with real avatar support.
+  - Added `tests/account-profile.spec.ts` covering validation, `normalizeAvatar`, and PGlite Migration 17 RLS/isolation/privilege-escalation checks (**94/94** tests passing).
+- Pending owner action for hosted production: apply migrations 16 and 17 in Supabase SQL Editor and complete production QA on `www.actmodo.com`.
+
 ## 2026-12-13 — P2.5 polish, P2.6 Interactive Campaign Engine & Studio UX
 
 - Completed **P2.5 polish** and **P2.6 Interactive Campaign Engine** (`supabase/migrations/202612130001_interactive_blocks.sql`, migration 16):
@@ -176,3 +185,17 @@ Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998a
 ## 2026-12-13 ? Documentation audit after c08e24d
 
 Compared the owner-supplied Gemini discussion with Git history and code. P2.6 had been recorded, but handoff/roadmap still called it proposed. Updated these plus AGENTS.md, GEMINI.md and AI drafting documentation. Recorded rich text, task links, 2000-character goal, 25-task cap, failed-unit refunds, UTC picker/countdown, banner limits and draft recovery. Custom workspace picker/root-scrollbar changes are uncommitted; top-progress work is also present. Hosted SQL status and production QA remain unverified. No application code changed or checks rerun in this documentation audit.
+
+## 2026-12-13 ? Legal pages, personal export and controlled account closure
+
+Implemented locally, awaiting owner review before commit/push:
+- Public /privacy and /terms with canonical metadata, sitemap entries and links in landing footer, login, campaign footer/consent area and profile security.
+- GET /app/profile/export uses requireUser (verified Auth + Early Access), explicit account metadata allowlist and export_my_personal_data scoped to auth.uid(). Private no-store JSON attachment; own profile/memberships, latest 200 own audit events and latest 50 own closure requests. Participant submissions and other users' records are excluded.
+- New migration 19: 202612130004_account_privacy.sql, sequentially after profile_languages. Own-request SELECT RLS, checked request/cancel RPCs, active-workspace sole-owner blockers, unique active request and workspace/account locking. SQL never deletes Auth accounts, workspaces or team audit history.
+- Profile lists blocking workspaces by name/slug and links to their team page. Otherwise DELETE plus checkbox records a request. Pending/reviewed requests can be cancelled by their owner.
+- /app/admin/deletion-requests requires platform-admin authorization, paginates active requests and records manual triage via Mark reviewed. This action does not complete deletion. Operators must recheck identity, current sole ownership and retention before processing through the support procedure.
+- Missing migration fails closed for closure and returns an unavailable export response; existing profile editing remains usable.
+- Verified npx tsc --noEmit, production build and npm test (97 passing tests). New Playwright browser/loopback tests cover legal routes/canonical/sitemap and private authenticated export headers; PGlite executes migrations 1?19 and verifies cross-user export isolation, bounded audit history, owner blocking, request idempotency, own cancellation and admin/anon boundaries.
+- Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
+
+Terms closure wording clarified: requests made by email may require confirmation through the account email.

@@ -86,6 +86,88 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
+const BIO_TOKEN_RE =
+  /(\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|https:\/\/[^\s<)]+|(?<![@\w/.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|xyz|io|org|net|app|dev|ai|co|me|gg|eth|so|uk|ua|de|fr|es|pl|ch|network|finance|cloud|site|tech|pro|club|fun)(?:\/[^\s<>()[\]]*)?))/gi;
+
+function renderBioLine(line: string, lineKey: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  BIO_TOKEN_RE.lastIndex = 0;
+
+  while ((match = BIO_TOKEN_RE.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      out.push(line.slice(lastIndex, match.index));
+    }
+    const [full, , mdLabel, mdUrl, bareDomain] = match;
+    const key = `${lineKey}-${match.index}`;
+
+    if (mdLabel && mdUrl) {
+      out.push(
+        <a
+          key={key}
+          href={mdUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="a-bio-link"
+        >
+          {mdLabel}
+        </a>,
+      );
+    } else if (full.toLowerCase().startsWith("https://")) {
+      const { clean, trailing } = trimTrailingPunctuation(full);
+      out.push(
+        <a
+          key={key}
+          href={clean}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="a-bio-link"
+        >
+          {clean}
+        </a>,
+      );
+      if (trailing) out.push(trailing);
+    } else if (bareDomain) {
+      const { clean, trailing } = trimTrailingPunctuation(bareDomain);
+      out.push(
+        <a
+          key={key}
+          href={`https://${clean}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="a-bio-link"
+        >
+          {clean}
+        </a>,
+      );
+      if (trailing) out.push(trailing);
+    } else {
+      out.push(full);
+    }
+    lastIndex = match.index + full.length;
+  }
+
+  if (lastIndex < line.length) {
+    out.push(line.slice(lastIndex));
+  }
+  return out;
+}
+
+export function BioText({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/);
+  return (
+    <>
+      {lines.map((line, index) => (
+        <span key={index}>
+          {renderBioLine(line, `b${index}`)}
+          {index < lines.length - 1 && <br />}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function RichTextarea({
   value,
   onChange,

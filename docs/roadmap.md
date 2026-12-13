@@ -87,3 +87,8 @@ Public Solutions navigation now connects campaign management, testnet feedback, 
 ## Execution update ? 13 December 2026
 
 P2.5 polish and P2.6 Quiz/Poll/Rating, AI generation and participant resume are implemented in c08e24d. Release acceptance remains pending against hosted schema and production. Next engineering scope is Refine with AI, followed by P2.6b evidence/bug reports and block insights. Drag-and-drop remains unconfirmed. See the latest handoff for code, working-tree and hosted-status distinctions.
+
+### P2.7a — Account Profile & Identity Foundation (Implemented locally; migration 17 pending hosted apply)
+
+- Single Supabase Auth account extended with workspace-independent `/app/profile` (`username`, `bio`, `language`, `timezone`, lightweight `256×256` WebP avatar), real My Workspaces with roles, real Connected Accounts, Preferences, Security & Privacy, and sidebar/topbar account dropdown menu.
+- Prepared cleanly for future `P2.7b` (Participant Profile / My Campaigns, private by default), `P2.7c` (Referral Program & one-time workspace AI unit rewards), and `P3` (Billing, Subscriptions & Admin Promo Codes).

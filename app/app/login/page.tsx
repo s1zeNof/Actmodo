@@ -82,6 +82,7 @@ export default async function Login({
           Open the link in the same browser. Need help?{" "}
           <a href="mailto:hello@actmodo.xyz">Contact the team.</a>
         </p>
+        <p className="a-form-note"><Link href="/privacy">Privacy Policy</Link> ? <Link href="/terms">Terms of Service</Link></p>
         <Link className="a-text-link" href="/">
           Back to the website
         </Link>

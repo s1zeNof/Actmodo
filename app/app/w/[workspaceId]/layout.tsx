@@ -18,6 +18,8 @@ export default async function WorkspaceLayout({
       projects={data.projects}
       events={data.events}
       name={data.displayName}
+      username={data.username}
+      avatarUrl={data.avatarUrl}
       platformAdmin={await platformAdminStatus()}
     >
       {children}
