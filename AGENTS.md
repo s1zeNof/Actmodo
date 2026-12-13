@@ -47,3 +47,7 @@ Campaign Operations now requires migration 10; read docs/campaign-operations.md.
 ## Latest handoff ? 13 December 2026
 
 Read the context reconciliation in docs/AGENT-HANDOFF.md before relying on older provider or P2.5 notes above. Gemini provider use is owner-reported. P2.5 is implemented in commits 998ad3b and 5366a62; hosted migrations 14/15 and deployment QA need confirmation. Migration 12 was previously verified. Explicit OpenRouter model fallback is now implemented; inspect current adapter policy. P2.6/P2.6b remain proposals.
+
+## Current implementation update ? 13 December 2026
+
+Follow the latest reconciliation after c08e24d in docs/AGENT-HANDOFF.md. P2.6 interactive blocks are implemented; public goal fallback is removed. Migration 16 refunds failed AI reservations. Refine with AI and P2.6b remain pending. Workspace switcher, wider root scrollbar and top-progress changes are currently uncommitted. Hosted migration/version and production acceptance still require confirmation.

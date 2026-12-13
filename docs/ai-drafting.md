@@ -50,7 +50,7 @@ Inspect any existing `ai_pilot` plan before reusing it. Do not increase the shar
 
 `begin_campaign_generation` locks the workspace, checks writer membership/project scope/feature/campaign cap and atomically reserves a unit. The request UUID is bound to creator, workspace and project. Duplicate requests do not reserve twice or trigger another provider call. Completed requests return their existing campaign; failed/in-progress attempts require an explicit new attempt.
 
-`complete_campaign_generation` accepts only the creator's active reservation, creates the campaign transactionally and labels the source `ai`. `fail_campaign_generation` marks a reserved attempt failed. Failures and ambiguous save/network outcomes retain the reserved unit because provider usage may already have occurred. Reservations expire for completion after two minutes. No automatic quota refunds, retry worker or paid billing integration is implemented.
+`complete_campaign_generation` accepts only the creator's active reservation, creates the campaign transactionally and labels the source `ai`. `fail_campaign_generation` marks a reserved attempt failed. Failed attempts release their linked reservation through migration 16 when fail_campaign_generation executes. Ambiguous network/save outcomes require request-state reconciliation before assuming a refund. Reservations expire for completion after two minutes. No automatic quota refunds, retry worker or paid billing integration is implemented.
 
 ## Verification and remaining launch work
 
@@ -89,3 +89,7 @@ OpenRouter model inference may involve another provider. Review the account priv
 Verification uses synthetic injected responses and a loopback browser interceptor; the studio fixture exercises OpenRouter generation through the real Next action and saved-draft flow without calling OpenRouter. Tests cover fixed-host/key handling, free-only model validation, zero-price/privacy/schema routing, temporary-server-failure backup failover, no failover on invalid credentials or account rate/credit limits, refusal/truncation/model mismatch/error rejection. A populated key alone is not proof of a working live integration.
 
 References: [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+
+## Current accounting and limits ? 13 December 2026
+
+Migration 16 links requests to usage events and releases the linked unit when fail_campaign_generation marks a reserved request failed. Successful requests consume one unit. Confirm the latest hosted migration before promising refunds. Earlier failed-attempt charging notes are historical. Goal input is now bounded at 2,000 characters, with up to 25 campaign tasks. Refine with AI is pending and has no implemented billing flow yet.

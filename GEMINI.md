@@ -60,3 +60,7 @@ For local run: `npm run dev`, then `http://127.0.0.1:3000/app`. Do not use `/app
 ## 13 December 2026 ? Agent context reconciliation
 
 Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998ad3b and 5366a62. Updated docs/AGENT-HANDOFF.md with implemented P2.5 scope, owner-reported Gemini use, pending hosted checks, intro privacy discrepancy and proposed P2.6/P2.6b scope. External service and competitor claims remain unverified in this review.
+
+## Current implementation update ? 13 December 2026
+
+Follow the latest reconciliation after c08e24d in docs/AGENT-HANDOFF.md. P2.6 interactive blocks are implemented; public goal fallback is removed. Migration 16 refunds failed AI reservations. Refine with AI and P2.6b remain pending. Workspace switcher, wider root scrollbar and top-progress changes are currently uncommitted. Hosted migration/version and production acceptance still require confirmation.

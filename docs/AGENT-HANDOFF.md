@@ -3,6 +3,33 @@
 **Start here when changing agents.** Repository: `https://github.com/s1zeNof/Actmodo`, branch `main`. Local project: `D:\My IT Projects\Actmodo`.
 
 
+
+## Latest reconciliation ? 13 December 2026, after c08e24d
+
+This entry supersedes earlier P2.6 proposal, public-goal and failed-unit notes.
+
+Confirmed in repository commit c08e24d:
+- P2.5 polish and P2.6 interactive Quiz, Poll and Rating editors/rendering, AI block generation, participant progress/resume and Brand Kit inheritance are implemented.
+- CampaignIntro now renders summary only. The earlier public goal-fallback discrepancy is resolved.
+- Campaign goal supports 2,000 characters and campaigns support up to 25 tasks. These are current bounds, not admin-configurable plan settings.
+- Migration 16 (202612130001_interactive_blocks.sql) adds interactive configuration and AI reservation linkage. begin_campaign_generation reserves one unit; fail_campaign_generation releases its linked usage event while recording failed status. Hosted behavior depends on the applied SQL version.
+- Rich text supports bold, italic, code, HTTPS links and automatic HTTPS URL linking. Task action buttons support up to 10 links with primary/secondary style, ordering and new-tab controls.
+- Banner uploads accept PNG/JPEG/WebP up to 5 MB; current normalization uses a 1600 x 1200 bounding box and a 2 MB normalized-output limit. Do not copy earlier chat claims about fixed 1600 x 500 output without checking the implementation.
+- Draft recovery is implemented in the campaign editor. Review its actual persistence scope before promising recovery of every theme/customizer change.
+- UTC calendar picker offers quick date actions and local-time explanation. Public campaigns have a deadline countdown, themed task-note styling and an animated unavailable/waiting page.
+- Shared status/changelog already record the interactive release, but the latest rich-text, refund and UX details were incomplete. Gemini reported 91 passing tests, TypeScript and build for this release. This documentation audit did not rerun those checks.
+
+Current uncommitted working tree:
+- Custom workspace switcher in components/application/shell.tsx and app/app/application.css.
+- Wider root scrollbar styling in app/globals.css.
+- Top-progress component and root-layout changes also exist. They are outside the final pasted status report; inspect before claiming verified behavior or committing.
+- src/ remains untracked. Treat private sources as excluded from staging.
+
+Next work and external acceptance:
+- Refine with AI is a requested next capability, not implemented by this handoff. P2.6b evidence uploads, structured bug reports and block-level analytics remain pending. Drag-and-drop ordering is not confirmed.
+- Hosted application of the latest migration 16, migrations 14/15 readiness and production end-to-end acceptance are not established by this repository audit.
+- Gemini suggested rerunning an edited migration 16. Compare hosted schema/version first; use a new forward migration for additional changes to an already deployed migration.
+
 ## Context reconciliation ? 13 December 2026
 
 Read this update before older provider and P2.5 status notes.

@@ -5,6 +5,7 @@ import { SITE_URL, IS_PREVIEW } from "../lib/site";
 import { Suspense } from "react";
 import Snowfall from "../components/snowfall";
 import { Analytics } from "../components/analytics";
+import { TopProgressBar } from "../components/top-progress-bar";
 import { GTM_ID, GA4_ID } from "../lib/analytics/config";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
@@ -47,6 +48,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.variable} ${space.variable}`}>
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         {children}
         <Snowfall />
         <Suspense fallback={null}>

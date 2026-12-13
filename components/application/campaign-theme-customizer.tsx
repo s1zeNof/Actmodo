@@ -109,8 +109,8 @@ export function CampaignThemeCustomizer({
       setClientBannerError("Choose a PNG, JPEG or WebP image.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setClientBannerError("Choose an image smaller than 5 MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setClientBannerError("Choose an image smaller than 4 MB.");
       return;
     }
     const fd = new FormData();
@@ -384,7 +384,7 @@ export function CampaignThemeCustomizer({
                         <Upload size={14} />{" "}
                         {uploadingBanner
                           ? "Uploading banner…"
-                          : "Upload banner from device (PNG/JPEG/WebP, max 5 MB)"}
+                          : "Upload banner from device (PNG/JPEG/WebP, max 4 MB)"}
                       </button>
                       {(clientBannerError || bannerState.error) && (
                         <p className="a-message error" role="status">

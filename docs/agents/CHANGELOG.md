@@ -219,3 +219,7 @@ Responsive `/app` workspace chooser: stack action buttons (`Platform administrat
 ## 13 December 2026 ? Agent context reconciliation
 
 Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998ad3b and 5366a62. Updated docs/AGENT-HANDOFF.md with implemented P2.5 scope, owner-reported Gemini use, pending hosted checks, intro privacy discrepancy and proposed P2.6/P2.6b scope. External service and competitor claims remain unverified in this review.
+
+## 2026-12-13 ? Documentation audit after c08e24d
+
+Compared the owner-supplied Gemini discussion with Git history and code. P2.6 had been recorded, but handoff/roadmap still called it proposed. Updated these plus AGENTS.md, GEMINI.md and AI drafting documentation. Recorded rich text, task links, 2000-character goal, 25-task cap, failed-unit refunds, UTC picker/countdown, banner limits and draft recovery. Custom workspace picker/root-scrollbar changes are uncommitted; top-progress work is also present. Hosted SQL status and production QA remain unverified. No application code changed or checks rerun in this documentation audit.

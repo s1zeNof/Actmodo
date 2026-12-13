@@ -22,6 +22,8 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Check,
+  Plus,
 } from "lucide-react";
 import type { Workspace, Project, Event } from "../../lib/application/data";
 import { signOut } from "../../lib/application/actions";
@@ -48,6 +50,8 @@ export function AppShell({
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [wsOpen, setWsOpen] = useState(false);
+  const wsRef = useRef<HTMLDivElement>(null);
   const [sidebarMode, setSidebarMode] = useState<"expanded" | "compact">(
     "expanded",
   );
@@ -89,6 +93,23 @@ export function AppShell({
       href: `${base}/projects/${p.id}`,
     })),
   ].filter((r) => r.title.toLowerCase().includes(query.toLowerCase()));
+  useEffect(() => {
+    if (!wsOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (wsRef.current && !wsRef.current.contains(e.target as Node)) {
+        setWsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setWsOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [wsOpen]);
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => {
@@ -158,36 +179,91 @@ export function AppShell({
             )}
           </button>
         </div>
-        <label className="a-workspace-select">
-          <span className="a-workspace-avatar">
-            {preview ? (
-              <LockKeyhole size={18} />
-            ) : current.logo_url ? (
-              <img src={current.logo_url} alt="" width={36} height={36} />
-            ) : (
-              current.name.slice(0, 1).toUpperCase()
-            )}
-          </span>
-          <span className="a-workspace-meta">
-            <small>Workspace</small>
-            <select
-              aria-label="Switch workspace"
-              value={current.id}
-              disabled={preview}
-              onChange={(e) => {
-                setOpen(false);
-                router.push(`/app/w/${e.target.value}`);
-              }}
+        <div className="a-workspace-switcher" ref={wsRef}>
+          <button
+            type="button"
+            className={`a-workspace-select ${wsOpen ? "open" : ""}`}
+            aria-label="Switch workspace"
+            aria-haspopup="listbox"
+            aria-expanded={wsOpen}
+            disabled={preview}
+            onClick={() => setWsOpen((prev) => !prev)}
+          >
+            <span className="a-workspace-avatar">
+              {preview ? (
+                <LockKeyhole size={18} />
+              ) : current.logo_url ? (
+                <img src={current.logo_url} alt="" width={36} height={36} />
+              ) : (
+                current.name.slice(0, 1).toUpperCase()
+              )}
+            </span>
+            <span className="a-workspace-meta">
+              <small>Workspace</small>
+              <strong className="a-workspace-name">{current.name}</strong>
+            </span>
+            <ChevronDown
+              size={14}
+              className={`a-workspace-chevron ${wsOpen ? "open" : ""}`}
+            />
+          </button>
+          {wsOpen && !preview && (
+            <div
+              className="a-workspace-menu"
+              role="listbox"
+              aria-label="Workspaces"
             >
-              {workspaces.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-          </span>
-          <ChevronDown size={14} className="a-workspace-chevron" />
-        </label>
+              <span className="a-workspace-menu-title">Switch workspace</span>
+              <div className="a-workspace-menu-list">
+                {workspaces.map((w) => {
+                  const active = w.id === current.id;
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={`a-workspace-option ${active ? "active" : ""}`}
+                      onClick={() => {
+                        setWsOpen(false);
+                        setOpen(false);
+                        if (!active) {
+                          window.dispatchEvent(new Event("actmodo:nav-start"));
+                          router.push(`/app/w/${w.id}`);
+                        }
+                      }}
+                    >
+                      <span className="a-workspace-option-avatar">
+                        {w.logo_url ? (
+                          <img src={w.logo_url} alt="" width={26} height={26} />
+                        ) : (
+                          w.name.slice(0, 1).toUpperCase()
+                        )}
+                      </span>
+                      <span className="a-workspace-option-copy">
+                        <strong>{w.name}</strong>
+                        <small>{w.slug}</small>
+                      </span>
+                      {active && (
+                        <Check size={14} className="a-workspace-check" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <Link
+                href="/app"
+                className="a-workspace-menu-footer"
+                onClick={() => {
+                  setWsOpen(false);
+                  setOpen(false);
+                }}
+              >
+                <Plus size={13} /> All workspaces / Create new
+              </Link>
+            </div>
+          )}
+        </div>
         <span className="a-nav-label">Your workspace</span>
         <nav aria-label="Workspace navigation">
           {navigation.map(({ title, suffix, icon: Icon }) =>

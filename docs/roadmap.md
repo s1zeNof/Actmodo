@@ -83,3 +83,7 @@ Actmodo is a private, AI-assisted workspace for Web3 teams to plan campaigns, co
 - Keep public pages crawlable for Googlebot and OAI-SearchBot. Track non-brand impressions and clicks in Search Console, relevant referrals in GA4 when enabled, and waitlist signups. Periodically check whether search-enabled assistants cite Actmodo for a fixed set of relevant prompts.
 
 Public Solutions navigation now connects campaign management, testnet feedback, community onboarding, campaign analytics, and separate Galxe Quest and Zealy comparisons. All six routes are in the sitemap. Verify production after deployment.
+
+## Execution update ? 13 December 2026
+
+P2.5 polish and P2.6 Quiz/Poll/Rating, AI generation and participant resume are implemented in c08e24d. Release acceptance remains pending against hosted schema and production. Next engineering scope is Refine with AI, followed by P2.6b evidence/bug reports and block insights. Drag-and-drop remains unconfirmed. See the latest handoff for code, working-tree and hosted-status distinctions.
