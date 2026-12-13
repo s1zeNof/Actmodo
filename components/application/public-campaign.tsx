@@ -120,7 +120,20 @@ export function PublicCampaignForm({
     }
   }, [storageKey]);
   useEffect(() => {
-    if (state.success) {
+    const handleClearInteractive = (taskId: string) => {
+    const nextOutcomes = { ...outcomes };
+    if (nextOutcomes[taskId] === "done") delete nextOutcomes[taskId];
+    setOutcomes(nextOutcomes);
+    persist(nextOutcomes, notes, interactiveAnswers);
+  };
+
+  const handleProofDraftChange = (taskId: string, rawDraft: string) => {
+    const nextAnswers = { ...interactiveAnswers, [taskId]: rawDraft };
+    setInteractiveAnswers(nextAnswers);
+    persist(outcomes, notes, nextAnswers);
+  };
+
+  if (state.success) {
       analyticsEvent("campaign_response_submit", { section: "campaign" });
       try {
         window.localStorage.removeItem(storageKey);
@@ -187,6 +200,19 @@ export function PublicCampaignForm({
     persist(nextOutcomes, nextNotes, nextAnswers);
   };
 
+  const handleClearInteractive = (taskId: string) => {
+    const nextOutcomes = { ...outcomes };
+    if (nextOutcomes[taskId] === "done") delete nextOutcomes[taskId];
+    setOutcomes(nextOutcomes);
+    persist(nextOutcomes, notes, interactiveAnswers);
+  };
+
+  const handleProofDraftChange = (taskId: string, rawDraft: string) => {
+    const nextAnswers = { ...interactiveAnswers, [taskId]: rawDraft };
+    setInteractiveAnswers(nextAnswers);
+    persist(outcomes, notes, nextAnswers);
+  };
+
   if (state.success) {
     return (
       <CampaignThankYou theme={theme} fallbackMessage={state.success} />
@@ -213,7 +239,9 @@ export function PublicCampaignForm({
       outcomes[t.id] !== "stuck" &&
       t.kind !== "quiz" &&
       t.kind !== "poll" &&
-      t.kind !== "rating",
+      t.kind !== "rating" &&
+      t.kind !== "proof" &&
+      t.kind !== "bug_report",
   );
 
   return (
@@ -247,8 +275,19 @@ export function PublicCampaignForm({
           notes={notes}
           interactiveAnswers={interactiveAnswers}
           onSelectOutcome={selectOutcome}
-          onNoteChange={updateNote}
+          onNoteChange={(id, value) => {
+            const task = data.tasks.find((t) => t.id === id);
+            if (
+              (task?.kind === "proof" || task?.kind === "bug_report") &&
+              outcomes[id] !== "stuck"
+            ) {
+              handleProofDraftChange(id, value);
+              return;
+            }
+            updateNote(id, value);
+          }}
           onInteractiveAnswer={handleInteractiveAnswer}
+          onClearInteractive={handleClearInteractive}
         />
 
         {nonStuckTasks.length > 0 && (

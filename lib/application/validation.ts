@@ -58,6 +58,8 @@ export const TASK_KINDS = [
   "quiz",
   "poll",
   "rating",
+  "proof",
+  "bug_report",
 ] as const;
 
 export const taskLinkSchema = z.object({
@@ -81,6 +83,8 @@ export const taskConfigSchema = z
     scale: z.union([z.literal(5), z.literal(10)]).optional(),
     lowLabel: z.string().trim().max(40).optional(),
     highLabel: z.string().trim().max(40).optional(),
+    proofKind: z.enum(["url", "tx_hash", "text"]).optional(),
+    proofPlaceholder: z.string().trim().max(120).optional(),
     links: z.array(taskLinkSchema).max(10).optional(),
   })
   .optional();

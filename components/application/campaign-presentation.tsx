@@ -306,6 +306,7 @@ export function CampaignSteps({
   onSelectOutcome,
   onNoteChange,
   onInteractiveAnswer,
+  onClearInteractive,
   preview = false,
 }: {
   tasks: Task[];
@@ -317,6 +318,7 @@ export function CampaignSteps({
   onSelectOutcome?: (id: string, outcome: TaskOutcome) => void;
   onNoteChange?: (id: string, value: string) => void;
   onInteractiveAnswer?: (id: string, answer: string, formattedNote: string) => void;
+  onClearInteractive?: (id: string) => void;
   preview?: boolean;
 }) {
   const resolveOutcome = (taskId: string): TaskOutcome | undefined =>
@@ -379,7 +381,11 @@ export function CampaignSteps({
         const scale = cfg.scale === 10 ? 10 : 5;
         const selectedAnswer = interactiveAnswers[task.id] || "";
         const isInteractive =
-          task.kind === "quiz" || task.kind === "poll" || task.kind === "rating";
+          task.kind === "quiz" ||
+          task.kind === "poll" ||
+          task.kind === "rating" ||
+          task.kind === "proof" ||
+          task.kind === "bug_report";
         const correctIdx =
           typeof cfg.correctOptionIndex === "number"
             ? cfg.correctOptionIndex
@@ -413,7 +419,9 @@ export function CampaignSteps({
             )}
             <div className="p-task-body">
               <div className="p-task-meta">
-                <span className="p-badge">{task.kind}</span>
+                <span className="p-badge">
+                  {task.kind === "bug_report" ? "bug report" : task.kind}
+                </span>
                 <span>Step {index + 1}</span>
                 {task.required ? (
                   <span className="p-required">Required</span>
@@ -549,6 +557,181 @@ export function CampaignSteps({
                   )}
                 </div>
               )}
+
+              {task.kind === "proof" && (() => {
+                const proofKind = cfg.proofKind || "url";
+                const placeholder =
+                  cfg.proofPlaceholder?.trim() ||
+                  (proofKind === "tx_hash"
+                    ? "0x... or Solana transaction signature"
+                    : proofKind === "text"
+                      ? "Enter confirmation ID or short proof"
+                      : "https://... (screenshot or explorer link)");
+                const trimmed = selectedAnswer.trim();
+                const urlInvalid =
+                  proofKind === "url" &&
+                  trimmed.length > 0 &&
+                  !/^https:\/\/[^\s]+$/i.test(trimmed);
+                return (
+                  <div className="p-proof-block">
+                    <label className="p-proof-label">
+                      <span>
+                        {proofKind === "tx_hash"
+                          ? "Transaction hash / signature"
+                          : proofKind === "text"
+                            ? "Proof reference"
+                            : "Proof link (https://)"}
+                      </span>
+                      <input
+                        type={proofKind === "url" ? "url" : "text"}
+                        disabled={preview}
+                        maxLength={500}
+                        placeholder={placeholder}
+                        value={selectedAnswer}
+                        onChange={(e) => {
+                          if (preview) return;
+                          const val = e.target.value;
+                          const clean = val.trim();
+                          const isValid =
+                            proofKind === "url"
+                              ? /^https:\/\/[^\s]+$/i.test(clean)
+                              : clean.length >= 2;
+                          if (isValid) {
+                            onInteractiveAnswer?.(
+                              task.id,
+                              val,
+                              `Proof [${proofKind}]: ${clean}`,
+                            );
+                          } else {
+                            onClearInteractive?.(task.id);
+                            // Keep typed draft visible via interactiveAnswers without marking done
+                            onNoteChange?.(task.id, val);
+                          }
+                        }}
+                      />
+                    </label>
+                    {urlInvalid && (
+                      <p className="p-quiz-result miss">
+                        Enter a full link starting with https:// to complete this step.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {task.kind === "bug_report" && (() => {
+                let bugState: {
+                  mode: "report" | "none";
+                  severity: "low" | "medium" | "high" | "critical";
+                  details: string;
+                  link: string;
+                } = { mode: "report", severity: "medium", details: "", link: "" };
+                if (selectedAnswer) {
+                  try {
+                    const p = JSON.parse(selectedAnswer);
+                    if (p && typeof p === "object") {
+                      bugState = {
+                        mode: p.mode === "none" ? "none" : "report",
+                        severity: ["low", "medium", "high", "critical"].includes(
+                          p.severity,
+                        )
+                          ? p.severity
+                          : "medium",
+                        details: typeof p.details === "string" ? p.details : "",
+                        link: typeof p.link === "string" ? p.link : "",
+                      };
+                    }
+                  } catch {
+                    /* ignore */
+                  }
+                }
+                const updateBug = (next: typeof bugState) => {
+                  if (preview) return;
+                  const serialized = JSON.stringify(next);
+                  if (next.mode === "none") {
+                    onInteractiveAnswer?.(
+                      task.id,
+                      serialized,
+                      "Bug report [none]: No issues encountered",
+                    );
+                    return;
+                  }
+                  const cleanDetails = next.details.trim();
+                  const cleanLink = /^https:\/\/[^\s]+$/i.test(next.link.trim())
+                    ? next.link.trim()
+                    : "";
+                  if (cleanDetails.length >= 3) {
+                    onInteractiveAnswer?.(
+                      task.id,
+                      serialized,
+                      `Bug report [${next.severity}]: ${cleanDetails}${cleanLink ? ` (Link: ${cleanLink})` : ""}`,
+                    );
+                  } else {
+                    onClearInteractive?.(task.id);
+                    onNoteChange?.(task.id, serialized);
+                  }
+                };
+                return (
+                  <div className="p-bug-block">
+                    <div className="p-severity-row" role="group" aria-label="Bug severity">
+                      {(["low", "medium", "high", "critical"] as const).map(
+                        (sev) => (
+                          <button
+                            key={sev}
+                            type="button"
+                            disabled={preview}
+                            aria-pressed={
+                              bugState.mode === "report" &&
+                              bugState.severity === sev
+                            }
+                            className={`p-severity-btn sev-${sev} ${bugState.mode === "report" && bugState.severity === sev ? "active" : ""}`}
+                            onClick={() =>
+                              updateBug({ ...bugState, mode: "report", severity: sev })
+                            }
+                          >
+                            {sev}
+                          </button>
+                        ),
+                      )}
+                      <button
+                        type="button"
+                        disabled={preview}
+                        aria-pressed={bugState.mode === "none"}
+                        className={`p-severity-btn sev-none ${bugState.mode === "none" ? "active" : ""}`}
+                        onClick={() =>
+                          updateBug({ ...bugState, mode: "none" })
+                        }
+                      >
+                        No bugs found
+                      </button>
+                    </div>
+                    {bugState.mode === "report" && (
+                      <div className="p-bug-fields">
+                        <textarea
+                          rows={2}
+                          maxLength={1400}
+                          disabled={preview}
+                          placeholder="What happened? Include steps to reproduce and expected vs actual behavior..."
+                          value={bugState.details}
+                          onChange={(e) =>
+                            updateBug({ ...bugState, details: e.target.value })
+                          }
+                        />
+                        <input
+                          type="url"
+                          maxLength={350}
+                          disabled={preview}
+                          placeholder="Optional screenshot or page URL (https://...)"
+                          value={bugState.link}
+                          onChange={(e) =>
+                            updateBug({ ...bugState, link: e.target.value })
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div
                 className="p-outcome-group"

@@ -68,8 +68,34 @@ export type AudienceDetail = {
     created_at: string;
   }[];
 };
+export type BlockInsightRow = {
+  campaign_id: string;
+  campaign_title: string;
+  campaign_revision: number;
+  task_id: string;
+  kind: "quiz" | "poll" | "rating" | "proof" | "bug_report";
+  title: string;
+  total_submissions: number;
+  done_count: number;
+  stuck_count: number;
+  quiz_attempts: number;
+  quiz_correct: number;
+  quiz_accuracy_pct: number;
+  poll_votes: number;
+  option_counts: Record<string, number>;
+  rating_count: number;
+  rating_avg: number | null;
+  rating_scale: number;
+  rating_distribution: Record<string, number>;
+  proof_count: number;
+  bug_count: number;
+  severity_counts: Record<string, number>;
+};
+
 export type CampaignInsights = {
   filtered?: boolean;
+  blocks?: BlockInsightRow[];
+  blocksAvailable?: boolean;
   range?: {
     from_date: string;
     to_date: string;
@@ -131,7 +157,7 @@ function parseUtcDate(value: string): string | null {
   return value;
 }
 
-export type InsightsSection = "campaigns" | "tasks" | "daily";
+export type InsightsSection = "campaigns" | "tasks" | "daily" | "blocks";
 
 export function insightsQuery(
   query: Record<string, string | string[] | undefined>,
@@ -157,7 +183,11 @@ export function insightsQuery(
   }
   const rawSection = text("section", 16);
   const section: InsightsSection =
-    rawSection === "tasks" || rawSection === "daily" ? rawSection : "campaigns";
+    rawSection === "tasks" ||
+    rawSection === "daily" ||
+    rawSection === "blocks"
+      ? rawSection
+      : "campaigns";
   return { days, campaignId, from, to, section };
 }
 
@@ -218,6 +248,67 @@ export function insightsCsv(
           row.new_responses ?? "",
           row.reviewed ?? "",
           row.followup ?? "",
+        ]
+          .map(csvCell)
+          .join(","),
+      );
+    }
+  } else if (section === "blocks") {
+    lines.push(
+      [
+        "Campaign",
+        "Step",
+        "Block type",
+        "Revision",
+        "Submissions",
+        "Done",
+        "Got stuck",
+        "Summary metric",
+        "Breakdown",
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    for (const row of data.blocks || []) {
+      let metric = "";
+      let breakdown = "";
+      if (row.kind === "quiz") {
+        metric = `${row.quiz_accuracy_pct}% (${row.quiz_correct}/${row.quiz_attempts} correct)`;
+        breakdown = Object.entries(row.option_counts || {})
+          .map(([k, v]) => `${k}: ${v}`)
+          .join("; ");
+      } else if (row.kind === "poll") {
+        metric = `${row.poll_votes} votes`;
+        breakdown = Object.entries(row.option_counts || {})
+          .map(([k, v]) => `${k}: ${v}`)
+          .join("; ");
+      } else if (row.kind === "rating") {
+        metric =
+          row.rating_avg !== null
+            ? `${row.rating_avg}/${row.rating_scale} (${row.rating_count} ratings)`
+            : "0 ratings";
+        breakdown = Object.entries(row.rating_distribution || {})
+          .map(([k, v]) => `${k}★: ${v}`)
+          .join("; ");
+      } else if (row.kind === "proof") {
+        metric = `${row.proof_count} proofs submitted`;
+      } else if (row.kind === "bug_report") {
+        metric = `${row.bug_count} reports`;
+        breakdown = Object.entries(row.severity_counts || {})
+          .map(([k, v]) => `${k}: ${v}`)
+          .join("; ");
+      }
+      lines.push(
+        [
+          row.campaign_title,
+          row.title,
+          row.kind,
+          `v${row.campaign_revision}`,
+          row.total_submissions,
+          row.done_count,
+          row.stuck_count,
+          metric,
+          breakdown,
         ]
           .map(csvCell)
           .join(","),

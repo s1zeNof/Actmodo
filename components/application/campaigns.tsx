@@ -10,6 +10,7 @@ import {
   CampaignThankYou,
 } from "./campaign-presentation";
 import { CampaignThemeCustomizer } from "./campaign-theme-customizer";
+import { AiRefinePanel } from "./ai-refine-panel";
 import { RichTextarea } from "./rich-text";
 import {
   campaignThemeStyle,
@@ -32,6 +33,7 @@ import {
   Link2,
 } from "lucide-react";
 import type {
+  CampaignDraft,
   CampaignTaskConfig,
   CampaignTaskKind,
   TaskLinkButton,
@@ -185,6 +187,8 @@ export function CampaignEditor({
   initialTasks,
   submissions,
   canEdit,
+  aiEnabled = false,
+  aiDisabledReason,
   responsePage,
   responseStats,
   operations,
@@ -200,6 +204,8 @@ export function CampaignEditor({
   initialTasks: CampaignTask[];
   submissions: CampaignSubmission[];
   canEdit: boolean;
+  aiEnabled?: boolean;
+  aiDisabledReason?: "provider" | "plan" | "workspace";
   responsePage: {
     status: string;
     page: number;
@@ -229,6 +235,7 @@ export function CampaignEditor({
     goal: campaign.goal,
     summary: campaign.summary,
   });
+  const [slug, setSlug] = useState(campaign.slug);
   const [activeTab, setActiveTab] = useState<
     "content" | "design" | "responses" | "operations"
   >("content");
@@ -246,8 +253,11 @@ export function CampaignEditor({
         : workspaceBrandKit;
     return normalizeCampaignTheme(raw);
   });
-  const [dirty, setDirty] = useState(false);
   const [restoredLocalDraft, setRestoredLocalDraft] = useState(false);
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    copy: typeof copy;
+    tasks: EditableTask[];
+  } | null>(null);
   const draftStorageKey = `actmodo.editorDraft.${workspaceId}.${campaign.id}`;
 
   const saveLocalDraft = (next: {
@@ -326,13 +336,11 @@ export function CampaignEditor({
   };
 
   const handleCopyChange = (next: typeof copy) => {
-    markDirty();
     setCopy(next);
     saveLocalDraft({ copy: next });
   };
 
   const handleTasksChange = (updater: (prev: EditableTask[]) => EditableTask[]) => {
-    markDirty();
     setTasks((prev) => {
       const next = updater(prev);
       saveLocalDraft({ tasks: next });
@@ -347,6 +355,7 @@ export function CampaignEditor({
       goal: campaign.goal,
       summary: campaign.summary,
     });
+    setSlug(campaign.slug);
     setTasks(
       initialTasks.map((t) => ({
         kind: t.kind,
@@ -361,10 +370,8 @@ export function CampaignEditor({
         ? campaign.theme_config
         : workspaceBrandKit;
     setTheme(normalizeCampaignTheme(rawTheme));
-    setDirty(false);
   };
   const publicPath = `/p/${workspaceSlug}/${campaign.published_slug || campaign.slug}`;
-  const markDirty = () => setDirty(true);
 
   const updateTask = (index: number, patch: Partial<EditableTask>) => {
     handleTasksChange((prev) =>
@@ -412,6 +419,88 @@ export function CampaignEditor({
     const hasAnyConfig = Object.values(nextConfig).some((v) => v !== undefined);
     return { ...task, config: hasAnyConfig ? nextConfig : undefined };
   });
+
+  const applyRefinedDraft = (draft: CampaignDraft) => {
+    setAiUndoSnapshot({ copy, tasks });
+    const nextCopy = {
+      ...copy,
+      title: draft.title || copy.title,
+      summary: draft.description || copy.summary,
+    };
+    const nextTasks: EditableTask[] = draft.tasks.map((t, idx) => {
+      const prevLinks = tasks[idx]?.config?.links;
+      const mergedConfig: CampaignTaskConfig | undefined =
+        t.config || prevLinks?.length
+          ? {
+              ...(t.config || {}),
+              ...(prevLinks?.length ? { links: prevLinks } : {}),
+            }
+          : undefined;
+      return {
+        kind: t.kind,
+        title: t.title,
+        instruction: t.instruction,
+        required: t.required,
+        config: mergedConfig,
+      };
+    });
+    setCopy(nextCopy);
+    setTasks(nextTasks);
+    saveLocalDraft({ copy: nextCopy, tasks: nextTasks });
+  };
+
+  const canonicalTask = (t: {
+    kind: string;
+    title: string;
+    instruction: string;
+    required: boolean;
+    config?: Record<string, unknown> | null;
+  }) => {
+    const cleanCfg =
+      t.config && typeof t.config === "object"
+        ? Object.fromEntries(
+            Object.entries(t.config)
+              .filter(([, v]) => v !== undefined)
+              .sort(([a], [b]) => a.localeCompare(b)),
+          )
+        : {};
+    return {
+      kind: t.kind,
+      title: t.title.trim(),
+      instruction: t.instruction.trim(),
+      required: Boolean(t.required),
+      config: Object.keys(cleanCfg).length ? cleanCfg : null,
+    };
+  };
+
+  const contentDirty =
+    copy.title.trim() !== campaign.title.trim() ||
+    copy.goal.trim() !== campaign.goal.trim() ||
+    copy.summary.trim() !== campaign.summary.trim() ||
+    slug.trim() !== campaign.slug.trim() ||
+    JSON.stringify(sanitizedTasksForSubmit.map(canonicalTask)) !==
+      JSON.stringify(initialTasks.map(canonicalTask));
+
+  const savedTheme = normalizeCampaignTheme(
+    campaign.theme_config && Object.keys(campaign.theme_config).length > 0
+      ? campaign.theme_config
+      : workspaceBrandKit,
+  );
+  const designDirty =
+    JSON.stringify(normalizeCampaignTheme(theme)) !==
+    JSON.stringify(savedTheme);
+  const hasUnsavedChanges = contentDirty || designDirty;
+
+  const undoRefinedDraft = () => {
+    if (!aiUndoSnapshot) return;
+    setCopy(aiUndoSnapshot.copy);
+    setTasks(aiUndoSnapshot.tasks);
+    saveLocalDraft({
+      copy: aiUndoSnapshot.copy,
+      tasks: aiUndoSnapshot.tasks,
+    });
+    setAiUndoSnapshot(null);
+  };
 
   const moveTaskLink = (
     taskIndex: number,
@@ -462,7 +551,7 @@ export function CampaignEditor({
           {canEdit && (
             <ActionForm
               action={setCampaignStatus}
-              submitDisabled={dirty}
+              submitDisabled={hasUnsavedChanges}
               label={
                 campaign.status === "published"
                   ? "Publish saved changes"
@@ -474,10 +563,31 @@ export function CampaignEditor({
               <input type="hidden" name="workspaceId" value={workspaceId} />
               <input type="hidden" name="campaignId" value={campaign.id} />
               <input type="hidden" name="status" value="published" />
-              {dirty && (
+              {hasUnsavedChanges && (
                 <p className="a-form-note">
-                  Save your edits before publishing. Publish uses the last saved
-                  draft.
+                  {contentDirty
+                    ? "Unsaved edits in Content & tasks. Save campaign before publishing."
+                    : "Unsaved edits in Design & themes. Save page design before publishing."}{" "}
+                  {contentDirty && activeTab !== "content" && (
+                    <button
+                      type="button"
+                      className="a-text-link"
+                      style={{ border: 0, background: "none", padding: 0, cursor: "pointer", textDecoration: "underline", fontWeight: 600 }}
+                      onClick={() => setActiveTab("content")}
+                    >
+                      Go to Content &amp; tasks
+                    </button>
+                  )}
+                  {!contentDirty && designDirty && activeTab !== "design" && (
+                    <button
+                      type="button"
+                      className="a-text-link"
+                      style={{ border: 0, background: "none", padding: 0, cursor: "pointer", textDecoration: "underline", fontWeight: 600 }}
+                      onClick={() => setActiveTab("design")}
+                    >
+                      Go to Design &amp; themes
+                    </button>
+                  )}
                 </p>
               )}
             </ActionForm>
@@ -580,7 +690,9 @@ export function CampaignEditor({
             campaignId={campaign.id}
             theme={theme}
             onChange={handleThemeChange}
-            onSaved={clearLocalDraft}
+            onSaved={() => {
+              if (!contentDirty) clearLocalDraft();
+            }}
             workspaceBrandKit={workspaceBrandKit}
             canEdit={canEdit}
             canManageBrandKit={canManageBrandKit}
@@ -599,14 +711,28 @@ export function CampaignEditor({
             </div>
           </div>
           {canEdit ? (
-            <ActionForm
-              action={updateCampaign}
-              label="Save campaign"
-              onSuccess={() => {
-                setDirty(false);
-                clearLocalDraft();
-              }}
-            >
+            <>
+              <AiRefinePanel
+                workspaceId={workspaceId}
+                campaignId={campaign.id}
+                title={copy.title}
+                goal={copy.goal}
+                summary={copy.summary}
+                tasksJson={JSON.stringify(sanitizedTasksForSubmit)}
+                aiEnabled={aiEnabled}
+                aiDisabledReason={aiDisabledReason}
+                canUndo={Boolean(aiUndoSnapshot)}
+                onApplyDraft={applyRefinedDraft}
+                onUndo={undoRefinedDraft}
+              />
+              <ActionForm
+                action={updateCampaign}
+                label="Save campaign"
+                onSuccess={() => {
+                  setAiUndoSnapshot(null);
+                  if (!designDirty) clearLocalDraft();
+                }}
+              >
               <input type="hidden" name="workspaceId" value={workspaceId} />
               <input type="hidden" name="campaignId" value={campaign.id} />
               <input
@@ -637,8 +763,8 @@ export function CampaignEditor({
                   name="slug"
                   required
                   pattern="[a-z0-9][a-z0-9-]{1,47}"
-                  defaultValue={campaign.slug}
-                  onChange={markDirty}
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
                 />
               </label>
               <label>
@@ -719,6 +845,16 @@ export function CampaignEditor({
                                 ? { links: preservedLinks }
                                 : {}),
                             };
+                          } else if (nextKind === "proof") {
+                            nextConfig = {
+                              proofKind: task.config?.proofKind ?? "url",
+                              proofPlaceholder:
+                                task.config?.proofPlaceholder ??
+                                "https://... (screenshot or transaction link)",
+                              ...(preservedLinks?.length
+                                ? { links: preservedLinks }
+                                : {}),
+                            };
                           } else {
                             nextConfig = preservedLinks?.length
                               ? { links: preservedLinks }
@@ -737,6 +873,8 @@ export function CampaignEditor({
                         <option value="quiz">Quiz (auto-check)</option>
                         <option value="poll">Poll (vote)</option>
                         <option value="rating">Rating (scale)</option>
+                        <option value="proof">Proof of action</option>
+                        <option value="bug_report">Bug report</option>
                       </select>
                       <label className="a-task-required">
                         <input
@@ -960,6 +1098,62 @@ export function CampaignEditor({
                         </div>
                       </div>
                     )}
+                    {task.kind === "proof" && (
+                      <div className="a-block-config">
+                        <small>Proof of action input</small>
+                        <div className="a-theme-row">
+                          <select
+                            aria-label={`Step ${index + 1} proof type`}
+                            value={task.config?.proofKind ?? "url"}
+                            onChange={(e) =>
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  proofKind: e.target.value as
+                                    | "url"
+                                    | "tx_hash"
+                                    | "text",
+                                },
+                              })
+                            }
+                          >
+                            <option value="url">
+                              HTTPS URL (link / screenshot)
+                            </option>
+                            <option value="tx_hash">
+                              Transaction hash (0x / tx signature)
+                            </option>
+                            <option value="text">
+                              Short text / confirmation ID
+                            </option>
+                          </select>
+                          <input
+                            maxLength={120}
+                            placeholder="Placeholder for participants"
+                            value={task.config?.proofPlaceholder || ""}
+                            onChange={(e) =>
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  proofKind: task.config?.proofKind ?? "url",
+                                  proofPlaceholder: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {task.kind === "bug_report" && (
+                      <div className="a-block-config">
+                        <small>
+                          Structured bug report: participants pick severity
+                          (Low / Medium / High / Critical), describe repro
+                          steps, add an optional HTTPS link, or mark “No bugs
+                          found”.
+                        </small>
+                      </div>
+                    )}
                     <div className="a-task-links-editor">
                       <div className="a-theme-subhead">
                         <small>
@@ -1122,6 +1316,7 @@ export function CampaignEditor({
                 ))}
               </div>
             </ActionForm>
+            </>
           ) : (
             <div className="a-campaign-readonly">
               <p>{campaign.summary || "No summary yet."}</p>

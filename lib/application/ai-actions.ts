@@ -2,10 +2,78 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCampaignProvider } from "../ai/provider";
+import { getCampaignProvider, type CampaignDraft } from "../ai/provider";
 import { AiProviderError } from "../ai/http-provider";
 import { requireWorkspace } from "./data";
-import type { ActionState } from "./validation";
+import { campaignTaskSchema, type ActionState } from "./validation";
+
+function mapAiProviderError(error: unknown): ActionState {
+  if (error instanceof AiProviderError && error.code === "rate_limited") {
+    const wait = error.retryAfterSeconds
+      ? error.retryAfterSeconds < 60
+        ? ` Wait at least ${error.retryAfterSeconds} seconds before another attempt.`
+        : ` Wait about ${Math.ceil(error.retryAfterSeconds / 60)} minutes before another attempt.`
+      : " Check the AI service logs before trying again.";
+    if (error.rateLimitReason === "provider_capacity")
+      return {
+        error: `The AI service is temporarily under heavy load or maintenance.${wait} No workspace unit was consumed.`,
+      };
+    if (error.rateLimitReason === "free_tier")
+      return {
+        error: `The AI service's free request limit has been reached.${wait} No automatic retry was made and no workspace unit was consumed.`,
+      };
+    return {
+      error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made and no workspace unit was consumed.`,
+    };
+  }
+  if (error instanceof AiProviderError && error.code === "unavailable") {
+    if (error.unavailableReason === "auth")
+      return {
+        error:
+          "The AI provider rejected the server credentials. Check the configured API key. No workspace unit was consumed.",
+      };
+    if (error.unavailableReason === "payment")
+      return {
+        error:
+          "The AI provider reported a credit or billing limit on the configured account. No workspace unit was consumed.",
+      };
+    if (error.unavailableReason === "model_or_params")
+      return {
+        error:
+          "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No workspace unit was consumed.",
+      };
+    if (error.unavailableReason === "upstream")
+      return {
+        error:
+          "The AI provider returned a temporary server error (5xx). Please try again shortly. No workspace unit was consumed.",
+      };
+  }
+  if (error instanceof AiProviderError && error.code === "invalid_output") {
+    const detail =
+      error.invalidDetail === "finish_reason"
+        ? "The model stopped early or did not complete the response."
+        : error.invalidDetail === "json_parse"
+          ? "The model did not return valid JSON."
+          : error.invalidDetail === "schema_validation"
+            ? "The model response did not match the required campaign draft format."
+            : error.invalidDetail === "network"
+              ? "The connection to the AI provider was interrupted."
+              : "The provider returned an invalid draft.";
+    return {
+      error: `${detail} No automatic retry was made and no workspace unit was consumed.`,
+    };
+  }
+  if (error instanceof AiProviderError && error.code === "timeout") {
+    return {
+      error:
+        "The AI provider timed out before returning a draft. No automatic retry was made and no workspace unit was consumed.",
+    };
+  }
+  return {
+    error:
+      "The AI provider did not return a valid draft in time. No automatic retry was made and no workspace unit was consumed.",
+  };
+}
 const inputSchema = z.object({
   workspaceId: z.uuid(),
   projectId: z.uuid(),
@@ -129,73 +197,167 @@ export async function generateCampaignDraft(
     campaignId = result.data;
   } catch (error) {
     await db.rpc("fail_campaign_generation", { p_request_id: input.requestId });
-    if (error instanceof AiProviderError && error.code === "rate_limited") {
-      const wait = error.retryAfterSeconds
-        ? error.retryAfterSeconds < 60
-          ? ` Wait at least ${error.retryAfterSeconds} seconds before another attempt.`
-          : ` Wait about ${Math.ceil(error.retryAfterSeconds / 60)} minutes before another attempt.`
-        : " Check the AI service logs before trying again.";
-      if (error.rateLimitReason === "provider_capacity")
-        return {
-          error: `The AI service is temporarily under heavy load or maintenance.${wait} You can also create a campaign from a scenario while free capacity recovers. No workspace unit was consumed.`,
-        };
-      if (error.rateLimitReason === "free_tier")
-        return {
-          error: `The AI service's free request limit has been reached.${wait} No automatic retry was made and no workspace unit was consumed.`,
-        };
-      return {
-        error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made and no workspace unit was consumed.`,
-      };
-    }
-    if (error instanceof AiProviderError && error.code === "unavailable") {
-      if (error.unavailableReason === "auth")
-        return {
-          error:
-            "The AI provider rejected the server credentials. Check the configured API key. No workspace unit was consumed.",
-        };
-      if (error.unavailableReason === "payment")
-        return {
-          error:
-            "The AI provider reported a credit or billing limit on the configured account. No workspace unit was consumed.",
-        };
-      if (error.unavailableReason === "model_or_params")
-        return {
-          error:
-            "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No workspace unit was consumed.",
-        };
-      if (error.unavailableReason === "upstream")
-        return {
-          error:
-            "The AI provider returned a temporary server error (5xx). Please try again shortly. No workspace unit was consumed.",
-        };
-    }
-    if (error instanceof AiProviderError && error.code === "invalid_output") {
-      const detail =
-        error.invalidDetail === "finish_reason"
-          ? "The model stopped early or did not complete the response."
-          : error.invalidDetail === "json_parse"
-            ? "The model did not return valid JSON."
-            : error.invalidDetail === "schema_validation"
-              ? "The model response did not match the required campaign draft format."
-              : error.invalidDetail === "network"
-                ? "The connection to the AI provider was interrupted."
-                : "The provider returned an invalid draft.";
-      return {
-        error: `${detail} No automatic retry was made and no workspace unit was consumed.`,
-      };
-    }
-    if (error instanceof AiProviderError && error.code === "timeout") {
-      return {
-        error:
-          "The AI provider timed out before returning a draft. No automatic retry was made and no workspace unit was consumed.",
-      };
-    }
-    return {
-      error:
-        "The AI provider did not return a valid draft in time. No automatic retry was made and no workspace unit was consumed.",
-    };
+    return mapAiProviderError(error);
   }
   revalidatePath(`/app/w/${input.workspaceId}`);
   revalidatePath(`/app/w/${input.workspaceId}/campaigns`);
   redirect(`/app/w/${input.workspaceId}/campaigns/${campaignId}`);
+}
+
+const refineInputSchema = z.object({
+  workspaceId: z.uuid(),
+  campaignId: z.uuid(),
+  requestId: z.uuid(),
+  instruction: z.string().trim().min(5).max(1000),
+  title: z.string().trim().min(2).max(120),
+  goal: z.string().trim().max(2000),
+  summary: z.string().trim().max(2000),
+  tasks: z.array(campaignTaskSchema).max(25),
+  consent: z.literal(true),
+});
+
+export type RefineActionState = ActionState & {
+  draft?: CampaignDraft;
+  requestId?: string;
+};
+
+export async function refineCampaignDraft(
+  _: RefineActionState,
+  form: FormData,
+): Promise<RefineActionState> {
+  let rawTasks: unknown = [];
+  try {
+    rawTasks = JSON.parse(String(form.get("tasks") || "[]"));
+  } catch {
+    return { error: "Current campaign steps could not be read. Refresh and try again." };
+  }
+  const parsed = refineInputSchema.safeParse({
+    workspaceId: String(form.get("workspaceId") || ""),
+    campaignId: String(form.get("campaignId") || ""),
+    requestId: String(form.get("requestId") || ""),
+    instruction: String(form.get("instruction") || ""),
+    title: String(form.get("title") || ""),
+    goal: String(form.get("goal") || ""),
+    summary: String(form.get("summary") || ""),
+    tasks: rawTasks,
+    consent: form.get("consent") === "on",
+  });
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    const messages: Record<string, string> = {
+      instruction:
+        "Describe how you want AI to refine this campaign (5–1000 characters).",
+      consent:
+        "Confirm context sharing before sending this refinement to the AI provider.",
+      requestId: "Start a new attempt before trying again.",
+    };
+    return {
+      error:
+        messages[String(field)] ||
+        "Check your refinement prompt and current campaign fields, then try again.",
+    };
+  }
+  const input = parsed.data;
+  const { db, role } = await requireWorkspace(input.workspaceId);
+  if (role === "viewer") return { error: "Your role is read-only." };
+
+  let provider;
+  try {
+    provider = getCampaignProvider();
+  } catch {
+    return {
+      error: "AI refinement is not enabled for this deployment yet.",
+    };
+  }
+
+  const reserved = await db.rpc("begin_campaign_refinement", {
+    p_workspace_id: input.workspaceId,
+    p_campaign_id: input.campaignId,
+    p_request_id: input.requestId,
+  });
+  if (reserved.error) {
+    if (reserved.error.code === "PGRST202") {
+      return {
+        error:
+          "Apply migration 20 (202612130005_refine_and_evidence.sql) in Supabase to enable Refine with AI.",
+      };
+    }
+    if (reserved.error.message?.includes("Too many failed")) {
+      return {
+        error:
+          "Too many recent failed AI attempts. Wait a few minutes before retrying.",
+      };
+    }
+    if (reserved.error.message?.includes("allowance")) {
+      return { error: "This workspace has no AI request allowance remaining." };
+    }
+    return {
+      error:
+        "AI refinement is not available for this workspace. Check its AI feature and request allowance.",
+    };
+  }
+  if (!reserved.data?.started) {
+    return {
+      error:
+        "This refinement attempt was already used. Click New attempt only when you intend another AI request.",
+    };
+  }
+
+  const projectId = String(reserved.data.project_id || "");
+  const [project, sources] = await Promise.all([
+    db
+      .from("projects")
+      .select("name,description")
+      .eq("workspace_id", input.workspaceId)
+      .eq("id", projectId)
+      .maybeSingle(),
+    db
+      .from("knowledge_sources")
+      .select("title,kind,content")
+      .eq("workspace_id", input.workspaceId)
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  if (project.error || !project.data || sources.error) {
+    await db.rpc("fail_campaign_generation", { p_request_id: input.requestId });
+    return {
+      error: "Project context could not be loaded. No workspace unit was consumed.",
+    };
+  }
+
+  try {
+    const draft = await provider.generateDraft(
+      {
+        projectId,
+        goal: input.goal || input.title,
+        context: [
+          `${project.data.name}\n${project.data.description}`,
+          ...(sources.data || []).map(
+            (source) => `${source.title}\n${source.content}`,
+          ),
+        ],
+        refinementInstruction: input.instruction,
+        currentDraft: {
+          title: input.title,
+          summary: input.summary,
+          tasks: input.tasks,
+        },
+      },
+      AbortSignal.timeout(30000),
+    );
+    await db.rpc("complete_campaign_refinement", {
+      p_request_id: input.requestId,
+    });
+    revalidatePath(`/app/w/${input.workspaceId}/campaigns/${input.campaignId}`);
+    return {
+      success:
+        "AI refinement applied to your editor preview. Review the changes and click Save campaign to keep them (or Undo to revert).",
+      draft,
+      requestId: input.requestId,
+    };
+  } catch (error) {
+    await db.rpc("fail_campaign_generation", { p_request_id: input.requestId });
+    return mapAiProviderError(error);
+  }
 }

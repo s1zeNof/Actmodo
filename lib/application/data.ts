@@ -34,6 +34,7 @@ export type Workspace = {
   logo_path?: string | null;
   logo_url?: string | null;
   default_theme_config?: Record<string, unknown> | null;
+  ai_request_limit_override?: number | null;
 };
 export type Project = {
   id: string;
@@ -78,7 +79,16 @@ export type CampaignTask = {
   id: string;
   campaign_id: string;
   position: number;
-  kind: "learn" | "test" | "action" | "feedback" | "quiz" | "poll" | "rating";
+  kind:
+    | "learn"
+    | "test"
+    | "action"
+    | "feedback"
+    | "quiz"
+    | "poll"
+    | "rating"
+    | "proof"
+    | "bug_report";
   title: string;
   instruction: string;
   required: boolean;
@@ -88,6 +98,14 @@ export type CampaignTask = {
     scale?: 5 | 10;
     lowLabel?: string;
     highLabel?: string;
+    proofKind?: "url" | "tx_hash" | "text";
+    proofPlaceholder?: string;
+    links?: {
+      label: string;
+      url: string;
+      newTab?: boolean;
+      style?: "primary" | "secondary";
+    }[];
   } | null;
 };
 export type CampaignSubmission = {
@@ -141,6 +159,10 @@ function workspaceIdentity(row: Workspace): Workspace {
     logo_path: row.logo_path || null,
     logo_url: workspaceLogoUrl(row.logo_path, process.env.SUPABASE_URL),
     default_theme_config: row.default_theme_config || null,
+    ai_request_limit_override:
+      typeof row.ai_request_limit_override === "number"
+        ? row.ai_request_limit_override
+        : null,
   };
 }
 export const workspaceList = cache(async () => {
@@ -173,7 +195,7 @@ export const requireWorkspace = cache(async (id: string) => {
 });
 export const workspaceData = cache(async (id: string) => {
   const access = await requireWorkspace(id);
-  const [projects, sources, events, members, profile, plan, features] =
+  const [projects, sources, events, members, profile, plan, features, usage] =
     await Promise.all([
       access.db
         .from("projects")
@@ -209,26 +231,58 @@ export const workspaceData = cache(async (id: string) => {
         .from("workspace_features")
         .select("feature_key,enabled")
         .eq("workspace_id", id),
+      access.db
+        .from("usage_events")
+        .select("units")
+        .eq("workspace_id", id)
+        .eq("feature_key", "ai_campaigns"),
     ]);
+  const planData = checked(plan) as {
+    project_limit: number;
+    member_limit: number;
+    ai_request_limit: number;
+  };
+  const featureRows = features.error
+    ? []
+    : (features.data as { feature_key: string; enabled: boolean }[]);
+  const effectiveAiLimit =
+    typeof access.workspace.ai_request_limit_override === "number"
+      ? access.workspace.ai_request_limit_override
+      : planData.ai_request_limit;
+  const canReadUsage =
+    (access.role === "owner" || access.role === "admin") && !usage.error;
+  const aiUsed = canReadUsage
+    ? ((usage.data || []) as { units: number }[]).reduce(
+        (sum, row) => sum + Number(row.units || 0),
+        0,
+      )
+    : null;
+  const aiFeatureEnabled = featureRows.some(
+    (f) => f.feature_key === "ai_campaigns" && f.enabled,
+  );
   return {
     ...access,
     projects: checked(projects) as Project[],
     sources: checked(sources) as Source[],
     events: checked(events) as Event[],
     members: checked(members) as { user_id: string; role: string }[],
-    features: features.error
-      ? []
-      : (features.data as { feature_key: string; enabled: boolean }[]),
+    features: featureRows,
     displayName: profile.data?.display_name || "Your account",
     username: (profile.data?.username as string | null | undefined) || null,
     avatarUrl: userAvatarUrl(
       profile.data?.avatar_path as string | null | undefined,
       process.env.SUPABASE_URL,
     ),
-    plan: checked(plan) as {
-      project_limit: number;
-      member_limit: number;
-      ai_request_limit: number;
+    aiQuota: {
+      limit: effectiveAiLimit,
+      used: aiUsed,
+      remaining:
+        aiUsed === null ? null : Math.max(0, effectiveAiLimit - aiUsed),
+      featureEnabled: aiFeatureEnabled,
+    },
+    plan: {
+      ...planData,
+      ai_request_limit: effectiveAiLimit,
     },
   };
 });

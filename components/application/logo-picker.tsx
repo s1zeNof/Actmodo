@@ -32,17 +32,22 @@ export function LogoPicker({ currentUrl }: { currentUrl?: string | null }) {
           type="file"
           disabled={!hydrated}
           name="logo"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
           onChange={(event) => {
             const next = event.target.files?.[0];
-            if (
+            const allowedType =
               next &&
-              (next.size > 2 * 1024 * 1024 ||
-                !["image/png", "image/jpeg", "image/webp"].includes(next.type))
-            ) {
+              ([
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/svg+xml",
+              ].includes(next.type) ||
+                next.name.toLowerCase().endsWith(".svg"));
+            if (next && (next.size > 2 * 1024 * 1024 || !allowedType)) {
               event.target.value = "";
               setFile(null);
-              setError("Choose a PNG, JPEG or WebP smaller than 2 MB.");
+              setError("Choose a PNG, JPEG, WebP or SVG smaller than 2 MB.");
             } else {
               setFile(next || null);
               setError("");
@@ -51,7 +56,8 @@ export function LogoPicker({ currentUrl }: { currentUrl?: string | null }) {
         />
       </label>
       <small>
-        PNG, JPEG or WebP, up to 2 MB. You can change this later in Settings.
+        PNG, JPEG, WebP or SVG, up to 2 MB (converted safely to WebP). You can
+        change this later in Settings.
       </small>
       {error && (
         <p className="a-message error" role="status">

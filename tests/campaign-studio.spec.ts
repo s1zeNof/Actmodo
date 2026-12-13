@@ -54,7 +54,7 @@ test("each scenario creates its own valid editable structure and blank really st
   ).toBe(false);
 });
 
-test("logos are decoded, resized and stripped into WebP; SVG, corrupt and oversized files are rejected", async () => {
+test("logos are decoded, resized and stripped into WebP; clean SVG rasterizes safely while unsafe SVG, corrupt and oversized files are rejected", async () => {
   const png = await sharp({
     create: { width: 1000, height: 600, channels: 4, background: "#c6f432" },
   })
@@ -67,11 +67,40 @@ test("logos are decoded, resized and stripped into WebP; SVG, corrupt and oversi
   expect(meta.format).toBe("webp");
   expect(meta.width).toBe(512);
   expect(meta.height).toBe(307);
+
+  const cleanSvg = await normalizeLogo(
+    new File(
+      [
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'><rect width='64' height='64' rx='12' fill='#111827'/><circle cx='32' cy='32' r='16' fill='#c6f432'/></svg>",
+      ],
+      "logo.svg",
+      { type: "image/svg+xml" },
+    ),
+  );
+  const svgMeta = await sharp(cleanSvg).metadata();
+  expect(svgMeta.format).toBe("webp");
+  expect(svgMeta.width).toBeLessThanOrEqual(512);
+  expect(svgMeta.height).toBeLessThanOrEqual(512);
+
   await expect(
     normalizeLogo(
       new File(
-        ["<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'></svg>"],
-        "image.png",
+        [
+          "<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'><script>alert(1)</script></svg>",
+        ],
+        "evil.svg",
+        { type: "image/svg+xml" },
+      ),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    normalizeLogo(
+      new File(
+        [
+          "<svg xmlns='http://www.w3.org/2000/svg'><image href='https://evil.example/x.png'/></svg>",
+        ],
+        "ssrf.svg",
+        { type: "image/svg+xml" },
       ),
     ),
   ).rejects.toThrow();

@@ -17,6 +17,14 @@ Implemented locally, awaiting owner review before commit/push:
 - Verified npx tsc --noEmit, production build and npm test (97 passing tests). New Playwright browser/loopback tests cover legal routes/canonical/sitemap and private authenticated export headers; PGlite executes migrations 1?19 and verifies cross-user export isolation, bounded audit history, owner blocking, request idempotency, own cancellation and admin/anon boundaries.
 - Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
 
+## Latest update — 13 December 2026 (Refine with AI & P2.6b Feedback/Evidence/Block Insights)
+
+- Pushed `7a14cb2` to `main`: P2.7a Account Profile (`/app/profile`, migrations 17–18, 11 profile languages excluding Russian, clickable bio links) plus Codex's `/privacy`, `/terms`, personal data export (`/app/profile/export`), and controlled account closure requests (migration 19).
+- Implemented **Refine with AI** and **P2.6b — Feedback, Evidence & Block-level Insights** (migration 20: `supabase/migrations/202612130005_refine_and_evidence.sql`, currently local awaiting owner review):
+  - **Refine with AI:** `AiRefinePanel` inside `CampaignEditor` (`Content & tasks`) with quick prompts, explicit context-sharing consent, 1-click Undo (`aiUndoSnapshot`), draft-only updates (never touches live published snapshot until explicit Save + Publish), atomic reservation via `begin_campaign_refinement` / `complete_campaign_refinement`, auto-refund via `fail_campaign_generation`, and 8-failed/5-minute workspace abuse guard.
+  - **P2.6b Blocks:** Added `proof` (Proof of Action: `url`, `tx_hash`, or `text` input) and `bug_report` (structured severity `low`/`medium`/`high`/`critical`, repro steps, optional HTTPS link, or `No bugs found` option) across editor, Live Preview, public `/p/...` participation, and AI generation/refinement schemas.
+  - **Block-level Insights:** Added `workspace_block_insights` SQL RPC + interactive block cards on `/app/w/[workspaceId]/insights` (quiz accuracy & option bars, poll vote distribution, rating average & score pills, proof counts, bug severity breakdown) and formula-safe `Export blocks CSV` (`section=blocks`).
+
 ## Latest update — 13 December 2026 (P2.7a Account Profile & KB compression, uncommitted)
 
 - Pushed `cf5e633` to `main`: custom sidebar Workspace Switcher, wider root page scrollbar (`13px`), global real-activity `TopProgressBar`, Vercel-safe `4.5mb` Server Action body limit, and adaptive Sharp KB compression (`normalizeBanner` 4 MB input → ~80–350 KB WebP; `normalizeAvatar` 256×256 WebP ~10–40 KB).

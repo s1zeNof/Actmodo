@@ -287,7 +287,16 @@ export async function createCampaign(
   let title = i.title;
   let summary = i.summary;
   let tasks: {
-    kind: "learn" | "test" | "action" | "feedback" | "quiz" | "poll" | "rating";
+    kind:
+      | "learn"
+      | "test"
+      | "action"
+      | "feedback"
+      | "quiz"
+      | "poll"
+      | "rating"
+      | "proof"
+      | "bug_report";
     title: string;
     instruction: string;
     required: boolean;

@@ -18,7 +18,7 @@ export async function updateWorkspaceLogo(
   let path: string | null = null;
   if (!remove) {
     if (!(file instanceof File) || !file.size)
-      return { error: "Choose a PNG, JPEG or WebP image." };
+      return { error: "Choose a PNG, JPEG, WebP or SVG image." };
     let bytes: Buffer;
     try {
       bytes = await normalizeLogo(file);

@@ -19,7 +19,7 @@ function formatDelta(current: number, previous?: number) {
 
 function buildExportHref(
   workspaceId: string,
-  section: "campaigns" | "tasks" | "daily",
+  section: "campaigns" | "tasks" | "daily" | "blocks",
   query: ReturnType<typeof insightsQuery>,
 ) {
   const params = new URLSearchParams({ section });
@@ -172,6 +172,14 @@ export default async function Insights({
                   >
                     Export daily CSV
                   </a>
+                  {data.blocksAvailable && (
+                    <a
+                      className="a-button secondary"
+                      href={buildExportHref(workspaceId, "blocks", filters)}
+                    >
+                      Export blocks CSV
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -420,6 +428,175 @@ export default async function Insights({
             </div>
             {!data.tasks.length && (
               <p>No task response snapshots in this window yet.</p>
+            )}
+          </section>
+
+          <section className="a-card">
+            <h2>Interactive block insights (Quizzes, Polls, Ratings, Proofs &amp; Bugs)</h2>
+            <p>
+              Aggregated results from interactive campaign steps in the selected
+              UTC window, separated by published revision.
+            </p>
+            {!data.blocksAvailable ? (
+              <p className="a-insights-hint">
+                Apply migration 20 (<code>202612130005_refine_and_evidence.sql</code>)
+                in Supabase to enable block-level quiz, poll, rating, proof and
+                bug-report analytics.
+              </p>
+            ) : !(data.blocks || []).length ? (
+              <p>
+                No interactive block responses (Quiz, Poll, Rating, Proof of
+                Action or Bug Report) recorded in this window yet.
+              </p>
+            ) : (
+              <div className="a-block-insights-grid">
+                {(data.blocks || []).map((b) => {
+                  const optionEntries = Object.entries(b.option_counts || {}).sort(
+                    (a, c) => c[1] - a[1],
+                  );
+                  const totalChoices = optionEntries.reduce(
+                    (sum, [, cnt]) => sum + cnt,
+                    0,
+                  );
+                  const ratingEntries = Object.entries(
+                    b.rating_distribution || {},
+                  ).sort((a, c) => Number(a[0]) - Number(c[0]));
+                  const sevEntries = Object.entries(b.severity_counts || {});
+                  return (
+                    <article
+                      className="a-block-insight-card"
+                      key={`${b.campaign_id}:${b.campaign_revision}:${b.task_id}`}
+                    >
+                      <div className="a-block-insight-head">
+                        <span className="a-small-badge">
+                          {b.kind === "bug_report" ? "bug report" : b.kind}
+                        </span>
+                        <small>
+                          {b.campaign_title} · v{b.campaign_revision}
+                        </small>
+                      </div>
+                      <h3>{b.title}</h3>
+
+                      {b.kind === "quiz" && (
+                        <>
+                          <div className="a-block-kpi">
+                            <strong>{b.quiz_accuracy_pct}%</strong>
+                            <span>
+                              accuracy ({b.quiz_correct} / {b.quiz_attempts}{" "}
+                              correct)
+                            </span>
+                          </div>
+                          {optionEntries.length > 0 && (
+                            <ul className="a-block-bars">
+                              {optionEntries.map(([label, count]) => {
+                                const pct = totalChoices
+                                  ? Math.round((count / totalChoices) * 100)
+                                  : 0;
+                                return (
+                                  <li key={label}>
+                                    <div className="a-block-bar-meta">
+                                      <span>{label}</span>
+                                      <strong>
+                                        {count} ({pct}%)
+                                      </strong>
+                                    </div>
+                                    <div className="a-block-bar-track">
+                                      <div style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </>
+                      )}
+
+                      {b.kind === "poll" && (
+                        <>
+                          <div className="a-block-kpi">
+                            <strong>{b.poll_votes}</strong>
+                            <span>total votes</span>
+                          </div>
+                          {optionEntries.length > 0 && (
+                            <ul className="a-block-bars">
+                              {optionEntries.map(([label, count]) => {
+                                const pct = totalChoices
+                                  ? Math.round((count / totalChoices) * 100)
+                                  : 0;
+                                return (
+                                  <li key={label}>
+                                    <div className="a-block-bar-meta">
+                                      <span>{label}</span>
+                                      <strong>
+                                        {count} ({pct}%)
+                                      </strong>
+                                    </div>
+                                    <div className="a-block-bar-track">
+                                      <div style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </>
+                      )}
+
+                      {b.kind === "rating" && (
+                        <>
+                          <div className="a-block-kpi">
+                            <strong>
+                              {b.rating_avg !== null
+                                ? `${b.rating_avg} / ${b.rating_scale}`
+                                : "—"}
+                            </strong>
+                            <span>average ({b.rating_count} ratings)</span>
+                          </div>
+                          {ratingEntries.length > 0 && (
+                            <div className="a-block-pills">
+                              {ratingEntries.map(([score, count]) => (
+                                <span key={score} className="a-block-pill">
+                                  {score}: <strong>{count}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {b.kind === "proof" && (
+                        <div className="a-block-kpi">
+                          <strong>{b.proof_count}</strong>
+                          <span>
+                            proofs submitted · {b.stuck_count} got stuck
+                          </span>
+                        </div>
+                      )}
+
+                      {b.kind === "bug_report" && (
+                        <>
+                          <div className="a-block-kpi">
+                            <strong>{b.bug_count}</strong>
+                            <span>structured reports</span>
+                          </div>
+                          {sevEntries.length > 0 && (
+                            <div className="a-block-pills">
+                              {sevEntries.map(([sev, count]) => (
+                                <span
+                                  key={sev}
+                                  className={`a-block-pill sev-${sev}`}
+                                >
+                                  {sev}: <strong>{count}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
             )}
           </section>
         </>

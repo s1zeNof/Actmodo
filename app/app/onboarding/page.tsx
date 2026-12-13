@@ -2,7 +2,19 @@ import Link from "next/link";
 import { requireUser } from "../../../lib/application/data";
 import { OnboardingForm } from "../../../components/application/forms";
 export default async function Onboarding() {
-  await requireUser();
+  const { db, user } = await requireUser();
+  const [workspacesRes, profileRes] = await Promise.all([
+    db.from("workspaces").select("slug"),
+    db
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+  const existingSlugs = (
+    (workspacesRes.data || []) as { slug: string }[]
+  ).map((w) => w.slug);
+  const defaultDisplayName = profileRes.data?.display_name || "";
   return (
     <main className="a-onboarding" id="app-content">
       <Link href="/app">
@@ -14,7 +26,10 @@ export default async function Onboarding() {
         Set up a workspace and your first project. You can invite your team
         next.
       </p>
-      <OnboardingForm />
+      <OnboardingForm
+        existingSlugs={existingSlugs}
+        defaultDisplayName={defaultDisplayName}
+      />
       <Link className="a-text-link" href="/app/invitations">
         Already invited to a workspace?
       </Link>

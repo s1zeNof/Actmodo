@@ -2,6 +2,13 @@
 
 Updated: 2026-12-13 (Europe/Kyiv).
 
+## 2026-12-13 — Refine with AI & P2.6b Feedback, Evidence & Block-level Insights (local, awaiting review)
+
+- Pushed `7a14cb2` to `main` (P2.7a Account Profile + Codex `/privacy`, `/terms`, personal export & deletion requests; migrations 17–19).
+- Implemented **Refine with AI** (`lib/application/ai-actions.ts`, `components/application/ai-refine-panel.tsx`, `begin_campaign_refinement` / `complete_campaign_refinement` in migration 20) with draft-only edits, 1-click Undo, explicit consent, auto-refund on failure, and failed-attempt rate guard.
+- Implemented **P2.6b** (`proof` Proof of Action and `bug_report` structured Bug Report blocks in editor/preview/public/AI) + **Block-level Insights** (`workspace_block_insights` SQL RPC, interactive cards on `/app/w/[workspaceId]/insights`, and `section=blocks` CSV export).
+- New migration 20: `supabase/migrations/202612130005_refine_and_evidence.sql` (`schema_version: 20`). Not yet applied to hosted Supabase.
+
 ## 2026-12-13 — P2.7a Account Profile & KB Image Compression (local, awaiting review)
 
 - Pushed `cf5e633` to `main`: Workspace Switcher, wider root scrollbar, global `TopProgressBar`, Vercel-safe `4.5mb` body limit, and adaptive Sharp KB compression for banners/logos/avatars.

@@ -3,6 +3,18 @@ export interface CampaignBrief {
   projectId: string;
   goal: string;
   context: string[];
+  currentDraft?: {
+    title: string;
+    summary: string;
+    tasks: {
+      kind: CampaignTaskKind;
+      title: string;
+      instruction: string;
+      required: boolean;
+      config?: CampaignTaskConfig;
+    }[];
+  };
+  refinementInstruction?: string;
 }
 export type CampaignTaskKind =
   | "learn"
@@ -11,7 +23,9 @@ export type CampaignTaskKind =
   | "feedback"
   | "quiz"
   | "poll"
-  | "rating";
+  | "rating"
+  | "proof"
+  | "bug_report";
 
 export type TaskLinkButton = {
   label: string;
@@ -26,6 +40,8 @@ export type CampaignTaskConfig = {
   scale?: 5 | 10;
   lowLabel?: string;
   highLabel?: string;
+  proofKind?: "url" | "tx_hash" | "text";
+  proofPlaceholder?: string;
   links?: TaskLinkButton[];
 };
 

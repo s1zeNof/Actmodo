@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 - Refine with AI and P2.6b Evidence Blocks & Block-level Insights
+
+- Add migration 20 (`202612130005_refine_and_evidence.sql`): expand `campaign_tasks.kind` with `proof` and `bug_report`, add failed-attempt rate guard to AI generation/refinement, add `begin_campaign_refinement` / `complete_campaign_refinement`, add `workspace_block_insights` SQL RPC, and bump `mvp_readiness()` to `schema_version: 20`.
+- Add `Refine with AI` panel (`components/application/ai-refine-panel.tsx` + `refineCampaignDraft` action) in Campaign Editor with quick prompts, explicit consent, 1-click Undo, draft-only updates and automatic unit refunds on provider error.
+- Add interactive `Proof of Action` (`url` / `tx_hash` / `text`) and structured `Bug Report` (`low`/`medium`/`high`/`critical` severity + repro steps + optional link + `No bugs found`) blocks across editor, Live Preview, public `/p/...` form, and AI generation/refinement schemas.
+- Add Block-level Insights cards on `/app/w/[workspaceId]/insights` and formula-safe `Export blocks CSV` (`section=blocks`), plus `tests/refine-and-blocks.spec.ts`.
+
 ## 2026-12-13 - P2.7a Account Profile & Identity Foundation
 
 - Add migration 17 (`supabase/migrations/202612130002_account_profile.sql`): extend `public.profiles` (`username`, `bio`, `language`, `timezone`, `avatar_path`, `profile_visibility`), add `user-avatars` Storage bucket with user-scoped RLS, add narrow `update_my_profile` and `set_my_avatar` RPCs, and update `mvp_readiness()` to `schema_version: 17`.

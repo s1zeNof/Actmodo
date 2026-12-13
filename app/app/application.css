@@ -2599,3 +2599,140 @@ button.a-workspace-select.open {
     padding: 5px;
   }
 }
+
+/* Refine with AI panel inside Campaign Editor */
+.a-refine-panel {
+  margin-bottom: 18px;
+  border: 1px solid #d5e4b4;
+  border-radius: 13px;
+  background: #f7fbee;
+  overflow: hidden;
+}
+.a-refine-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 15px;
+  cursor: pointer;
+  list-style: none;
+}
+.a-refine-summary::-webkit-details-marker {
+  display: none;
+}
+.a-refine-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #25360d;
+}
+.a-refine-body {
+  padding: 0 15px 15px;
+  border-top: 1px solid #e1ecc8;
+}
+.a-refine-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+.a-refine-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #344054;
+}
+.a-refine-form textarea {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #d5e1be;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 12px;
+  color: #111827;
+  resize: vertical;
+}
+.a-refine-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.a-refine-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #d4e2b6;
+  background: #ffffff;
+  color: #374a17;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.a-refine-chip:hover {
+  background: #edf6d4;
+  border-color: #a9c95f;
+}
+.a-refine-consent {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px !important;
+  color: #4b5563 !important;
+  line-height: 1.5;
+}
+.a-refine-consent input {
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.a-refine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.a-spin {
+  animation: loading-spin 1s linear infinite;
+}
+
+/* Topbar AI request allowance pill */
+.a-ai-quota-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eff7dc;
+  border: 1px solid #cce09e;
+  color: #355011;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.a-ai-quota-pill::-webkit-details-marker {
+  display: none;
+}
+.a-ai-quota-pill:hover {
+  background: #e4f3bf;
+  border-color: #a9cb63;
+}
+.a-ai-quota-pill.depleted {
+  background: #fef3c7;
+  border-color: #f3d082;
+  color: #854d0e;
+}
+@media (max-width: 600px) {
+  .a-ai-quota-pill {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+}

@@ -47,19 +47,35 @@ export async function campaignInsights(
 ) {
   const access = await requireWorkspace(workspaceId);
   const filters = query ?? insightsQuery({});
-  const filtered = await access.db.rpc("workspace_campaign_insights_filtered", {
-    p_workspace_id: workspaceId,
-    p_days: filters.days,
-    p_campaign_id: filters.campaignId,
-    p_from_date: filters.from,
-    p_to_date: filters.to,
-  });
+  const [filtered, blockRes] = await Promise.all([
+    access.db.rpc("workspace_campaign_insights_filtered", {
+      p_workspace_id: workspaceId,
+      p_days: filters.days,
+      p_campaign_id: filters.campaignId,
+      p_from_date: filters.from,
+      p_to_date: filters.to,
+    }),
+    access.db.rpc("workspace_block_insights", {
+      p_workspace_id: workspaceId,
+      p_days: filters.days,
+      p_campaign_id: filters.campaignId,
+      p_from_date: filters.from,
+      p_to_date: filters.to,
+    }),
+  ]);
+  const blocksAvailable = !blockRes.error && Boolean(blockRes.data);
+  const blocks = blocksAvailable
+    ? (((blockRes.data as { blocks?: CampaignInsights["blocks"] })?.blocks) ||
+      [])
+    : [];
   if (!filtered.error && filtered.data) {
     return {
       ...access,
       data: {
         ...(filtered.data as CampaignInsights),
         filtered: true,
+        blocks,
+        blocksAvailable,
       },
     };
   }
@@ -73,6 +89,8 @@ export async function campaignInsights(
       : ({
           ...(fallback.data as CampaignInsights),
           filtered: false,
+          blocks,
+          blocksAvailable,
         } as CampaignInsights),
   };
 }

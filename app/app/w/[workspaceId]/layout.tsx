@@ -20,6 +20,7 @@ export default async function WorkspaceLayout({
       name={data.displayName}
       username={data.username}
       avatarUrl={data.avatarUrl}
+      aiQuota={data.aiQuota}
       platformAdmin={await platformAdminStatus()}
     >
       {children}

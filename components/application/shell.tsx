@@ -40,6 +40,7 @@ export function AppShell({
   name,
   username = null,
   avatarUrl = null,
+  aiQuota = null,
   preview = false,
   platformAdmin = false,
 }: {
@@ -51,6 +52,12 @@ export function AppShell({
   name: string;
   username?: string | null;
   avatarUrl?: string | null;
+  aiQuota?: {
+    limit: number;
+    used: number | null;
+    remaining: number | null;
+    featureEnabled: boolean;
+  } | null;
   preview?: boolean;
   platformAdmin?: boolean;
 }) {
@@ -470,6 +477,45 @@ export function AppShell({
               <Search size={16} />
               <span>Search your workspace</span>
             </button>
+            {!preview && aiQuota && (
+              <details className="a-popover">
+                <summary
+                  className={`a-ai-quota-pill ${aiQuota.remaining === 0 || !aiQuota.featureEnabled ? "depleted" : ""}`}
+                  aria-label="Workspace AI request allowance"
+                  title="Workspace AI units"
+                >
+                  <Sparkles size={13} />
+                  <span>
+                    {aiQuota.remaining !== null
+                      ? `${aiQuota.remaining} / ${aiQuota.limit} AI`
+                      : `${aiQuota.limit} AI`}
+                  </span>
+                </summary>
+                <div className="a-popover-content">
+                  <strong>Workspace AI units</strong>
+                  {aiQuota.remaining !== null ? (
+                    <p>
+                      <strong>{aiQuota.remaining}</strong> remaining of{" "}
+                      <strong>{aiQuota.limit}</strong> total ({aiQuota.used}{" "}
+                      used).
+                    </p>
+                  ) : (
+                    <p>
+                      Workspace allowance: <strong>{aiQuota.limit}</strong> AI
+                      units.
+                    </p>
+                  )}
+                  <p>
+                    Used when generating or refining campaign drafts. Failed
+                    provider attempts are refunded automatically.
+                  </p>
+                  {!aiQuota.featureEnabled && (
+                    <p>AI drafting is currently disabled for this workspace.</p>
+                  )}
+                  <Link href={`${base}/campaigns`}>Open Campaign Builder</Link>
+                </div>
+              </details>
+            )}
             <details className="a-popover">
               <summary aria-label="Recent workspace activity">
                 <Bell size={19} />

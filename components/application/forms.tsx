@@ -88,9 +88,18 @@ const EMPTY_ONBOARDING = {
   workspaceSlug: "",
   projectName: "",
 };
-export function OnboardingForm() {
+export function OnboardingForm({
+  existingSlugs = [],
+  defaultDisplayName = "",
+}: {
+  existingSlugs?: string[];
+  defaultDisplayName?: string;
+} = {}) {
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState(EMPTY_ONBOARDING);
+  const [values, setValues] = useState({
+    ...EMPTY_ONBOARDING,
+    displayName: defaultDisplayName,
+  });
   const [stepError, setStepError] = useState("");
   const [hydrated, setHydrated] = useState(false);
 
@@ -100,22 +109,47 @@ export function OnboardingForm() {
       if (raw) {
         const parsed = JSON.parse(raw) as {
           step?: number;
+          savedAt?: number;
           values?: Partial<typeof EMPTY_ONBOARDING>;
         };
-        if (parsed.values) {
+        const slug = String(parsed.values?.workspaceSlug || "")
+          .trim()
+          .toLowerCase();
+        const alreadyCreated = Boolean(slug && existingSlugs.includes(slug));
+        const expired =
+          typeof parsed.savedAt === "number" &&
+          Date.now() - parsed.savedAt > 30 * 60 * 1000;
+
+        if (alreadyCreated || expired) {
+          window.sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
           setValues({
-            displayName: String(parsed.values.displayName || ""),
-            workspaceName: String(parsed.values.workspaceName || ""),
-            workspaceSlug: String(parsed.values.workspaceSlug || ""),
-            projectName: String(parsed.values.projectName || ""),
+            ...EMPTY_ONBOARDING,
+            displayName: defaultDisplayName,
           });
-        }
-        if (
-          typeof parsed.step === "number" &&
-          parsed.step >= 0 &&
-          parsed.step <= 2
-        ) {
-          setStep(parsed.step);
+          setStep(0);
+        } else if (parsed.values) {
+          const hasDraftContent = Boolean(
+            parsed.values.workspaceName ||
+              parsed.values.workspaceSlug ||
+              parsed.values.projectName,
+          );
+          if (hasDraftContent) {
+            setValues({
+              displayName: String(
+                parsed.values.displayName || defaultDisplayName || "",
+              ),
+              workspaceName: String(parsed.values.workspaceName || ""),
+              workspaceSlug: String(parsed.values.workspaceSlug || ""),
+              projectName: String(parsed.values.projectName || ""),
+            });
+            if (
+              typeof parsed.step === "number" &&
+              parsed.step >= 0 &&
+              parsed.step <= 2
+            ) {
+              setStep(parsed.step);
+            }
+          }
         }
       }
     } catch {
@@ -123,14 +157,24 @@ export function OnboardingForm() {
     } finally {
       setHydrated(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
+      const hasDraft = Boolean(
+        values.workspaceName.trim() ||
+          values.workspaceSlug.trim() ||
+          values.projectName.trim(),
+      );
+      if (!hasDraft) {
+        window.sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
+        return;
+      }
       window.sessionStorage.setItem(
         ONBOARDING_STORAGE_KEY,
-        JSON.stringify({ step, values }),
+        JSON.stringify({ step, values, savedAt: Date.now() }),
       );
     } catch {
       /* Ignore storage quota errors. */

@@ -1,4 +1,5 @@
 import { CampaignOperations } from "../../../../../../components/application/campaign-operations";
+import { aiConfiguration } from "../../../../../../lib/ai/http-provider";
 import Link from "next/link";
 import { responseQuery } from "../../../../../../lib/application/responses";
 import { ArrowLeft } from "lucide-react";
@@ -25,6 +26,20 @@ export default async function CampaignDetailPage({
   const projectName =
     data.projects.find((p) => p.id === detail.campaign.project_id)?.name ||
     "Project";
+  const ai = aiConfiguration();
+  const hasAiFeature = data.features.some(
+    (feature) => feature.feature_key === "ai_campaigns" && feature.enabled,
+  );
+  const aiEnabled =
+    ai.enabled && data.plan.ai_request_limit > 0 && hasAiFeature;
+  const aiDisabledReason: "provider" | "plan" | "workspace" | undefined =
+    !ai.enabled
+      ? "provider"
+      : data.plan.ai_request_limit <= 0
+        ? "plan"
+        : !hasAiFeature
+          ? "workspace"
+          : undefined;
 
   return (
     <>
@@ -58,6 +73,8 @@ export default async function CampaignDetailPage({
         responsePage={detail.responsePage}
         responseStats={detail.responseStats}
         canEdit={data.role !== "viewer"}
+        aiEnabled={aiEnabled}
+        aiDisabledReason={aiDisabledReason}
         operations={
           <CampaignOperations
             workspaceId={workspaceId}
