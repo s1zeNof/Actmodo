@@ -33,12 +33,12 @@ export function CampaignIntro({
   summary: string;
   eyebrow?: string;
 }) {
+  const intro = summary.trim() || goal.trim();
   return (
     <section className="p-hero">
       <span className="p-eyebrow">{eyebrow?.trim() || "Community campaign"}</span>
       <h1>{title || "Your campaign title"}</h1>
-      {goal && <p className="p-goal">{goal}</p>}
-      {summary && <p className="p-summary">{summary}</p>}
+      {intro && <p className="p-summary">{intro}</p>}
     </section>
   );
 }

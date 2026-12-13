@@ -1,6 +1,6 @@
 "use client";
-import { useActionState, startTransition } from "react";
-import { Palette, Plus, Sparkles, Trash2 } from "lucide-react";
+import { useActionState, useEffect, useRef, startTransition } from "react";
+import { Palette, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import {
   BANNER_GRADIENTS,
   BANNER_STYLES,
@@ -20,6 +20,7 @@ import {
 import {
   saveCampaignTheme,
   saveWorkspaceBrandKit,
+  uploadCampaignBanner,
 } from "../../lib/application/theme-actions";
 import "./campaign-theme-customizer.css";
 
@@ -48,6 +49,31 @@ export function CampaignThemeCustomizer({
     saveWorkspaceBrandKit,
     {},
   );
+  const [bannerState, dispatchBanner, uploadingBanner] = useActionState(
+    uploadCampaignBanner,
+    {},
+  );
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const lastUploadedUrl = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (bannerState.url && bannerState.url !== lastUploadedUrl.current) {
+      lastUploadedUrl.current = bannerState.url;
+      onChange({
+        ...theme,
+        bannerStyle: "image",
+        bannerImageUrl: bannerState.url,
+      });
+    }
+  }, [bannerState.url, onChange, theme]);
+
+  const handleBannerFile = (file?: File | null) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.set("workspaceId", workspaceId);
+    fd.set("banner", file);
+    startTransition(() => dispatchBanner(fd));
+  };
 
   const update = (patch: Partial<CampaignTheme>) =>
     onChange({ ...theme, ...patch });
@@ -283,16 +309,55 @@ export function CampaignThemeCustomizer({
                 </label>
               )}
               {theme.bannerStyle === "image" && (
-                <label>
-                  Banner image URL (https://)
-                  <input
-                    type="url"
-                    maxLength={400}
-                    value={theme.bannerImageUrl}
-                    placeholder="https://yourproject.xyz/campaign-banner.png"
-                    onChange={(e) => update({ bannerImageUrl: e.target.value })}
-                  />
-                </label>
+                <>
+                  {canManageBrandKit && (
+                    <div className="a-theme-subblock">
+                      <input
+                        ref={bannerInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          handleBannerFile(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="a-button secondary"
+                        disabled={uploadingBanner}
+                        onClick={() => bannerInputRef.current?.click()}
+                      >
+                        <Upload size={14} />{" "}
+                        {uploadingBanner
+                          ? "Uploading banner…"
+                          : "Upload banner from device (PNG/JPEG/WebP, max 3 MB)"}
+                      </button>
+                      {bannerState.error && (
+                        <p className="a-message error" role="status">
+                          {bannerState.error}
+                        </p>
+                      )}
+                      {bannerState.success && (
+                        <p className="a-message success" role="status">
+                          {bannerState.success}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <label>
+                    Or paste banner image URL (https://)
+                    <input
+                      type="url"
+                      maxLength={400}
+                      value={theme.bannerImageUrl}
+                      placeholder="https://yourproject.xyz/campaign-banner.png"
+                      onChange={(e) =>
+                        update({ bannerImageUrl: e.target.value })
+                      }
+                    />
+                  </label>
+                </>
               )}
             </div>
           </details>

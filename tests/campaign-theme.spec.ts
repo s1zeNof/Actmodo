@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import sharp from "sharp";
+import { normalizeBanner } from "../lib/application/logo-image";
 import {
   THEME_PRESETS,
   campaignThemeSchema,
@@ -57,4 +59,27 @@ test("normalizeCampaignTheme recovers safely from malformed stored JSON", () => 
   expect(recovered.accentColor).toBe("#c6f432");
   expect(recovered.bannerImageUrl).toBe("");
   expect(recovered.eyebrow).toBe("Testnet");
+});
+
+test("normalizeBanner converts valid PNG to bounded WebP and rejects SVG/oversized files", async () => {
+  const png = await sharp({
+    create: { width: 1800, height: 600, channels: 3, background: { r: 17, g: 24, b: 39 } },
+  })
+    .png()
+    .toBuffer();
+  const webp = await normalizeBanner(
+    new File([new Uint8Array(png)], "banner.png", { type: "image/png" }),
+  );
+  const meta = await sharp(webp).metadata();
+  expect(meta.format).toBe("webp");
+  expect(meta.width).toBeLessThanOrEqual(1600);
+  expect(meta.height).toBeLessThanOrEqual(500);
+
+  await expect(
+    normalizeBanner(
+      new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], "bad.svg", {
+        type: "image/svg+xml",
+      }),
+    ),
+  ).rejects.toThrow(/PNG, JPEG or WebP/);
 });
