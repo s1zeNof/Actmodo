@@ -54,6 +54,38 @@ export const PROFILE_LANGUAGE_CODES = [
 
 export type ProfileLanguageCode = (typeof PROFILE_LANGUAGE_CODES)[number];
 
+export const PROFILE_INTERESTS = [
+  { key: "defi", label: "DeFi" },
+  { key: "testnets", label: "Testnets" },
+  { key: "trading", label: "Trading" },
+  { key: "solana", label: "Solana" },
+  { key: "evm", label: "EVM / L2" },
+  { key: "ai", label: "AI × Web3" },
+  { key: "product_testing", label: "Product Testing" },
+  { key: "security", label: "Security & Audits" },
+  { key: "nft_gaming", label: "NFT & Gaming" },
+  { key: "community", label: "Community" },
+  { key: "infrastructure", label: "Infrastructure" },
+  { key: "developer", label: "Developer" },
+] as const;
+
+export const PROFILE_INTEREST_KEYS = [
+  "defi",
+  "testnets",
+  "trading",
+  "solana",
+  "evm",
+  "ai",
+  "product_testing",
+  "security",
+  "nft_gaming",
+  "community",
+  "infrastructure",
+  "developer",
+] as const;
+
+export type ProfileInterestKey = (typeof PROFILE_INTEREST_KEYS)[number];
+
 export const COMMON_TIMEZONES = [
   "UTC",
   "Europe/Kyiv",
@@ -112,6 +144,10 @@ export const profileUpdateSchema = z.object({
         return false;
       }
     }, "Choose a valid IANA timezone."),
+  interests: z
+    .array(z.enum(PROFILE_INTEREST_KEYS))
+    .max(8, "Select up to 8 interests.")
+    .default([]),
 });
 
 export const emailChangeSchema = z.object({

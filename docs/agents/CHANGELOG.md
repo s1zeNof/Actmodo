@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 - P2.7b Participant Profile, My Campaigns & Cross-Device Progress
+
+- Add migration 21 (`202612140001_participant_profile.sql`): add `interests` array to `public.profiles`, add optional `participant_user_id` to `public.campaign_submissions`, add RLS-protected `participant_campaign_progress` table, cross-device progress RPCs (`save_my_campaign_progress`, `get_my_campaign_progress`), `get_my_participant_activity`, and bump `mvp_readiness()` to `schema_version: 21`.
+- Wire signed-in cross-device progress sync (800ms debounce) and automatic participant submission attribution on `/p/[workspaceSlug]/[campaignSlug]` while keeping anonymous public participation unchanged.
+- Add **My campaigns & participation** section (real stats, In-progress resume list, Completed history) and **Interests & expertise** picker to `/app/profile`, plus `tests/participant-profile.spec.ts`.
+
 ## 2026-12-13 - Refine with AI and P2.6b Evidence Blocks & Block-level Insights
 
 - Add migration 20 (`202612130005_refine_and_evidence.sql`): expand `campaign_tasks.kind` with `proof` and `bug_report`, add failed-attempt rate guard to AI generation/refinement, add `begin_campaign_refinement` / `complete_campaign_refinement`, add `workspace_block_insights` SQL RPC, and bump `mvp_readiness()` to `schema_version: 20`.
@@ -251,3 +257,7 @@ Implemented locally, awaiting owner review before commit/push:
 - Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
 
 Terms closure wording clarified: requests made by email may require confirmation through the account email.
+
+## 2026-12-14 — Marketing demonstration
+
+Git confirms 0d459b7 includes Refine with AI, evidence blocks and block insights. Participant-profile work is uncommitted and in progress. Prepared marketing/2026-12-14-feedback with platform PNGs, editable render source, English copy, audience-development plan and Reel storyboard. The real Got stuck component was captured at 3x using synthetic loopback data. No social posts or outreach were sent; production acceptance was not checked.

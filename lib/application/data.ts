@@ -1,7 +1,9 @@
 import "server-only";
 import { userAvatarUrl, workspaceLogoUrl } from "./logo-url";
 import {
+  PROFILE_INTEREST_KEYS,
   PROFILE_LANGUAGE_CODES,
+  type ProfileInterestKey,
   type ProfileLanguageCode,
 } from "./profile-validation";
 import { responseQuery } from "./responses";
@@ -424,6 +426,46 @@ export type ConnectedIdentity = {
   last_sign_in_at?: string | null;
 };
 
+export type ParticipantInProgressItem = {
+  campaign_id: string;
+  campaign_title: string;
+  workspace_name: string;
+  workspace_slug: string;
+  campaign_slug: string;
+  revision: number;
+  steps_addressed: number;
+  total_steps: number;
+  updated_at: string;
+};
+
+export type ParticipantCompletedItem = {
+  submission_id: string;
+  campaign_id: string;
+  campaign_title: string;
+  workspace_name: string;
+  workspace_slug: string;
+  campaign_slug: string | null;
+  revision: number;
+  review_status: "new" | "reviewed" | "needs_followup";
+  completed_count: number;
+  total_steps: number;
+  has_bug_report: boolean;
+  created_at: string;
+};
+
+export type ParticipantActivity = {
+  available: boolean;
+  stats: {
+    completed_campaigns: number;
+    in_progress_campaigns: number;
+    total_submissions: number;
+    bug_reports_submitted: number;
+    proofs_submitted: number;
+  };
+  in_progress: ParticipantInProgressItem[];
+  completed: ParticipantCompletedItem[];
+};
+
 export type AccountProfile = {
   userId: string;
   email: string;
@@ -432,6 +474,7 @@ export type AccountProfile = {
   bio: string;
   language: ProfileLanguageCode;
   timezone: string;
+  interests: ProfileInterestKey[];
   avatarUrl: string | null;
   profileVisibility: "private" | "public";
   memberSince: string;
@@ -440,18 +483,21 @@ export type AccountProfile = {
   identities: ConnectedIdentity[];
   hasPasswordAuth: boolean;
   migrationReady: boolean;
+  participantActivity: ParticipantActivity;
 };
 
 export const accountProfile = cache(async (): Promise<AccountProfile> => {
   const { db, user } = await requireUser();
-  const [profileRes, workspacesRes, membershipsRes] = await Promise.all([
-    db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    db.from("workspaces").select("*").order("created_at"),
-    db
-      .from("workspace_memberships")
-      .select("workspace_id,role")
-      .eq("user_id", user.id),
-  ]);
+  const [profileRes, workspacesRes, membershipsRes, activityRes] =
+    await Promise.all([
+      db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      db.from("workspaces").select("*").order("created_at"),
+      db
+        .from("workspace_memberships")
+        .select("workspace_id,role")
+        .eq("user_id", user.id),
+      db.rpc("get_my_participant_activity"),
+    ]);
 
   const roleByWorkspace = new Map<string, string>(
     ((membershipsRes.data || []) as { workspace_id: string; role: string }[]).map(
@@ -504,6 +550,11 @@ export const accountProfile = cache(async (): Promise<AccountProfile> => {
       typeof row.timezone === "string" && row.timezone.trim()
         ? row.timezone
         : "UTC",
+    interests: Array.isArray(row.interests)
+      ? (row.interests as string[]).filter((tag): tag is ProfileInterestKey =>
+          PROFILE_INTEREST_KEYS.includes(tag as ProfileInterestKey),
+        )
+      : [],
     avatarUrl: userAvatarUrl(
       typeof row.avatar_path === "string" ? row.avatar_path : null,
       process.env.SUPABASE_URL,
@@ -521,5 +572,23 @@ export const accountProfile = cache(async (): Promise<AccountProfile> => {
       !profileRes.data ||
       "username" in row ||
       "avatar_path" in row,
+    participantActivity:
+      !activityRes.error && activityRes.data
+        ? {
+            available: true,
+            ...(activityRes.data as Omit<ParticipantActivity, "available">),
+          }
+        : {
+            available: false,
+            stats: {
+              completed_campaigns: 0,
+              in_progress_campaigns: 0,
+              total_submissions: 0,
+              bug_reports_submitted: 0,
+              proofs_submitted: 0,
+            },
+            in_progress: [],
+            completed: [],
+          },
   };
 });

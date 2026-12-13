@@ -510,7 +510,16 @@ export async function submitCampaignEntry(
   if (!input.success) return { error: input.error.issues[0].message };
   const i = input.data;
   try {
-    const db = supabasePublic();
+    let db = supabasePublic();
+    try {
+      const serverDb = await supabaseServer();
+      const {
+        data: { user },
+      } = await serverDb.auth.getUser();
+      if (user) db = serverDb;
+    } catch {
+      /* Anonymous participation falls back to supabasePublic(). */
+    }
     let { error } = await db.rpc("submit_campaign_entry", {
       p_workspace_slug: i.workspaceSlug,
       p_campaign_slug: i.campaignSlug,

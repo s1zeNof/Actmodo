@@ -16,6 +16,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { publishedCampaign } from "../../../../lib/application/data";
+import { supabaseServer } from "../../../../lib/supabase/server";
 import { PublicCampaignForm } from "../../../../components/application/public-campaign";
 import "../../../p/campaign.css";
 
@@ -64,6 +65,32 @@ export default async function PublicCampaignPage({
     process.env.SUPABASE_URL,
   );
 
+  let signedIn = false;
+  let initialProgress: {
+    outcomes?: Record<string, "done" | "stuck" | "skipped">;
+    notes?: Record<string, string>;
+    interactiveAnswers?: Record<string, string>;
+  } | null = null;
+  try {
+    const serverDb = await supabaseServer();
+    const {
+      data: { user },
+    } = await serverDb.auth.getUser();
+    if (user) {
+      signedIn = true;
+      const prog = await serverDb.rpc("get_my_campaign_progress", {
+        p_workspace_slug: workspaceSlug,
+        p_campaign_slug: campaignSlug,
+        p_revision: data.campaign.revision,
+      });
+      if (!prog.error && prog.data && typeof prog.data === "object") {
+        initialProgress = prog.data as typeof initialProgress;
+      }
+    }
+  } catch {
+    /* Anonymous public participation needs no session. */
+  }
+
   return (
     <div className="p-surface" style={campaignThemeStyle(theme)}>
       <header className="p-header">
@@ -87,7 +114,12 @@ export default async function PublicCampaignPage({
         <CampaignIntro {...data.campaign} eyebrow={theme.eyebrow} />
         <CampaignQuickLinks links={theme.quickLinks} />
         <CampaignCallout title={theme.calloutTitle} body={theme.calloutBody} />
-        <PublicCampaignForm data={data} theme={theme} />
+        <PublicCampaignForm
+          data={data}
+          theme={theme}
+          signedIn={signedIn}
+          initialProgress={initialProgress}
+        />
         <CampaignFaq items={theme.faq} />
       </main>
       <footer className="p-container p-footer">

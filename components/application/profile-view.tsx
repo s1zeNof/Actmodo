@@ -27,11 +27,15 @@ import {
   Trash2,
   Upload,
   User,
+  Compass,
+  Bug,
 } from "lucide-react";
 import type { AccountProfile } from "../../lib/application/data";
 import {
   COMMON_TIMEZONES,
+  PROFILE_INTERESTS,
   PROFILE_LANGUAGES,
+  type ProfileInterestKey,
   type ProfileLanguageCode,
 } from "../../lib/application/profile-validation";
 import { BioText } from "./rich-text";
@@ -79,6 +83,9 @@ export function ProfileView({
     profile.language,
   );
   const [timezone, setTimezone] = useState(profile.timezone);
+  const [interests, setInterests] = useState<ProfileInterestKey[]>(
+    profile.interests || [],
+  );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [clientAvatarError, setClientAvatarError] = useState<string | null>(
     null,
@@ -163,6 +170,14 @@ export function ProfileView({
     ? [...COMMON_TIMEZONES]
     : [timezone, ...COMMON_TIMEZONES];
 
+  const toggleInterest = (key: ProfileInterestKey) => {
+    setInterests((prev) => {
+      if (prev.includes(key)) return prev.filter((item) => item !== key);
+      if (prev.length >= 8) return prev;
+      return [...prev, key];
+    });
+  };
+
   const primaryWorkspace = profile.workspaces[0];
 
   return (
@@ -246,6 +261,18 @@ export function ProfileView({
                   <Lock size={12} /> Profile private
                 </span>
               </div>
+              {interests.length > 0 && (
+                <div className="a-profile-interest-pills" aria-label="Interests">
+                  {interests.map((key) => {
+                    const found = PROFILE_INTERESTS.find((i) => i.key === key);
+                    return (
+                      <span key={key} className="a-interest-tag">
+                        {found?.label || key}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
           <a className="a-button secondary" href="#personal">
@@ -258,6 +285,9 @@ export function ProfileView({
         <nav className="a-profile-nav" aria-label="Profile sections">
           <a href="#personal">
             <User size={15} /> Personal info
+          </a>
+          <a href="#campaigns">
+            <Compass size={15} /> My campaigns
           </a>
           <a href="#workspaces">
             <Building2 size={15} /> My workspaces
@@ -432,6 +462,35 @@ export function ProfileView({
                 </label>
               </div>
 
+              <div className="a-interests-picker">
+                <span className="a-interests-label">
+                  Interests &amp; expertise ({interests.length}/8)
+                </span>
+                <div className="a-interests-grid" role="group" aria-label="Interests and expertise">
+                  {PROFILE_INTERESTS.map((item) => {
+                    const active = interests.includes(item.key);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        aria-pressed={active}
+                        className={`a-interest-chip ${active ? "active" : ""}`}
+                        onClick={() => toggleInterest(item.key)}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {interests.map((key) => (
+                  <input key={key} type="hidden" name="interests" value={key} />
+                ))}
+                <span className="a-profile-hint">
+                  Helps tailor future campaign discovery and product-testing
+                  matches. Private to your account by default.
+                </span>
+              </div>
+
               {profileState.error && (
                 <p className="a-message error" role="status">
                   {profileState.error}
@@ -498,6 +557,161 @@ export function ProfileView({
                 </button>
               </div>
             </form>
+          </section>
+
+          {/* My Campaigns & Participant Activity (P2.7b) */}
+          <section className="a-profile-card" id="campaigns">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>My campaigns &amp; participation</h2>
+                <p>
+                  Campaigns you are testing or have completed while signed in.
+                  Progress syncs across desktop and mobile automatically.
+                </p>
+              </div>
+            </div>
+
+            {!profile.participantActivity.available ? (
+              <p className="a-profile-hint">
+                Apply migration 21 (
+                <code>202612140001_participant_profile.sql</code>) in Supabase
+                to enable cross-device progress sync and your personal campaign
+                history.
+              </p>
+            ) : (
+              <>
+                <div className="a-participant-stats">
+                  <div className="a-pstat">
+                    <strong>
+                      {profile.participantActivity.stats.completed_campaigns}
+                    </strong>
+                    <span>Campaigns completed</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>
+                      {profile.participantActivity.stats.in_progress_campaigns}
+                    </strong>
+                    <span>In progress</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>
+                      {profile.participantActivity.stats.total_submissions}
+                    </strong>
+                    <span>Feedback submitted</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>
+                      {profile.participantActivity.stats.bug_reports_submitted}
+                    </strong>
+                    <span>Bug reports</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>
+                      {profile.participantActivity.stats.proofs_submitted}
+                    </strong>
+                    <span>Proofs submitted</span>
+                  </div>
+                </div>
+
+                <div className="a-participant-subblock">
+                  <h3>
+                    In progress (
+                    {profile.participantActivity.in_progress.length})
+                  </h3>
+                  {profile.participantActivity.in_progress.length === 0 ? (
+                    <p className="a-profile-hint">
+                      No campaigns in progress right now. Start any published
+                      campaign while signed in to save and resume your steps
+                      across devices.
+                    </p>
+                  ) : (
+                    <div className="a-profile-ws-list">
+                      {profile.participantActivity.in_progress.map((item) => {
+                        const pct = item.total_steps
+                          ? Math.round(
+                              (item.steps_addressed / item.total_steps) * 100,
+                            )
+                          : 0;
+                        return (
+                          <div
+                            className="a-profile-ws-row"
+                            key={item.campaign_id}
+                          >
+                            <div className="a-profile-ws-copy">
+                              <strong>{item.campaign_title}</strong>
+                              <small>
+                                {item.workspace_name} · {item.steps_addressed} /{" "}
+                                {item.total_steps} steps ({pct}%)
+                              </small>
+                            </div>
+                            <Link
+                              className="a-button secondary"
+                              href={`/p/${item.workspace_slug}/${item.campaign_slug}`}
+                              target="_blank"
+                            >
+                              Continue <ArrowUpRight size={14} />
+                            </Link>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="a-participant-subblock">
+                  <h3>
+                    Completed history (
+                    {profile.participantActivity.completed.length})
+                  </h3>
+                  {profile.participantActivity.completed.length === 0 ? (
+                    <p className="a-profile-hint">
+                      Completed campaigns and feedback submissions made while
+                      signed in will appear here.
+                    </p>
+                  ) : (
+                    <div className="a-profile-ws-list">
+                      {profile.participantActivity.completed.map((item) => (
+                        <div
+                          className="a-profile-ws-row"
+                          key={item.submission_id}
+                        >
+                          <div className="a-profile-ws-copy">
+                            <strong>{item.campaign_title}</strong>
+                            <small>
+                              {item.workspace_name} · v{item.revision} ·{" "}
+                              {item.completed_count}/{item.total_steps} steps ·{" "}
+                              {new Date(item.created_at).toLocaleDateString(
+                                "en-GB",
+                                { timeZone: "UTC" },
+                              )}
+                            </small>
+                          </div>
+                          <div className="a-profile-ws-right">
+                            {item.has_bug_report && (
+                              <span className="a-profile-meta-pill neutral">
+                                <Bug size={11} /> Bug report
+                              </span>
+                            )}
+                            <span className="a-role-pill">
+                              {item.review_status.replace("_", " ")}
+                            </span>
+                            {item.campaign_slug && (
+                              <Link
+                                className="a-button secondary"
+                                href={`/p/${item.workspace_slug}/${item.campaign_slug}`}
+                                target="_blank"
+                              >
+                                View <ArrowUpRight size={13} />
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </section>
 
           {/* My Workspaces */}

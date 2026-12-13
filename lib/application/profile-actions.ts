@@ -12,6 +12,7 @@ import {
   passwordChangeSchema,
   profileUpdateSchema,
 } from "./profile-validation";
+import { supabaseServer } from "../supabase/server";
 
 type ActionState = { error?: string; success?: string };
 
@@ -19,12 +20,17 @@ export async function updateProfile(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
+  const rawInterests = form
+    .getAll("interests")
+    .map((v) => String(v).trim().toLowerCase())
+    .filter(Boolean);
   const parsed = profileUpdateSchema.safeParse({
     displayName: String(form.get("displayName") || ""),
     username: String(form.get("username") || ""),
     bio: String(form.get("bio") || ""),
     language: String(form.get("language") || "en"),
     timezone: String(form.get("timezone") || "UTC"),
+    interests: [...new Set(rawInterests)],
   });
   if (!parsed.success) {
     return {
@@ -34,14 +40,26 @@ export async function updateProfile(
     };
   }
   const { db } = await requireUser();
-  const { displayName, username, bio, language, timezone } = parsed.data;
-  const { error } = await db.rpc("update_my_profile", {
+  const { displayName, username, bio, language, timezone, interests } =
+    parsed.data;
+  let { error } = await db.rpc("update_my_profile", {
     p_display_name: displayName,
     p_username: username || null,
     p_bio: bio,
     p_language: language,
     p_timezone: timezone,
+    p_interests: interests,
   });
+  if (error?.code === "PGRST202") {
+    // Graceful fallback if migration 21 has not been applied yet
+    ({ error } = await db.rpc("update_my_profile", {
+      p_display_name: displayName,
+      p_username: username || null,
+      p_bio: bio,
+      p_language: language,
+      p_timezone: timezone,
+    }));
+  }
   if (error) {
     if (error.code === "PGRST202") {
       return {
@@ -229,6 +247,34 @@ export async function signOutAllSessions() {
   const { db } = await requireUser();
   await db.auth.signOut({ scope: "global" });
   redirect("/app/login");
+}
+
+export async function saveParticipantProgress(input: {
+  workspaceSlug: string;
+  campaignSlug: string;
+  revision: number;
+  outcomes: Record<string, string>;
+  notes: Record<string, string>;
+  interactiveAnswers: Record<string, string>;
+}): Promise<{ synced: boolean }> {
+  try {
+    const db = await supabaseServer();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) return { synced: false };
+    const { error } = await db.rpc("save_my_campaign_progress", {
+      p_workspace_slug: input.workspaceSlug,
+      p_campaign_slug: input.campaignSlug,
+      p_revision: input.revision,
+      p_outcomes: input.outcomes,
+      p_notes: input.notes,
+      p_interactive_answers: input.interactiveAnswers,
+    });
+    return { synced: !error };
+  } catch {
+    return { synced: false };
+  }
 }
 
 export async function requestAccountClosure(_: ActionState, form: FormData): Promise<ActionState> {

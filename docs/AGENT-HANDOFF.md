@@ -17,6 +17,15 @@ Implemented locally, awaiting owner review before commit/push:
 - Verified npx tsc --noEmit, production build and npm test (97 passing tests). New Playwright browser/loopback tests cover legal routes/canonical/sitemap and private authenticated export headers; PGlite executes migrations 1?19 and verifies cross-user export isolation, bounded audit history, owner blocking, request idempotency, own cancellation and admin/anon boundaries.
 - Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
 
+## Latest update — 14 December 2026 (P2.7b Participant Profile, My Campaigns & Cross-Device Progress)
+
+- Pushed `0d459b7` to `main`: Refine with AI, P2.6b Proof of Action / Bug Report / Block-level Insights (migration 20), Topbar AI Quota pill, derived-dirty Publish fix, stale onboarding draft fix, and safe SVG-to-WebP workspace logo rasterization.
+- Implemented **P2.7b — Participant Profile, My Campaigns & Cross-Device Progress** (migration 21: `supabase/migrations/202612140001_participant_profile.sql`, currently local awaiting owner review):
+  - Reuses the single Supabase Auth account (`auth.users` + `public.profiles`) — anonymous `/p/...` participation stays 100% open and unchanged, participant activity is strictly private by default, and never grants Workspace access.
+  - Added curated **Interests & expertise** tags (up to 8) on `public.profiles` + `/app/profile`.
+  - Added optional `participant_user_id` stamping on `campaign_submissions` when signed in (via `supabaseServer()` in `submitCampaignEntry`, falling back to `supabasePublic()` for anonymous visitors).
+  - Added `participant_campaign_progress` table with user-scoped RLS + debounced cross-device progress sync (`save_my_campaign_progress`, `get_my_campaign_progress`) and `get_my_participant_activity` RPC powering the new **My campaigns & participation** section on `/app/profile` (real counts, in-progress resume links, completed history, bug report & proof stats).
+
 ## Latest update — 13 December 2026 (Refine with AI & P2.6b Feedback/Evidence/Block Insights)
 
 - Pushed `7a14cb2` to `main`: P2.7a Account Profile (`/app/profile`, migrations 17–18, 11 profile languages excluding Russian, clickable bio links) plus Codex's `/privacy`, `/terms`, personal data export (`/app/profile/export`), and controlled account closure requests (migration 19).

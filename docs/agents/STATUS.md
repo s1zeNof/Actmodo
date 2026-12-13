@@ -1,6 +1,15 @@
 # Current state
 
-Updated: 2026-12-13 (Europe/Kyiv).
+Updated: 2026-12-14 (Europe/Kyiv).
+
+## 2026-12-14 — P2.7b Participant Profile, My Campaigns & Cross-Device Progress (local, awaiting review)
+
+- Pushed `0d459b7` to `main` (Refine with AI, P2.6b Proof/Bug Report/Block-level Insights, AI Quota topbar pill, derived-dirty Publish fix, stale onboarding fix, safe SVG-to-WebP logos; migration 20).
+- Implemented **P2.7b** (`supabase/migrations/202612140001_participant_profile.sql`, migration 21, `schema_version: 21`):
+  - Curated Web3 **Interests & expertise** (up to 8 tags) on `public.profiles` and `/app/profile`.
+  - Optional `participant_user_id` stamped automatically on `campaign_submissions` for signed-in participants while keeping anonymous `/p/...` participation intact.
+  - User-scoped `participant_campaign_progress` table + RLS + debounced cross-device sync (`save_my_campaign_progress` / `get_my_campaign_progress`) and **My campaigns & participation** section on `/app/profile` (`get_my_participant_activity`).
+  - Added `tests/participant-profile.spec.ts` covering validation, cross-device progress, anonymous fallback, and PGlite RLS isolation.
 
 ## 2026-12-13 — Refine with AI & P2.6b Feedback, Evidence & Block-level Insights (local, awaiting review)
 
@@ -206,3 +215,7 @@ Implemented locally, awaiting owner review before commit/push:
 - Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
 
 Terms closure wording clarified: requests made by email may require confirmation through the account email.
+
+## 2026-12-14 — Marketing demonstration
+
+Git confirms 0d459b7 includes Refine with AI, evidence blocks and block insights. Participant-profile work is uncommitted and in progress. Prepared marketing/2026-12-14-feedback with platform PNGs, editable render source, English copy, audience-development plan and Reel storyboard. The real Got stuck component was captured at 3x using synthetic loopback data. No social posts or outreach were sent; production acceptance was not checked.

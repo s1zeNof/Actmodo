@@ -46,3 +46,7 @@ Owner confirms actmodo.com active (canonical www.actmodo.com); this supersedes t
 
 ## Business profile and feature copy
 Lead with what Web3 teams can do: create campaign tasks, guide participants and review feedback. Reserve the ACT manifesto for dedicated brand pieces. Use the repository wordmark on illustrations. Keep product screenshots and conceptual artwork distinct.
+
+## 2026-12-14 — Marketing demonstration
+
+Git confirms 0d459b7 includes Refine with AI, evidence blocks and block insights. Participant-profile work is uncommitted and in progress. Prepared marketing/2026-12-14-feedback with platform PNGs, editable render source, English copy, audience-development plan and Reel storyboard. The real Got stuck component was captured at 3x using synthetic loopback data. No social posts or outreach were sent; production acceptance was not checked.

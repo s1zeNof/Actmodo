@@ -1,5 +1,11 @@
 "use client";
-import { useActionState, startTransition, useState, useEffect } from "react";
+import {
+  useActionState,
+  startTransition,
+  useState,
+  useEffect,
+  useRef,
+} from "react";
 import { ArrowRight, Clock, LoaderCircle } from "lucide-react";
 import type { PublishedCampaign } from "../../lib/application/data";
 import {
@@ -9,6 +15,7 @@ import {
 import type { TaskOutcome } from "../../lib/application/validation";
 import { CampaignSteps, CampaignThankYou } from "./campaign-presentation";
 import { submitCampaignEntry } from "../../lib/application/actions";
+import { saveParticipantProgress } from "../../lib/application/profile-actions";
 import { analyticsEvent } from "../../lib/analytics/client";
 
 function formatDeadlineUtc(iso: string) {
@@ -91,19 +98,40 @@ function CountdownBanner({ endsAt }: { endsAt: string }) {
 export function PublicCampaignForm({
   data,
   theme = DEFAULT_CAMPAIGN_THEME,
+  signedIn = false,
+  initialProgress = null,
 }: {
   data: PublishedCampaign;
   theme?: CampaignTheme;
+  signedIn?: boolean;
+  initialProgress?: {
+    outcomes?: Record<string, TaskOutcome>;
+    notes?: Record<string, string>;
+    interactiveAnswers?: Record<string, string>;
+  } | null;
 }) {
   const storageKey = `actmodo.progress.${data.workspace_slug}.${data.campaign.slug}.v${data.campaign.revision}`;
-  const [outcomes, setOutcomes] = useState<Record<string, TaskOutcome>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [outcomes, setOutcomes] = useState<Record<string, TaskOutcome>>(
+    () => initialProgress?.outcomes || {},
+  );
+  const [notes, setNotes] = useState<Record<string, string>>(
+    () => initialProgress?.notes || {},
+  );
   const [interactiveAnswers, setInteractiveAnswers] = useState<
     Record<string, string>
-  >({});
+  >(() => initialProgress?.interactiveAnswers || {});
   const [state, dispatch, pending] = useActionState(submitCampaignEntry, {});
   const [requestId, setRequestId] = useState("");
+  const syncTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
+    if (
+      initialProgress &&
+      (Object.keys(initialProgress.outcomes || {}).length > 0 ||
+        Object.keys(initialProgress.interactiveAnswers || {}).length > 0)
+    ) {
+      return;
+    }
     try {
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
@@ -118,22 +146,11 @@ export function PublicCampaignForm({
     } catch {
       /* Ignore storage access restrictions. */
     }
-  }, [storageKey]);
+  }, [storageKey, initialProgress]);
+
   useEffect(() => {
-    const handleClearInteractive = (taskId: string) => {
-    const nextOutcomes = { ...outcomes };
-    if (nextOutcomes[taskId] === "done") delete nextOutcomes[taskId];
-    setOutcomes(nextOutcomes);
-    persist(nextOutcomes, notes, interactiveAnswers);
-  };
-
-  const handleProofDraftChange = (taskId: string, rawDraft: string) => {
-    const nextAnswers = { ...interactiveAnswers, [taskId]: rawDraft };
-    setInteractiveAnswers(nextAnswers);
-    persist(outcomes, notes, nextAnswers);
-  };
-
-  if (state.success) {
+    if (state.success) {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
       analyticsEvent("campaign_response_submit", { section: "campaign" });
       try {
         window.localStorage.removeItem(storageKey);
@@ -144,6 +161,9 @@ export function PublicCampaignForm({
   }, [state.success, storageKey]);
   useEffect(() => {
     setRequestId(crypto.randomUUID());
+    return () => {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    };
   }, []);
 
   const persist = (
@@ -162,6 +182,19 @@ export function PublicCampaignForm({
       );
     } catch {
       /* Ignore storage quota errors. */
+    }
+    if (signedIn) {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = window.setTimeout(() => {
+        void saveParticipantProgress({
+          workspaceSlug: data.workspace_slug,
+          campaignSlug: data.campaign.slug,
+          revision: data.campaign.revision,
+          outcomes: nextOutcomes,
+          notes: nextNotes,
+          interactiveAnswers: nextAnswers,
+        });
+      }, 800);
     }
   };
 
@@ -268,6 +301,12 @@ export function PublicCampaignForm({
       <fieldset disabled={pending}>
         {data.intake?.ends_at && (
           <CountdownBanner endsAt={data.intake.ends_at} />
+        )}
+        {signedIn && (
+          <p className="p-muted" style={{ margin: "-8px 0 0", fontSize: 12 }}>
+            Signed in with Actmodo — your step progress syncs across devices and
+            completed campaigns appear in your private profile.
+          </p>
         )}
         <CampaignSteps
           tasks={data.tasks}
