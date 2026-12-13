@@ -43,3 +43,7 @@ OpenRouter is selected locally by the owner using `meta/muse-ember-1.1:free`; th
 Audience/Insights are implemented private workspace routes, not a full Growth Intelligence release. Read docs/audience-insights.md. Apply migration 9 after prior eight. Contact text is self-reported: group only within workspace, keep blank contacts separate, never claim verified identity or marketing consent. Preserve SQL aggregation and revision-specific task denominators; no fabricated visitor conversion. Annotation writes require owner/admin/member; viewer is read-only.
 
 Campaign Operations now requires migration 10; read docs/campaign-operations.md. Explicit Publish freezes the saved snapshot; dates gate public visibility/intake at request time, without cron. Copies remain manual drafts with new task IDs and no participant/schedule/publication data. Keep idempotent retries, SQL authorization/locking, UTC validation and 25-campaign cap.
+
+## Latest handoff ? 13 December 2026
+
+Read the context reconciliation in docs/AGENT-HANDOFF.md before relying on older provider or P2.5 notes above. Gemini provider use is owner-reported. P2.5 is implemented in commits 998ad3b and 5366a62; hosted migrations 14/15 and deployment QA need confirmation. Migration 12 was previously verified. Explicit OpenRouter model fallback is now implemented; inspect current adapter policy. P2.6/P2.6b remain proposals.

@@ -10,12 +10,13 @@ import {
   CampaignThankYou,
 } from "./campaign-presentation";
 import { CampaignThemeCustomizer } from "./campaign-theme-customizer";
+import { RichTextarea } from "./rich-text";
 import {
   campaignThemeStyle,
   normalizeCampaignTheme,
   type CampaignTheme,
 } from "../../lib/application/campaign-theme";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -28,7 +29,13 @@ import {
   SlidersHorizontal,
   Trash2,
   Globe,
+  Link2,
 } from "lucide-react";
+import type {
+  CampaignTaskConfig,
+  CampaignTaskKind,
+  TaskLinkButton,
+} from "../../lib/ai/provider";
 import type {
   Campaign,
   CampaignSubmission,
@@ -45,10 +52,11 @@ import { ActionForm } from "./forms";
 import { EmptyState } from "./ui";
 
 type EditableTask = {
-  kind: "learn" | "test" | "action" | "feedback";
+  kind: CampaignTaskKind;
   title: string;
   instruction: string;
   required: boolean;
+  config?: CampaignTaskConfig;
 };
 
 export function CreateCampaignForm({
@@ -144,7 +152,7 @@ export function CreateCampaignForm({
         Campaign goal
         <input
           name="goal"
-          maxLength={500}
+          maxLength={2000}
           placeholder="Help new users complete onboarding and share usability feedback"
         />
       </label>
@@ -212,6 +220,7 @@ export function CampaignEditor({
       title: t.title,
       instruction: t.instruction,
       required: t.required,
+      config: t.config || undefined,
     })),
   );
 
@@ -227,6 +236,9 @@ export function CampaignEditor({
   const [previewScreen, setPreviewScreen] = useState<"page" | "thankyou">(
     "page",
   );
+  const [bannerControlMode, setBannerControlMode] = useState<
+    "sliders" | "preview"
+  >("sliders");
   const [theme, setTheme] = useState<CampaignTheme>(() => {
     const raw =
       campaign.theme_config && Object.keys(campaign.theme_config).length > 0
@@ -235,21 +247,135 @@ export function CampaignEditor({
     return normalizeCampaignTheme(raw);
   });
   const [dirty, setDirty] = useState(false);
+  const [restoredLocalDraft, setRestoredLocalDraft] = useState(false);
+  const draftStorageKey = `actmodo.editorDraft.${workspaceId}.${campaign.id}`;
+
+  const saveLocalDraft = (next: {
+    copy?: typeof copy;
+    tasks?: EditableTask[];
+    theme?: CampaignTheme;
+  }) => {
+    try {
+      const existingRaw = window.localStorage.getItem(draftStorageKey);
+      const existing = existingRaw ? JSON.parse(existingRaw) : {};
+      window.localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          copy: next.copy ?? existing.copy ?? copy,
+          tasks: next.tasks ?? existing.tasks ?? tasks,
+          theme: next.theme ?? existing.theme ?? theme,
+          savedAt: Date.now(),
+        }),
+      );
+    } catch {
+      /* Ignore storage quota/privacy restrictions. */
+    }
+  };
+
+  const clearLocalDraft = () => {
+    try {
+      window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      /* Ignore storage errors. */
+    }
+    setRestoredLocalDraft(false);
+  };
+
+  useEffect(() => {
+    if (!canEdit) return;
+    try {
+      const raw = window.localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      let restored = false;
+      if (parsed.copy && typeof parsed.copy === "object") {
+        setCopy({
+          title:
+            typeof parsed.copy.title === "string"
+              ? parsed.copy.title
+              : campaign.title,
+          goal:
+            typeof parsed.copy.goal === "string"
+              ? parsed.copy.goal
+              : campaign.goal,
+          summary:
+            typeof parsed.copy.summary === "string"
+              ? parsed.copy.summary
+              : campaign.summary,
+        });
+        restored = true;
+      }
+      if (Array.isArray(parsed.tasks)) {
+        setTasks(parsed.tasks);
+        restored = true;
+      }
+      if (parsed.theme && typeof parsed.theme === "object") {
+        setTheme(normalizeCampaignTheme(parsed.theme));
+        restored = true;
+      }
+      if (restored) setRestoredLocalDraft(true);
+    } catch {
+      /* Ignore malformed local draft. */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftStorageKey, canEdit]);
+
+  const handleThemeChange = (next: CampaignTheme) => {
+    setTheme(next);
+    saveLocalDraft({ theme: next });
+  };
+
+  const handleCopyChange = (next: typeof copy) => {
+    markDirty();
+    setCopy(next);
+    saveLocalDraft({ copy: next });
+  };
+
+  const handleTasksChange = (updater: (prev: EditableTask[]) => EditableTask[]) => {
+    markDirty();
+    setTasks((prev) => {
+      const next = updater(prev);
+      saveLocalDraft({ tasks: next });
+      return next;
+    });
+  };
+
+  const discardLocalDraft = () => {
+    clearLocalDraft();
+    setCopy({
+      title: campaign.title,
+      goal: campaign.goal,
+      summary: campaign.summary,
+    });
+    setTasks(
+      initialTasks.map((t) => ({
+        kind: t.kind,
+        title: t.title,
+        instruction: t.instruction,
+        required: t.required,
+        config: t.config || undefined,
+      })),
+    );
+    const rawTheme =
+      campaign.theme_config && Object.keys(campaign.theme_config).length > 0
+        ? campaign.theme_config
+        : workspaceBrandKit;
+    setTheme(normalizeCampaignTheme(rawTheme));
+    setDirty(false);
+  };
   const publicPath = `/p/${workspaceSlug}/${campaign.published_slug || campaign.slug}`;
   const markDirty = () => setDirty(true);
 
   const updateTask = (index: number, patch: Partial<EditableTask>) => {
-    markDirty();
-    setTasks((prev) =>
+    handleTasksChange((prev) =>
       prev.map((task, idx) => (idx === index ? { ...task, ...patch } : task)),
     );
   };
 
   const moveTask = (index: number, direction: -1 | 1) => {
-    markDirty();
     const target = index + direction;
     if (target < 0 || target >= tasks.length) return;
-    setTasks((prev) => {
+    handleTasksChange((prev) => {
       const next = [...prev];
       const [item] = next.splice(index, 1);
       next.splice(target, 0, item);
@@ -258,14 +384,12 @@ export function CampaignEditor({
   };
 
   const removeTask = (index: number) => {
-    markDirty();
-    setTasks((prev) => prev.filter((_, idx) => idx !== index));
+    handleTasksChange((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const addTask = () => {
-    markDirty();
-    if (tasks.length >= 12) return;
-    setTasks((prev) => [
+    if (tasks.length >= 25) return;
+    handleTasksChange((prev) => [
       ...prev,
       {
         kind: "action",
@@ -274,6 +398,35 @@ export function CampaignEditor({
         required: true,
       },
     ]);
+  };
+
+  const sanitizedTasksForSubmit = tasks.map((task) => {
+    if (!task.config?.links) return task;
+    const validLinks = task.config.links.filter(
+      (l) => l.label.trim() && l.url.trim() && l.url.trim() !== "https://",
+    );
+    const nextConfig: CampaignTaskConfig = {
+      ...task.config,
+      ...(validLinks.length ? { links: validLinks } : { links: undefined }),
+    };
+    const hasAnyConfig = Object.values(nextConfig).some((v) => v !== undefined);
+    return { ...task, config: hasAnyConfig ? nextConfig : undefined };
+  });
+
+  const moveTaskLink = (
+    taskIndex: number,
+    linkIndex: number,
+    delta: -1 | 1,
+  ) => {
+    const links = tasks[taskIndex]?.config?.links || [];
+    const target = linkIndex + delta;
+    if (target < 0 || target >= links.length) return;
+    const next = [...links];
+    const [moved] = next.splice(linkIndex, 1);
+    next.splice(target, 0, moved);
+    updateTask(taskIndex, {
+      config: { ...tasks[taskIndex].config, links: next },
+    });
   };
 
   return (
@@ -400,6 +553,23 @@ export function CampaignEditor({
         )}
       </nav>
 
+      {restoredLocalDraft && (
+        <div className="a-card" role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", borderColor: "#9dc24a", background: "#f5f9eb" }}>
+          <span style={{ fontSize: 13 }}>
+            Restored your unsaved local draft changes (content &amp; design).
+            Click <strong>Save campaign</strong> or{" "}
+            <strong>Save page design</strong> to keep them.
+          </span>
+          <button
+            type="button"
+            className="a-button secondary"
+            onClick={discardLocalDraft}
+          >
+            Discard local draft
+          </button>
+        </div>
+      )}
+
       {activeTab === "operations" && operations}
 
       {(activeTab === "content" || activeTab === "design") && (
@@ -409,10 +579,13 @@ export function CampaignEditor({
             workspaceId={workspaceId}
             campaignId={campaign.id}
             theme={theme}
-            onChange={setTheme}
+            onChange={handleThemeChange}
+            onSaved={clearLocalDraft}
             workspaceBrandKit={workspaceBrandKit}
             canEdit={canEdit}
             canManageBrandKit={canManageBrandKit}
+            bannerControlMode={bannerControlMode}
+            onBannerControlModeChange={setBannerControlMode}
           />
         ) : (
         <section className="a-card">
@@ -429,11 +602,18 @@ export function CampaignEditor({
             <ActionForm
               action={updateCampaign}
               label="Save campaign"
-              onSuccess={() => setDirty(false)}
+              onSuccess={() => {
+                setDirty(false);
+                clearLocalDraft();
+              }}
             >
               <input type="hidden" name="workspaceId" value={workspaceId} />
               <input type="hidden" name="campaignId" value={campaign.id} />
-              <input type="hidden" name="tasks" value={JSON.stringify(tasks)} />
+              <input
+                type="hidden"
+                name="tasks"
+                value={JSON.stringify(sanitizedTasksForSubmit)}
+              />
               <p className="a-form-note">
                 Saving updates your draft. The public page changes only when you
                 publish.
@@ -447,8 +627,7 @@ export function CampaignEditor({
                   maxLength={120}
                   value={copy.title}
                   onChange={(e) => {
-                    markDirty();
-                    setCopy({ ...copy, title: e.target.value });
+                    handleCopyChange({ ...copy, title: e.target.value });
                   }}
                 />
               </label>
@@ -463,38 +642,39 @@ export function CampaignEditor({
                 />
               </label>
               <label>
-                Goal
-                <input
+                Internal goal / AI brief
+                <textarea
                   name="goal"
-                  maxLength={500}
+                  rows={3}
+                  maxLength={2000}
                   value={copy.goal}
                   onChange={(e) => {
-                    markDirty();
-                    setCopy({ ...copy, goal: e.target.value });
+                    handleCopyChange({ ...copy, goal: e.target.value });
                   }}
                 />
               </label>
-              <label>
-                Summary
-                <textarea
+              <div className="a-field-group">
+                <span className="a-field-label">Summary</span>
+                <RichTextarea
                   name="summary"
+                  ariaLabel="Campaign summary"
+                  placeholder="Short participant-facing introduction (supports bold, italic, code & links)"
                   maxLength={2000}
-                  rows={4}
+                  rows={3}
                   value={copy.summary}
-                  onChange={(e) => {
-                    markDirty();
-                    setCopy({ ...copy, summary: e.target.value });
+                  onChange={(next) => {
+                    handleCopyChange({ ...copy, summary: next });
                   }}
                 />
-              </label>
+              </div>
 
               <div className="a-task-editor-head">
-                <strong>Tasks ({tasks.length}/12)</strong>
+                <strong>Tasks ({tasks.length}/25)</strong>
                 <button
                   type="button"
                   className="a-button secondary"
                   onClick={addTask}
-                  disabled={tasks.length >= 12}
+                  disabled={tasks.length >= 25}
                 >
                   <Plus size={14} /> Add task
                 </button>
@@ -508,16 +688,55 @@ export function CampaignEditor({
                       <select
                         aria-label={`Step ${index + 1} type`}
                         value={task.kind}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextKind = e.target.value as CampaignTaskKind;
+                          const preservedLinks = task.config?.links;
+                          let nextConfig: CampaignTaskConfig | undefined =
+                            task.config;
+                          if (nextKind === "quiz" || nextKind === "poll") {
+                            const existing = task.config?.options;
+                            nextConfig = {
+                              options:
+                                existing && existing.length >= 2
+                                  ? existing
+                                  : ["Option A", "Option B"],
+                              ...(nextKind === "quiz"
+                                ? {
+                                    correctOptionIndex:
+                                      task.config?.correctOptionIndex ?? 0,
+                                  }
+                                : {}),
+                              ...(preservedLinks?.length
+                                ? { links: preservedLinks }
+                                : {}),
+                            };
+                          } else if (nextKind === "rating") {
+                            nextConfig = {
+                              scale: task.config?.scale ?? 5,
+                              lowLabel: task.config?.lowLabel ?? "Needs work",
+                              highLabel: task.config?.highLabel ?? "Excellent",
+                              ...(preservedLinks?.length
+                                ? { links: preservedLinks }
+                                : {}),
+                            };
+                          } else {
+                            nextConfig = preservedLinks?.length
+                              ? { links: preservedLinks }
+                              : undefined;
+                          }
                           updateTask(index, {
-                            kind: e.target.value as EditableTask["kind"],
-                          })
-                        }
+                            kind: nextKind,
+                            config: nextConfig,
+                          });
+                        }}
                       >
                         <option value="learn">Learn</option>
                         <option value="test">Test</option>
                         <option value="action">Action</option>
                         <option value="feedback">Feedback</option>
+                        <option value="quiz">Quiz (auto-check)</option>
+                        <option value="poll">Poll (vote)</option>
+                        <option value="rating">Rating (scale)</option>
                       </select>
                       <label className="a-task-required">
                         <input
@@ -569,16 +788,336 @@ export function CampaignEditor({
                         updateTask(index, { title: e.target.value })
                       }
                     />
-                    <textarea
-                      aria-label={`Step ${index + 1} instruction`}
-                      placeholder="Clear instruction for the participant"
+                    <RichTextarea
+                      ariaLabel={`Step ${index + 1} instruction`}
+                      placeholder={
+                        task.kind === "quiz"
+                          ? "Question or context for this quiz"
+                          : task.kind === "poll"
+                            ? "Prompt or question for voters"
+                            : task.kind === "rating"
+                              ? "What should participants rate?"
+                              : "Clear instruction for the participant"
+                      }
                       rows={2}
                       maxLength={1000}
                       value={task.instruction}
-                      onChange={(e) =>
-                        updateTask(index, { instruction: e.target.value })
+                      onChange={(next) =>
+                        updateTask(index, { instruction: next })
                       }
                     />
+                    {(task.kind === "quiz" || task.kind === "poll") && (
+                      <div className="a-block-config">
+                        <div className="a-theme-subhead">
+                          <small>
+                            {task.kind === "quiz"
+                              ? "Answer options (select the correct one)"
+                              : "Poll choices (2–6 options)"}
+                          </small>
+                          {(task.config?.options?.length || 0) < 6 && (
+                            <button
+                              type="button"
+                              className="a-button secondary"
+                              onClick={() => {
+                                const opts = task.config?.options || [
+                                  "Option A",
+                                  "Option B",
+                                ];
+                                updateTask(index, {
+                                  config: {
+                                    ...task.config,
+                                    options: [
+                                      ...opts,
+                                      `Option ${String.fromCharCode(65 + opts.length)}`,
+                                    ],
+                                  },
+                                });
+                              }}
+                            >
+                              <Plus size={12} /> Option
+                            </button>
+                          )}
+                        </div>
+                        {(task.config?.options || ["Option A", "Option B"]).map(
+                          (opt, optIdx, arr) => (
+                            <div className="a-theme-row" key={optIdx}>
+                              {task.kind === "quiz" && (
+                                <input
+                                  type="radio"
+                                  name={`quiz-correct-${index}`}
+                                  aria-label={`Mark option ${optIdx + 1} as correct`}
+                                  checked={
+                                    (task.config?.correctOptionIndex ?? 0) ===
+                                    optIdx
+                                  }
+                                  onChange={() =>
+                                    updateTask(index, {
+                                      config: {
+                                        ...task.config,
+                                        options: arr,
+                                        correctOptionIndex: optIdx,
+                                      },
+                                    })
+                                  }
+                                />
+                              )}
+                              <input
+                                maxLength={120}
+                                value={opt}
+                                placeholder={`Option ${optIdx + 1}`}
+                                onChange={(e) =>
+                                  updateTask(index, {
+                                    config: {
+                                      ...task.config,
+                                      options: arr.map((v, i) =>
+                                        i === optIdx ? e.target.value : v,
+                                      ),
+                                    },
+                                  })
+                                }
+                              />
+                              {arr.length > 2 && (
+                                <button
+                                  type="button"
+                                  className="a-icon-btn"
+                                  aria-label="Remove option"
+                                  onClick={() => {
+                                    const nextOpts = arr.filter(
+                                      (_, i) => i !== optIdx,
+                                    );
+                                    const curCorrect =
+                                      task.config?.correctOptionIndex ?? 0;
+                                    updateTask(index, {
+                                      config: {
+                                        ...task.config,
+                                        options: nextOpts,
+                                        ...(task.kind === "quiz"
+                                          ? {
+                                              correctOptionIndex: Math.min(
+                                                curCorrect,
+                                                nextOpts.length - 1,
+                                              ),
+                                            }
+                                          : {}),
+                                      },
+                                    });
+                                  }}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    )}
+                    {task.kind === "rating" && (
+                      <div className="a-block-config">
+                        <div className="a-theme-row">
+                          <select
+                            aria-label={`Step ${index + 1} rating scale`}
+                            value={task.config?.scale ?? 5}
+                            onChange={(e) =>
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  scale: Number(e.target.value) === 10 ? 10 : 5,
+                                },
+                              })
+                            }
+                          >
+                            <option value={5}>1 to 5 scale</option>
+                            <option value={10}>1 to 10 scale</option>
+                          </select>
+                          <input
+                            maxLength={40}
+                            placeholder="Low label (e.g. Confusing)"
+                            value={task.config?.lowLabel || ""}
+                            onChange={(e) =>
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  scale: task.config?.scale ?? 5,
+                                  lowLabel: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                          <input
+                            maxLength={40}
+                            placeholder="High label (e.g. Super clear)"
+                            value={task.config?.highLabel || ""}
+                            onChange={(e) =>
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  scale: task.config?.scale ?? 5,
+                                  highLabel: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="a-task-links-editor">
+                      <div className="a-theme-subhead">
+                        <small>
+                          Action buttons ({task.config?.links?.length || 0}/10)
+                        </small>
+                        {(task.config?.links?.length || 0) < 10 && (
+                          <button
+                            type="button"
+                            className="a-button secondary"
+                            onClick={() => {
+                              const current: TaskLinkButton[] =
+                                task.config?.links || [];
+                              updateTask(index, {
+                                config: {
+                                  ...task.config,
+                                  links: [
+                                    ...current,
+                                    {
+                                      label: "Open link",
+                                      url: "https://",
+                                      newTab: true,
+                                      style: "secondary",
+                                    },
+                                  ],
+                                },
+                              });
+                            }}
+                          >
+                            <Link2 size={12} /> Add button / link
+                          </button>
+                        )}
+                      </div>
+                      {(task.config?.links || []).map((btn, btnIdx, arr) => (
+                        <div className="a-task-link-row" key={btnIdx}>
+                          <div className="a-task-link-fields">
+                            <input
+                              maxLength={60}
+                              placeholder="Button label (e.g. Open website)"
+                              value={btn.label}
+                              onChange={(e) =>
+                                updateTask(index, {
+                                  config: {
+                                    ...task.config,
+                                    links: arr.map((item, i) =>
+                                      i === btnIdx
+                                        ? { ...item, label: e.target.value }
+                                        : item,
+                                    ),
+                                  },
+                                })
+                              }
+                            />
+                            <input
+                              type="url"
+                              maxLength={500}
+                              placeholder="https://..."
+                              value={btn.url}
+                              onChange={(e) =>
+                                updateTask(index, {
+                                  config: {
+                                    ...task.config,
+                                    links: arr.map((item, i) =>
+                                      i === btnIdx
+                                        ? { ...item, url: e.target.value }
+                                        : item,
+                                    ),
+                                  },
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="a-task-link-opts">
+                            <select
+                              aria-label="Button style"
+                              value={btn.style || "secondary"}
+                              onChange={(e) =>
+                                updateTask(index, {
+                                  config: {
+                                    ...task.config,
+                                    links: arr.map((item, i) =>
+                                      i === btnIdx
+                                        ? {
+                                            ...item,
+                                            style:
+                                              e.target.value === "primary"
+                                                ? "primary"
+                                                : "secondary",
+                                          }
+                                        : item,
+                                    ),
+                                  },
+                                })
+                              }
+                            >
+                              <option value="secondary">Secondary</option>
+                              <option value="primary">Primary (accent)</option>
+                            </select>
+                            <label className="a-task-link-check">
+                              <input
+                                type="checkbox"
+                                checked={btn.newTab !== false}
+                                onChange={(e) =>
+                                  updateTask(index, {
+                                    config: {
+                                      ...task.config,
+                                      links: arr.map((item, i) =>
+                                        i === btnIdx
+                                          ? {
+                                              ...item,
+                                              newTab: e.target.checked,
+                                            }
+                                          : item,
+                                      ),
+                                    },
+                                  })
+                                }
+                              />
+                              New tab
+                            </label>
+                            <div className="a-theme-row-actions">
+                              <button
+                                type="button"
+                                className="a-icon-button"
+                                aria-label="Move button up"
+                                disabled={btnIdx === 0}
+                                onClick={() => moveTaskLink(index, btnIdx, -1)}
+                              >
+                                <ArrowUp size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="a-icon-button"
+                                aria-label="Move button down"
+                                disabled={btnIdx === arr.length - 1}
+                                onClick={() => moveTaskLink(index, btnIdx, 1)}
+                              >
+                                <ArrowDown size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="a-icon-button"
+                                aria-label="Remove button"
+                                onClick={() =>
+                                  updateTask(index, {
+                                    config: {
+                                      ...task.config,
+                                      links: arr.filter((_, i) => i !== btnIdx),
+                                    },
+                                  })
+                                }
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -658,7 +1197,15 @@ export function CampaignEditor({
                   </span>
                 </div>
               )}
-              <CampaignBanner theme={theme} />
+              <CampaignBanner
+                theme={theme}
+                editable={
+                  canEdit &&
+                  activeTab === "design" &&
+                  bannerControlMode === "preview"
+                }
+                onAdjust={(patch) => handleThemeChange({ ...theme, ...patch })}
+              />
               <CampaignIntro {...copy} eyebrow={theme.eyebrow} />
               {previewScreen === "thankyou" ? (
                 <CampaignThankYou theme={theme} preview />

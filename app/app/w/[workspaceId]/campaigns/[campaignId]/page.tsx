@@ -32,8 +32,8 @@ export default async function CampaignDetailPage({
         eyebrow="Campaign editor"
         title={detail.campaign.title}
         description={
-          detail.campaign.goal ||
-          "Edit campaign tasks, review copy, and control public availability."
+          detail.campaign.summary ||
+          "Edit campaign tasks, customize the public page, and review participant responses."
         }
         action={
           <Link

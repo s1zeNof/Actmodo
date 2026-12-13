@@ -4,14 +4,40 @@ export interface CampaignBrief {
   goal: string;
   context: string[];
 }
+export type CampaignTaskKind =
+  | "learn"
+  | "test"
+  | "action"
+  | "feedback"
+  | "quiz"
+  | "poll"
+  | "rating";
+
+export type TaskLinkButton = {
+  label: string;
+  url: string;
+  newTab?: boolean;
+  style?: "primary" | "secondary";
+};
+
+export type CampaignTaskConfig = {
+  options?: string[];
+  correctOptionIndex?: number;
+  scale?: 5 | 10;
+  lowLabel?: string;
+  highLabel?: string;
+  links?: TaskLinkButton[];
+};
+
 export interface CampaignDraft {
   title: string;
   description: string;
   tasks: {
-    kind: "learn" | "test" | "action" | "feedback";
+    kind: CampaignTaskKind;
     title: string;
     instruction: string;
     required: boolean;
+    config?: CampaignTaskConfig;
   }[];
 }
 export interface CampaignProvider {

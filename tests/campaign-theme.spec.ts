@@ -73,7 +73,7 @@ test("normalizeBanner converts valid PNG to bounded WebP and rejects SVG/oversiz
   const meta = await sharp(webp).metadata();
   expect(meta.format).toBe("webp");
   expect(meta.width).toBeLessThanOrEqual(1600);
-  expect(meta.height).toBeLessThanOrEqual(500);
+  expect(meta.height).toBeLessThanOrEqual(1200);
 
   await expect(
     normalizeBanner(

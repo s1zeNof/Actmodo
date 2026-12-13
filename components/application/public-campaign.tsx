@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, startTransition, useState, useEffect } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight, Clock, LoaderCircle } from "lucide-react";
 import type { PublishedCampaign } from "../../lib/application/data";
 import {
   DEFAULT_CAMPAIGN_THEME,
@@ -11,6 +11,83 @@ import { CampaignSteps, CampaignThankYou } from "./campaign-presentation";
 import { submitCampaignEntry } from "../../lib/application/actions";
 import { analyticsEvent } from "../../lib/analytics/client";
 
+function formatDeadlineUtc(iso: string) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return iso;
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCDate())} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+}
+
+function CountdownBanner({ endsAt }: { endsAt: string }) {
+  const targetMs = Date.parse(endsAt);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!Number.isFinite(targetMs)) return;
+    const tick = () => setRemainingMs(Math.max(0, targetMs - Date.now()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [targetMs]);
+
+  const totalSec = remainingMs === null ? null : Math.floor(remainingMs / 1000);
+  const days = totalSec === null ? 0 : Math.floor(totalSec / 86400);
+  const hours = totalSec === null ? 0 : Math.floor((totalSec % 86400) / 3600);
+  const mins = totalSec === null ? 0 : Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec === null ? 0 : totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const ended = totalSec !== null && totalSec <= 0;
+
+  return (
+    <div className="p-countdown-bar" role="timer" aria-live="off">
+      <div className="p-countdown-meta">
+        <span className={`p-countdown-dot ${ended ? "ended" : ""}`} aria-hidden="true" />
+        <Clock size={14} className="p-countdown-icon" aria-hidden="true" />
+        <div className="p-countdown-copy">
+          <strong>{ended ? "Response window ended" : "Responses close in"}</strong>
+          <span>{formatDeadlineUtc(endsAt)}</span>
+        </div>
+      </div>
+      {totalSec !== null && !ended && (
+        <div className="p-countdown-units" aria-label="Time remaining">
+          {days > 0 && (
+            <div className="p-countdown-unit">
+              <strong>{pad(days)}</strong>
+              <span>d</span>
+            </div>
+          )}
+          <div className="p-countdown-unit">
+            <strong>{pad(hours)}</strong>
+            <span>h</span>
+          </div>
+          <div className="p-countdown-unit">
+            <strong>{pad(mins)}</strong>
+            <span>m</span>
+          </div>
+          <div className="p-countdown-unit">
+            <strong>{pad(secs)}</strong>
+            <span>s</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PublicCampaignForm({
   data,
   theme = DEFAULT_CAMPAIGN_THEME,
@@ -18,31 +95,96 @@ export function PublicCampaignForm({
   data: PublishedCampaign;
   theme?: CampaignTheme;
 }) {
+  const storageKey = `actmodo.progress.${data.workspace_slug}.${data.campaign.slug}.v${data.campaign.revision}`;
   const [outcomes, setOutcomes] = useState<Record<string, TaskOutcome>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [interactiveAnswers, setInteractiveAnswers] = useState<
+    Record<string, string>
+  >({});
   const [state, dispatch, pending] = useActionState(submitCampaignEntry, {});
   const [requestId, setRequestId] = useState("");
   useEffect(() => {
-    if (state.success)
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.outcomes && typeof parsed.outcomes === "object")
+          setOutcomes(parsed.outcomes);
+        if (parsed.notes && typeof parsed.notes === "object")
+          setNotes(parsed.notes);
+        if (parsed.answers && typeof parsed.answers === "object")
+          setInteractiveAnswers(parsed.answers);
+      }
+    } catch {
+      /* Ignore storage access restrictions. */
+    }
+  }, [storageKey]);
+  useEffect(() => {
+    if (state.success) {
       analyticsEvent("campaign_response_submit", { section: "campaign" });
-  }, [state.success]);
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        /* Ignore storage errors. */
+      }
+    }
+  }, [state.success, storageKey]);
   useEffect(() => {
     setRequestId(crypto.randomUUID());
   }, []);
 
+  const persist = (
+    nextOutcomes: Record<string, TaskOutcome>,
+    nextNotes: Record<string, string>,
+    nextAnswers: Record<string, string>,
+  ) => {
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          outcomes: nextOutcomes,
+          notes: nextNotes,
+          answers: nextAnswers,
+        }),
+      );
+    } catch {
+      /* Ignore storage quota errors. */
+    }
+  };
+
   const selectOutcome = (taskId: string, next: TaskOutcome) => {
     setOutcomes((prev) => {
-      if (prev[taskId] === next) {
-        const copy = { ...prev };
-        delete copy[taskId];
-        return copy;
-      }
-      return { ...prev, [taskId]: next };
+      const copy = { ...prev };
+      if (copy[taskId] === next) delete copy[taskId];
+      else copy[taskId] = next;
+      persist(copy, notes, interactiveAnswers);
+      return copy;
     });
   };
 
   const updateNote = (taskId: string, value: string) => {
-    setNotes((prev) => ({ ...prev, [taskId]: value }));
+    setNotes((prev) => {
+      const next = { ...prev, [taskId]: value };
+      persist(outcomes, next, interactiveAnswers);
+      return next;
+    });
+  };
+
+  const handleInteractiveAnswer = (
+    taskId: string,
+    answer: string,
+    formattedNote: string,
+  ) => {
+    const nextAnswers = { ...interactiveAnswers, [taskId]: answer };
+    const nextOutcomes: Record<string, TaskOutcome> = {
+      ...outcomes,
+      [taskId]: "done",
+    };
+    const nextNotes = { ...notes, [taskId]: formattedNote };
+    setInteractiveAnswers(nextAnswers);
+    setOutcomes(nextOutcomes);
+    setNotes(nextNotes);
+    persist(nextOutcomes, nextNotes, nextAnswers);
   };
 
   if (state.success) {
@@ -66,7 +208,13 @@ export function PublicCampaignForm({
     );
   }
 
-  const nonStuckTasks = data.tasks.filter((t) => outcomes[t.id] !== "stuck");
+  const nonStuckTasks = data.tasks.filter(
+    (t) =>
+      outcomes[t.id] !== "stuck" &&
+      t.kind !== "quiz" &&
+      t.kind !== "poll" &&
+      t.kind !== "rating",
+  );
 
   return (
     <form
@@ -91,18 +239,16 @@ export function PublicCampaignForm({
       </div>
       <fieldset disabled={pending}>
         {data.intake?.ends_at && (
-          <p className="p-muted">
-            Responses close at{" "}
-            {new Date(data.intake.ends_at).toISOString().replace("T", " ")}{" "}
-            (UTC). Availability is checked again when you submit.
-          </p>
+          <CountdownBanner endsAt={data.intake.ends_at} />
         )}
         <CampaignSteps
           tasks={data.tasks}
           outcomes={outcomes}
           notes={notes}
+          interactiveAnswers={interactiveAnswers}
           onSelectOutcome={selectOutcome}
           onNoteChange={updateNote}
+          onInteractiveAnswer={handleInteractiveAnswer}
         />
 
         {nonStuckTasks.length > 0 && (

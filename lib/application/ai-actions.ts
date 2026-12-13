@@ -12,7 +12,7 @@ const inputSchema = z.object({
   requestId: z.uuid(),
   title: z.string().trim().min(2).max(120),
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,47}$/),
-  goal: z.string().trim().min(5).max(500),
+  goal: z.string().trim().min(5).max(2000),
   consent: z.literal(true),
 });
 export async function generateCampaignDraft(
@@ -32,7 +32,7 @@ export async function generateCampaignDraft(
       requestId: "Start a new attempt, then try again.",
       title: "Enter a campaign title between 2 and 120 characters.",
       slug: "Use a campaign handle with 2–48 lowercase letters, numbers, or hyphens.",
-      goal: "Enter a campaign goal between 5 and 500 characters.",
+      goal: "Enter a campaign goal between 5 and 2000 characters.",
       consent:
         "Agree to share the selected project context before generating a draft.",
     };
@@ -137,36 +137,36 @@ export async function generateCampaignDraft(
         : " Check the AI service logs before trying again.";
       if (error.rateLimitReason === "provider_capacity")
         return {
-          error: `The AI service is temporarily under heavy load or maintenance.${wait} You can also create a campaign from a scenario while free capacity recovers; this attempt uses one workspace unit.`,
+          error: `The AI service is temporarily under heavy load or maintenance.${wait} You can also create a campaign from a scenario while free capacity recovers. No workspace unit was consumed.`,
         };
       if (error.rateLimitReason === "free_tier")
         return {
-          error: `The AI service's free request limit has been reached.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
+          error: `The AI service's free request limit has been reached.${wait} No automatic retry was made and no workspace unit was consumed.`,
         };
       return {
-        error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made; this attempt uses one workspace unit.`,
+        error: `The AI service rejected this request due to a rate limit.${wait} No automatic retry was made and no workspace unit was consumed.`,
       };
     }
     if (error instanceof AiProviderError && error.code === "unavailable") {
       if (error.unavailableReason === "auth")
         return {
           error:
-            "The AI provider rejected the server credentials. Check the configured API key. No automatic retry was made; this attempt uses one workspace unit.",
+            "The AI provider rejected the server credentials. Check the configured API key. No workspace unit was consumed.",
         };
       if (error.unavailableReason === "payment")
         return {
           error:
-            "The AI provider reported a credit or billing limit on the configured account. No automatic retry or account failover was made; this attempt uses one workspace unit.",
+            "The AI provider reported a credit or billing limit on the configured account. No workspace unit was consumed.",
         };
       if (error.unavailableReason === "model_or_params")
         return {
           error:
-            "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No automatic retry was made; this attempt uses one workspace unit.",
+            "The AI provider rejected the configured model or strict structured-output parameters. Check AI_MODEL and provider compatibility. No workspace unit was consumed.",
         };
       if (error.unavailableReason === "upstream")
         return {
           error:
-            "The AI provider returned a temporary server error (5xx). Please try again shortly. No automatic retry was made; this attempt uses one workspace unit.",
+            "The AI provider returned a temporary server error (5xx). Please try again shortly. No workspace unit was consumed.",
         };
     }
     if (error instanceof AiProviderError && error.code === "invalid_output") {
@@ -181,18 +181,18 @@ export async function generateCampaignDraft(
                 ? "The connection to the AI provider was interrupted."
                 : "The provider returned an invalid draft.";
       return {
-        error: `${detail} No automatic retry was made. This attempt counts toward the workspace allowance.`,
+        error: `${detail} No automatic retry was made and no workspace unit was consumed.`,
       };
     }
     if (error instanceof AiProviderError && error.code === "timeout") {
       return {
         error:
-          "The AI provider timed out before returning a draft. No automatic retry was made. This attempt counts toward the workspace allowance.",
+          "The AI provider timed out before returning a draft. No automatic retry was made and no workspace unit was consumed.",
       };
     }
     return {
       error:
-        "The AI provider did not return a valid draft in time. No automatic retry was made. This attempt counts toward the workspace allowance.",
+        "The AI provider did not return a valid draft in time. No automatic retry was made and no workspace unit was consumed.",
     };
   }
   revalidatePath(`/app/w/${input.workspaceId}`);

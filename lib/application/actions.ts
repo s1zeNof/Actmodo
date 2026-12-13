@@ -287,10 +287,11 @@ export async function createCampaign(
   let title = i.title;
   let summary = i.summary;
   let tasks: {
-    kind: "learn" | "test" | "action" | "feedback";
+    kind: "learn" | "test" | "action" | "feedback" | "quiz" | "poll" | "rating";
     title: string;
     instruction: string;
     required: boolean;
+    config?: Record<string, unknown>;
   }[] = [];
 
   if (i.draftSource === "template") {

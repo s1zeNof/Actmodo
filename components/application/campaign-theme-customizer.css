@@ -147,6 +147,16 @@
   gap: 8px;
   align-items: center;
 }
+.a-theme-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.a-theme-row-actions .a-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .a-theme-faq-item {
   display: grid;
   gap: 6px;
@@ -160,6 +170,139 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 6px;
+}
+.a-slider-field {
+  display: grid;
+  gap: 6px;
+}
+.a-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: #344054;
+}
+.a-slider-val {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf4db;
+  color: #365314;
+}
+.a-theme-sections input[type="range"].a-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #dce4cd;
+  outline: none;
+  cursor: pointer;
+}
+.a-theme-sections input[type="range"].a-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2.5px solid #6f9622;
+  box-shadow: 0 2px 6px #11182726;
+  cursor: grab;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+.a-theme-sections input[type="range"].a-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  background: #f5f9eb;
+  box-shadow: 0 0 0 4px #c6f43266;
+}
+.a-theme-sections input[type="range"].a-range::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2.5px solid #6f9622;
+  box-shadow: 0 2px 6px #11182726;
+  cursor: grab;
+}
+.a-banner-mode-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f3f6ee;
+  border: 1px solid #dce4cd;
+}
+.a-banner-mode-toggle button {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.a-banner-mode-toggle button.active {
+  background: #c6f432;
+  color: #111827;
+  border-color: #9dc24a;
+}
+.p-banner-editable {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: 2px dashed #c6f432;
+  outline-offset: -2px;
+}
+.p-banner-editable.dragging {
+  cursor: grabbing;
+}
+.p-banner-hud {
+  position: absolute;
+  inset: auto 10px 10px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #111827cc;
+  color: #f8fafc;
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  pointer-events: auto;
+}
+.p-banner-hud-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.p-banner-hud-btns button {
+  border: 1px solid #ffffff33;
+  background: #ffffff1a;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.p-banner-hud-btns button:hover {
+  background: #c6f432;
+  color: #111827;
+  border-color: #c6f432;
 }
 @media (max-width: 600px) {
   .a-theme-row {

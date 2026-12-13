@@ -71,6 +71,9 @@ export const campaignThemeSchema = z.object({
   bannerStyle: z.enum(BANNER_STYLES).default("none"),
   bannerImageUrl: safeHttpsUrl.default(""),
   bannerGradient: z.enum(BANNER_GRADIENTS).default("accent-glow"),
+  bannerPositionX: z.number().min(0).max(100).default(50),
+  bannerPositionY: z.number().min(0).max(100).default(50),
+  bannerZoom: z.number().min(50).max(200).default(100),
   eyebrow: z.string().trim().max(40).default(""),
   calloutTitle: z.string().trim().max(80).default(""),
   calloutBody: z.string().trim().max(400).default(""),
@@ -300,7 +303,7 @@ export function campaignThemeStyle(theme: CampaignTheme): CSSProperties {
       : !darkCard && relativeLuminance(theme.textColor) > 0.75
         ? "#111827"
         : theme.textColor;
-  const mutedText = darkCard ? "#94a3b8" : "#5b6472";
+  const mutedText = darkCard ? "#b8c4d6" : "#5b6472";
   const line =
     theme.preset === "bold-acid"
       ? darkCard

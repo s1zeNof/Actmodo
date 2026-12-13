@@ -74,10 +74,17 @@ export type CampaignTask = {
   id: string;
   campaign_id: string;
   position: number;
-  kind: "learn" | "test" | "action" | "feedback";
+  kind: "learn" | "test" | "action" | "feedback" | "quiz" | "poll" | "rating";
   title: string;
   instruction: string;
   required: boolean;
+  config?: {
+    options?: string[];
+    correctOptionIndex?: number;
+    scale?: 5 | 10;
+    lowLabel?: string;
+    highLabel?: string;
+  } | null;
 };
 export type CampaignSubmission = {
   id: string;

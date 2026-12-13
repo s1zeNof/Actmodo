@@ -68,3 +68,215 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Custom Actmodo UTC Date & Time Picker */
+.a-dt-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.a-dt-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #344054;
+}
+.a-dt-trigger {
+  display: flex;
+  align-items: center;
+  background: #fbfcfa;
+  border: 1px solid #dce4cd;
+  border-radius: 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.a-dt-trigger:hover {
+  border-color: #b7c994;
+}
+.a-dt-trigger.open {
+  border-color: #82a82e;
+  box-shadow: 0 0 0 3px #c6f43244;
+}
+.a-dt-trigger-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: #111827;
+  text-align: left;
+  cursor: pointer;
+}
+.a-dt-icon {
+  flex-shrink: 0;
+  color: #668227;
+}
+.a-dt-val {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a-dt-placeholder {
+  color: #7b8494;
+}
+.a-dt-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+.a-dt-clear:hover {
+  background: #edf2e4;
+  color: #111827;
+}
+.a-dt-local {
+  font-size: 11px;
+  color: #667085;
+}
+.a-dt-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: min(296px, 100vw - 40px);
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #d9e3c8;
+  box-shadow: 0 16px 38px #1118271f;
+  display: grid;
+  gap: 10px;
+}
+.a-dt-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #111827;
+}
+.a-dt-nav {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid #e2ead6;
+  background: #f8faf5;
+  color: #344054;
+  cursor: pointer;
+}
+.a-dt-nav:hover {
+  background: #edf4dd;
+  border-color: #c2d699;
+}
+.a-dt-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: #7b8494;
+}
+.a-dt-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.a-dt-day {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.a-dt-day:hover {
+  background: #f1f6e6;
+}
+.a-dt-day.today {
+  border-color: #b7d176;
+  background: #f6faec;
+  font-weight: 600;
+}
+.a-dt-day.selected {
+  background: #c6f432;
+  border-color: #9dc24a;
+  color: #111827;
+  font-weight: 700;
+}
+.a-dt-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #edf1e7;
+}
+.a-dt-time-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b5563;
+}
+.a-dt-time-selects {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.a-dt-time-selects select {
+  width: auto !important;
+  padding: 5px 8px !important;
+  border-radius: 8px;
+  border: 1px solid #dce4cd;
+  background: #f8faf5;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #111827;
+}
+.a-dt-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #edf1e7;
+}
+.a-dt-presets button {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid #e2ead6;
+  background: #f8faf5;
+  color: #344054;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.a-dt-presets button:hover {
+  background: #edf4dd;
+  border-color: #bed391;
+}
+.a-dt-presets button.done {
+  margin-left: auto;
+  background: #c6f432;
+  border-color: #9dc24a;
+  color: #111827;
+}

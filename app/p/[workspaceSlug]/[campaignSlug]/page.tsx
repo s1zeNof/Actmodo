@@ -42,7 +42,6 @@ export async function generateMetadata({
   return {
     title: `${data.campaign.title} — ${data.workspace_name} | Actmodo`,
     description:
-      data.campaign.goal ||
       data.campaign.summary ||
       "Participate and share structured product feedback.",
     openGraph: ogImages ? { images: ogImages } : undefined,
@@ -93,7 +92,7 @@ export default async function PublicCampaignPage({
       </main>
       <footer className="p-container p-footer">
         <span>Powered by Actmodo</span>
-        <Link href="/">
+        <Link href="/" target="_blank" rel="noopener noreferrer">
           Learn about Actmodo <ArrowUpRight size={14} />
         </Link>
       </footer>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ActionForm } from "./forms";
+import { UtcDateTimePicker } from "./utc-datetime-picker";
 import {
   duplicateCampaign,
   updateCampaignIntake,
@@ -89,26 +90,20 @@ export function CampaignOperations({
                 <input type="hidden" name="workspaceId" value={workspaceId} />
                 <input type="hidden" name="campaignId" value={campaign.id} />
                 <div className="a-operations-fields">
-                  <label>
-                    Starts at (UTC)
-                    <input
-                      type="datetime-local"
-                      step="1"
-                      name="startsAt"
-                      defaultValue={utcInput(campaign.starts_at)}
-                      onChange={() => setConfirmed(false)}
-                    />
-                  </label>
-                  <label>
-                    Ends at (UTC)
-                    <input
-                      type="datetime-local"
-                      step="1"
-                      name="endsAt"
-                      defaultValue={utcInput(campaign.ends_at)}
-                      onChange={() => setConfirmed(false)}
-                    />
-                  </label>
+                  <UtcDateTimePicker
+                    name="startsAt"
+                    label="Starts at (UTC)"
+                    defaultValue={utcInput(campaign.starts_at)}
+                    placeholder="Immediate after Publish"
+                    onChange={() => setConfirmed(false)}
+                  />
+                  <UtcDateTimePicker
+                    name="endsAt"
+                    label="Ends at (UTC)"
+                    defaultValue={utcInput(campaign.ends_at)}
+                    placeholder="No deadline"
+                    onChange={() => setConfirmed(false)}
+                  />
                 </div>
                 <div className="a-operations-fields">
                   <label>

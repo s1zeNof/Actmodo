@@ -1,6 +1,20 @@
 "use client";
-import { useActionState, useEffect, useRef, startTransition } from "react";
-import { Palette, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  startTransition,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Palette,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   BANNER_GRADIENTS,
   BANNER_STYLES,
@@ -32,6 +46,9 @@ export function CampaignThemeCustomizer({
   workspaceBrandKit,
   canEdit,
   canManageBrandKit,
+  onSaved,
+  bannerControlMode = "sliders",
+  onBannerControlModeChange,
 }: {
   workspaceId: string;
   campaignId: string;
@@ -40,6 +57,9 @@ export function CampaignThemeCustomizer({
   workspaceBrandKit?: Record<string, unknown> | null;
   canEdit: boolean;
   canManageBrandKit: boolean;
+  onSaved?: () => void;
+  bannerControlMode?: "sliders" | "preview";
+  onBannerControlModeChange?: (mode: "sliders" | "preview") => void;
 }) {
   const [saveState, dispatchSave, saving] = useActionState(
     saveCampaignTheme,
@@ -53,22 +73,46 @@ export function CampaignThemeCustomizer({
     uploadCampaignBanner,
     {},
   );
+  const [clientBannerError, setClientBannerError] = useState<string | null>(
+    null,
+  );
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const lastUploadedUrl = useRef<string | undefined>(undefined);
+
+  const lastSavedSuccess = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (saveState.success && saveState.success !== lastSavedSuccess.current) {
+      lastSavedSuccess.current = saveState.success;
+      onSaved?.();
+    }
+  }, [saveState.success, onSaved]);
 
   useEffect(() => {
     if (bannerState.url && bannerState.url !== lastUploadedUrl.current) {
       lastUploadedUrl.current = bannerState.url;
+      setClientBannerError(null);
       onChange({
         ...theme,
         bannerStyle: "image",
         bannerImageUrl: bannerState.url,
+        bannerPositionX: 50,
+        bannerPositionY: 50,
+        bannerZoom: 100,
       });
     }
   }, [bannerState.url, onChange, theme]);
 
   const handleBannerFile = (file?: File | null) => {
     if (!file) return;
+    setClientBannerError(null);
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setClientBannerError("Choose a PNG, JPEG or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setClientBannerError("Choose an image smaller than 5 MB.");
+      return;
+    }
     const fd = new FormData();
     fd.set("workspaceId", workspaceId);
     fd.set("banner", file);
@@ -77,6 +121,15 @@ export function CampaignThemeCustomizer({
 
   const update = (patch: Partial<CampaignTheme>) =>
     onChange({ ...theme, ...patch });
+
+  const moveItem = <T,>(list: T[], index: number, delta: -1 | 1): T[] => {
+    const target = index + delta;
+    if (target < 0 || target >= list.length) return list;
+    const next = [...list];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    return next;
+  };
 
   const applyPreset = (presetId: ThemePresetId) => {
     const preset = THEME_PRESETS.find((p) => p.id === presetId);
@@ -271,7 +324,7 @@ export function CampaignThemeCustomizer({
                 />
               </label>
               <label>
-                Hero banner (16:9)
+                Hero banner (wide 16:5 · 1600×500)
                 <select
                   value={theme.bannerStyle}
                   onChange={(e) =>
@@ -331,11 +384,11 @@ export function CampaignThemeCustomizer({
                         <Upload size={14} />{" "}
                         {uploadingBanner
                           ? "Uploading banner…"
-                          : "Upload banner from device (PNG/JPEG/WebP, max 3 MB)"}
+                          : "Upload banner from device (PNG/JPEG/WebP, max 5 MB)"}
                       </button>
-                      {bannerState.error && (
+                      {(clientBannerError || bannerState.error) && (
                         <p className="a-message error" role="status">
-                          {bannerState.error}
+                          {clientBannerError || bannerState.error}
                         </p>
                       )}
                       {bannerState.success && (
@@ -357,6 +410,131 @@ export function CampaignThemeCustomizer({
                       }
                     />
                   </label>
+                  {theme.bannerImageUrl && (
+                    <div className="a-theme-subblock">
+                      <div className="a-theme-subhead">
+                        <strong>Reposition &amp; zoom</strong>
+                        <button
+                          type="button"
+                          className="a-button secondary"
+                          onClick={() =>
+                            update({
+                              bannerPositionX: 50,
+                              bannerPositionY: 50,
+                              bannerZoom: 100,
+                            })
+                          }
+                        >
+                          Reset
+                        </button>
+                      </div>
+                      <div
+                        className="a-banner-mode-toggle"
+                        role="group"
+                        aria-label="Banner adjustment mode"
+                      >
+                        <button
+                          type="button"
+                          className={
+                            bannerControlMode === "sliders" ? "active" : ""
+                          }
+                          aria-pressed={bannerControlMode === "sliders"}
+                          onClick={() =>
+                            onBannerControlModeChange?.("sliders")
+                          }
+                        >
+                          Sliders
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            bannerControlMode === "preview" ? "active" : ""
+                          }
+                          aria-pressed={bannerControlMode === "preview"}
+                          onClick={() =>
+                            onBannerControlModeChange?.("preview")
+                          }
+                        >
+                          Drag on preview
+                        </button>
+                      </div>
+                      {bannerControlMode === "preview" ? (
+                        <p className="a-theme-note">
+                          Move directly on the Live preview banner: hold{" "}
+                          <strong>LMB</strong> to drag,{" "}
+                          <strong>scroll</strong> to zoom, or{" "}
+                          <strong>RMB</strong> to reset.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="a-slider-field">
+                            <div className="a-slider-head">
+                              <span>Vertical position</span>
+                              <span className="a-slider-val">
+                                {theme.bannerPositionY}%
+                              </span>
+                            </div>
+                            <input
+                              className="a-range"
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={theme.bannerPositionY}
+                              onChange={(e) =>
+                                update({
+                                  bannerPositionY: Number(e.target.value),
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="a-slider-field">
+                            <div className="a-slider-head">
+                              <span>Horizontal position</span>
+                              <span className="a-slider-val">
+                                {theme.bannerPositionX}%
+                              </span>
+                            </div>
+                            <input
+                              className="a-range"
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={theme.bannerPositionX}
+                              onChange={(e) =>
+                                update({
+                                  bannerPositionX: Number(e.target.value),
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="a-slider-field">
+                            <div className="a-slider-head">
+                              <span>Zoom</span>
+                              <span className="a-slider-val">
+                                {theme.bannerZoom}%
+                              </span>
+                            </div>
+                            <input
+                              className="a-range"
+                              type="range"
+                              min={50}
+                              max={200}
+                              step={5}
+                              value={theme.bannerZoom}
+                              onChange={(e) =>
+                                update({ bannerZoom: Number(e.target.value) })
+                              }
+                            />
+                          </div>
+                          <p className="a-theme-note">
+                            Tip: if your banner already matches 16:5, increase{" "}
+                            <strong>Zoom (&gt;100%)</strong> or re-upload the
+                            original image to pan freely in all directions.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -414,20 +592,51 @@ export function CampaignThemeCustomizer({
                         })
                       }
                     />
-                    <button
-                      type="button"
-                      className="a-icon-btn"
-                      aria-label="Remove link"
-                      onClick={() =>
-                        update({
-                          quickLinks: theme.quickLinks.filter(
-                            (_, idx) => idx !== i,
-                          ),
-                        })
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="a-theme-row-actions">
+                      <button
+                        type="button"
+                        className="a-icon-btn"
+                        aria-label="Move link up"
+                        title="Move up"
+                        disabled={i === 0}
+                        onClick={() =>
+                          update({
+                            quickLinks: moveItem(theme.quickLinks, i, -1),
+                          })
+                        }
+                      >
+                        <ArrowUp size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="a-icon-btn"
+                        aria-label="Move link down"
+                        title="Move down"
+                        disabled={i === theme.quickLinks.length - 1}
+                        onClick={() =>
+                          update({
+                            quickLinks: moveItem(theme.quickLinks, i, 1),
+                          })
+                        }
+                      >
+                        <ArrowDown size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="a-icon-btn"
+                        aria-label="Remove link"
+                        title="Remove"
+                        onClick={() =>
+                          update({
+                            quickLinks: theme.quickLinks.filter(
+                              (_, idx) => idx !== i,
+                            ),
+                          })
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -483,18 +692,45 @@ export function CampaignThemeCustomizer({
                           })
                         }
                       />
-                      <button
-                        type="button"
-                        className="a-icon-btn"
-                        aria-label="Remove FAQ"
-                        onClick={() =>
-                          update({
-                            faq: theme.faq.filter((_, idx) => idx !== i),
-                          })
-                        }
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      <div className="a-theme-row-actions">
+                        <button
+                          type="button"
+                          className="a-icon-btn"
+                          aria-label="Move FAQ up"
+                          title="Move up"
+                          disabled={i === 0}
+                          onClick={() =>
+                            update({ faq: moveItem(theme.faq, i, -1) })
+                          }
+                        >
+                          <ArrowUp size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="a-icon-btn"
+                          aria-label="Move FAQ down"
+                          title="Move down"
+                          disabled={i === theme.faq.length - 1}
+                          onClick={() =>
+                            update({ faq: moveItem(theme.faq, i, 1) })
+                          }
+                        >
+                          <ArrowDown size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="a-icon-btn"
+                          aria-label="Remove FAQ"
+                          title="Remove"
+                          onClick={() =>
+                            update({
+                              faq: theme.faq.filter((_, idx) => idx !== i),
+                            })
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
                     <textarea
                       rows={2}
@@ -552,6 +788,13 @@ export function CampaignThemeCustomizer({
                   onChange={(e) => update({ thankYouCtaUrl: e.target.value })}
                 />
               </div>
+              {theme.thankYouCtaUrl.trim() &&
+                !theme.thankYouCtaUrl.trim().startsWith("https://") && (
+                  <p className="a-message error" role="status">
+                    Button URL must start with https:// to appear on the
+                    Thank-You screen.
+                  </p>
+                )}
             </div>
           </details>
 

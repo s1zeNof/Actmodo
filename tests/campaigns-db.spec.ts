@@ -1633,6 +1633,103 @@ test("Campaigns migration enforces tenant isolation, publishing gates, anon subm
     ).rows[0].data;
     expect(readiness15.schema_version).toBe(15);
     expect(readiness15.campaign_themes).toBe(true);
+
+    // Migration 16: interactive blocks (quiz, poll, rating) + Brand Kit inheritance
+    await db.exec("reset role");
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/202612130001_interactive_blocks.sql",
+        "utf8",
+      ),
+    );
+    await asUser(a);
+    const cid16 = (
+      await db.query<{ id: string }>(
+        "select public.create_campaign($1,$2,'Interactive Pilot','interactive-pilot','Test blocks','Short participant intro','manual',$3::jsonb) as id",
+        [
+          aw,
+          ap,
+          JSON.stringify([
+            {
+              kind: "quiz",
+              title: "Risk check",
+              instruction: "What protects downside?",
+              required: true,
+              config: {
+                options: ["Stop-loss", "No plan"],
+                correctOptionIndex: 0,
+              },
+            },
+            {
+              kind: "poll",
+              title: "Preferred chain",
+              instruction: "Vote for your favorite testnet",
+              required: false,
+              config: { options: ["Base", "Arbitrum"] },
+            },
+            {
+              kind: "rating",
+              title: "Rate onboarding",
+              instruction: "How clear was the setup?",
+              required: true,
+              config: { scale: 5, lowLabel: "Confusing", highLabel: "Clear" },
+            },
+          ]),
+        ],
+      )
+    ).rows[0].id;
+    await db.query("select public.set_campaign_status($1, $2, 'published')", [
+      aw,
+      cid16,
+    ]);
+    await db.exec("reset role; set role anon");
+    const pub16 = (
+      await db.query<{
+        data: {
+          campaign: { theme_config?: { preset?: string } };
+          tasks: {
+            kind: string;
+            config?: { options?: string[]; scale?: number };
+          }[];
+        };
+      }>(
+        "select public.get_published_campaign('alpha','interactive-pilot') as data",
+      )
+    ).rows[0].data;
+    expect(pub16.campaign.theme_config?.preset).toBe("dark-protocol");
+    expect(pub16.tasks.map((t) => t.kind)).toEqual(["quiz", "poll", "rating"]);
+    expect(pub16.tasks[0].config?.options).toEqual(["Stop-loss", "No plan"]);
+    expect(pub16.tasks[2].config?.scale).toBe(5);
+    const readiness16 = (
+      await db.query<{
+        data: { schema_version: number; interactive_blocks: boolean };
+      }>("select public.mvp_readiness() as data")
+    ).rows[0].data;
+    expect(readiness16.schema_version).toBe(16);
+    expect(readiness16.interactive_blocks).toBe(true);
+
+    // Failed AI attempt after migration 16 must refund the reserved workspace unit
+    await asUser(a);
+    const unitsBefore = (
+      await db.query<{ total: string }>(
+        "select coalesce(sum(units), 0)::text as total from public.usage_events where workspace_id=$1",
+        [aw],
+      )
+    ).rows[0].total;
+    const refundReqId = "91000000-0000-4000-8000-000000000001";
+    await db.query("select public.begin_campaign_generation($1,$2,$3)", [
+      aw,
+      ap,
+      refundReqId,
+    ]);
+    await db.query("select public.fail_campaign_generation($1)", [refundReqId]);
+    const unitsAfter = (
+      await db.query<{ total: string }>(
+        "select coalesce(sum(units), 0)::text as total from public.usage_events where workspace_id=$1",
+        [aw],
+      )
+    ).rows[0].total;
+    expect(unitsAfter).toBe(unitsBefore);
   } finally {
     await db.close();
   }

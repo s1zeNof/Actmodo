@@ -28,8 +28,8 @@ export async function normalizeLogo(file: File): Promise<Buffer> {
 }
 
 export async function normalizeBanner(file: File): Promise<Buffer> {
-  if (!file.size || file.size > 3 * 1024 * 1024)
-    throw new Error("Choose an image smaller than 3 MB.");
+  if (!file.size || file.size > 5 * 1024 * 1024)
+    throw new Error("Choose an image smaller than 5 MB.");
   const bytes = Buffer.from(await file.arrayBuffer());
   const png = bytes
     .subarray(0, 8)
@@ -49,9 +49,8 @@ export async function normalizeBanner(file: File): Promise<Buffer> {
     throw new Error("Choose a PNG, JPEG or WebP image.");
   const output = await image
     .rotate()
-    .resize(1600, 500, {
-      fit: "cover",
-      position: "centre",
+    .resize(1600, 1200, {
+      fit: "inside",
       withoutEnlargement: true,
     })
     .webp({ quality: 84 })

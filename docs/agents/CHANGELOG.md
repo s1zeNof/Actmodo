@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-13 - P2.6 Interactive Campaign Engine, Rich Text, Task Buttons & Studio UX
+
+- Add migration 16 (`202612130001_interactive_blocks.sql`): typed `quiz`, `poll` and `rating` blocks (`config` JSONB), automatic Workspace Brand Kit inheritance, 2,000-character campaign goal, up to 25 tasks per campaign, and automatic workspace AI unit refund on failed provider attempts.
+- Add participant progress bar and `localStorage` resume on `/p/<workspace>/<campaign>`, plus AI generation of interactive block types.
+- Add safe Telegram-style inline rich text editor (`RichTextarea` / `RichText`) with auto-linked `https://` URLs and per-task Action Buttons (`Add button / link`, configurable style, new-tab, reorder).
+- Upgrade Hero Banner upload (`6mb` Server Action limit, 5 MB file limit, uncropped `1600×1200` WebP) with custom Actmodo sliders, direct `Drag on preview` (LMB pan, wheel zoom, RMB reset), and automatic `localStorage` editor draft recovery.
+- Add Quick Links / Mini FAQ reordering, custom Actmodo `UtcDateTimePicker` with local-time hint, live lime-outlined deadline `CountdownBanner`, animated vector SVG waiting screen (`not-found.tsx`), and custom Actmodo scrollbars.
+- Fix Live Preview font/color overrides from `.app-surface`, Pill-mode `textarea` corners, `.p-task-notes` theme variables, header internal-brief clutter, and Thank-You CTA `https://` hint.
+
 ## 2026-12-12 - Account controls and AI handoff
 
 - Add migration 12 for protected account suspension/reactivation, block suspended accounts in the shared Early Access authorization check, and provide admins bounded recent account activity.
@@ -198,3 +207,15 @@ Responsive `/app` workspace chooser: stack action buttons (`Platform administrat
 - Add `CampaignThemeCustomizer` in the campaign editor with instant Desktop/Mobile and Campaign/Thank-You Live Preview, Hero banner, Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen, and Workspace Brand Kit controls.
 - Render frozen campaign themes on public `/p/<workspaceSlug>/<campaignSlug>` pages (with automatic dark/light Actmodo wordmark switching and OpenGraph banner image support).
 - Verified 89 automated tests (including `tests/campaign-theme.spec.ts` and PGlite migration 15), TypeScript and production build locally.
+
+## 2026-12-13 - P2.5 polish and P2.6 Interactive Campaign Engine (migration 16)
+
+- P2.5 polish: remove public fallback to internal `goal` in `CampaignIntro` and public metadata, raise dark-theme muted text contrast (`#b8c4d6`), and clarify Hero banner aspect ratio (`16:5 · 1600×500`).
+- Add migration 16 (`202612130001_interactive_blocks.sql`) adding `config` JSONB on `campaign_tasks`, extending `kind` with `quiz`, `poll`, and `rating`, freezing `config` in `published_snapshot`, and automatically inheriting `workspaces.default_theme_config` (Brand Kit) on newly created campaigns.
+- Build interactive Quiz (multiple-choice with auto-check), Poll (vote), and Rating (1–5 / 1–10 scale with labels) block editors in Campaign Studio and interactive participant runner with live Progress Bar and localStorage progress resume.
+- Extend Gemini/AI structured output schema and instructions to generate interactive `quiz`, `poll`, and `rating` blocks directly from a campaign prompt.
+- Verified 91 Playwright/PGlite tests (including migration 16), TypeScript and production build locally.
+
+## 13 December 2026 ? Agent context reconciliation
+
+Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998ad3b and 5366a62. Updated docs/AGENT-HANDOFF.md with implemented P2.5 scope, owner-reported Gemini use, pending hosted checks, intro privacy discrepancy and proposed P2.6/P2.6b scope. External service and competitor claims remain unverified in this review.

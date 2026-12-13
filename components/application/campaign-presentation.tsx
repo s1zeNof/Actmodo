@@ -1,3 +1,5 @@
+"use client";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -9,13 +11,141 @@ import {
 import type { CampaignDraft } from "../../lib/ai/provider";
 import type { CampaignTheme } from "../../lib/application/campaign-theme";
 import type { TaskOutcome } from "../../lib/application/validation";
+import { RichText } from "./rich-text";
 
-export function CampaignBanner({ theme }: { theme: CampaignTheme }) {
+export function CampaignBanner({
+  theme,
+  editable = false,
+  onAdjust,
+}: {
+  theme: CampaignTheme;
+  editable?: boolean;
+  onAdjust?: (patch: {
+    bannerPositionX?: number;
+    bannerPositionY?: number;
+    bannerZoom?: number;
+  }) => void;
+}) {
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
   if (theme.bannerStyle === "none") return null;
   if (theme.bannerStyle === "image" && theme.bannerImageUrl) {
+    const posX = theme.bannerPositionX ?? 50;
+    const posY = theme.bannerPositionY ?? 50;
+    const zoom = theme.bannerZoom ?? 100;
+    const isZoomOut = zoom < 100;
+    const clamp = (v: number, min: number, max: number) =>
+      Math.max(min, Math.min(max, Math.round(v)));
+
     return (
-      <div className="p-banner p-banner-image">
-        <img src={theme.bannerImageUrl} alt="" />
+      <div
+        className={`p-banner p-banner-image ${editable ? "p-banner-editable" : ""} ${dragging ? "dragging" : ""}`}
+        onPointerDown={(e) => {
+          if (!editable || e.button !== 0 || (e.target as HTMLElement).closest("button"))
+            return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: posX,
+            origY: posY,
+            width: Math.max(1, rect.width),
+            height: Math.max(1, rect.height),
+          };
+          setDragging(true);
+        }}
+        onPointerMove={(e) => {
+          if (!editable || !dragRef.current) return;
+          const d = dragRef.current;
+          const dxPct = ((e.clientX - d.startX) / d.width) * 100;
+          const dyPct = ((e.clientY - d.startY) / d.height) * 100;
+          onAdjust?.({
+            bannerPositionX: clamp(d.origX - dxPct, 0, 100),
+            bannerPositionY: clamp(d.origY - dyPct, 0, 100),
+          });
+        }}
+        onPointerUp={() => {
+          dragRef.current = null;
+          setDragging(false);
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null;
+          setDragging(false);
+        }}
+        onWheel={(e) => {
+          if (!editable) return;
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 5 : -5;
+          onAdjust?.({ bannerZoom: clamp(zoom + delta, 50, 200) });
+        }}
+        onContextMenu={(e) => {
+          if (!editable) return;
+          e.preventDefault();
+          onAdjust?.({
+            bannerPositionX: 50,
+            bannerPositionY: 50,
+            bannerZoom: 100,
+          });
+        }}
+      >
+        <img
+          src={theme.bannerImageUrl}
+          alt=""
+          draggable={false}
+          style={{
+            objectFit: isZoomOut ? "contain" : "cover",
+            objectPosition: `${posX}% ${posY}%`,
+            transform: zoom === 100 ? undefined : `scale(${zoom / 100})`,
+            transformOrigin: `${posX}% ${posY}%`,
+          }}
+        />
+        {editable && (
+          <div className="p-banner-hud">
+            <span>LMB drag · Scroll zoom · RMB reset</span>
+            <div className="p-banner-hud-btns">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() =>
+                  onAdjust?.({ bannerZoom: clamp(zoom - 10, 50, 200) })
+                }
+              >
+                −
+              </button>
+              <span>{zoom}%</span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() =>
+                  onAdjust?.({ bannerZoom: clamp(zoom + 10, 50, 200) })
+                }
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onAdjust?.({
+                    bannerPositionX: 50,
+                    bannerPositionY: 50,
+                    bannerZoom: 100,
+                  })
+                }
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -24,21 +154,24 @@ export function CampaignBanner({ theme }: { theme: CampaignTheme }) {
 
 export function CampaignIntro({
   title,
-  goal,
   summary,
   eyebrow,
 }: {
   title: string;
-  goal: string;
+  goal?: string;
   summary: string;
   eyebrow?: string;
 }) {
-  const intro = summary.trim() || goal.trim();
+  const intro = summary.trim();
   return (
     <section className="p-hero">
       <span className="p-eyebrow">{eyebrow?.trim() || "Community campaign"}</span>
       <h1>{title || "Your campaign title"}</h1>
-      {intro && <p className="p-summary">{intro}</p>}
+      {intro && (
+        <p className="p-summary">
+          <RichText text={intro} />
+        </p>
+      )}
     </section>
   );
 }
@@ -88,7 +221,11 @@ export function CampaignCallout({
       <Info size={16} className="p-callout-icon" />
       <div>
         {title?.trim() && <strong>{title}</strong>}
-        {body?.trim() && <p>{body}</p>}
+        {body?.trim() && (
+          <p>
+            <RichText text={body} />
+          </p>
+        )}
       </div>
     </aside>
   );
@@ -154,25 +291,32 @@ export function CampaignThankYou({
   );
 }
 
-type Task = CampaignDraft["tasks"][number] & { id: string };
+type Task = Omit<CampaignDraft["tasks"][number], "config"> & {
+  id: string;
+  config?: CampaignDraft["tasks"][number]["config"] | null;
+};
 
 export function CampaignSteps({
   tasks,
   completed = [],
   outcomes = {},
   notes = {},
+  interactiveAnswers = {},
   onToggle,
   onSelectOutcome,
   onNoteChange,
+  onInteractiveAnswer,
   preview = false,
 }: {
   tasks: Task[];
   completed?: string[];
   outcomes?: Record<string, TaskOutcome>;
   notes?: Record<string, string>;
+  interactiveAnswers?: Record<string, string>;
   onToggle?: (id: string) => void;
   onSelectOutcome?: (id: string, outcome: TaskOutcome) => void;
   onNoteChange?: (id: string, value: string) => void;
+  onInteractiveAnswer?: (id: string, answer: string, formattedNote: string) => void;
   preview?: boolean;
 }) {
   const resolveOutcome = (taskId: string): TaskOutcome | undefined =>
@@ -187,18 +331,64 @@ export function CampaignSteps({
     if (next === "done") onToggle?.(taskId);
   };
 
+  const completedCount = tasks.filter(
+    (t) => resolveOutcome(t.id) === "done" || resolveOutcome(t.id) === "stuck",
+  ).length;
+  const progressPct = tasks.length
+    ? Math.round((completedCount / tasks.length) * 100)
+    : 0;
+
   return (
     <div className="p-task-list">
-      <h2>Campaign steps</h2>
-      <p className="p-muted">
-        Mark each step as <strong>Done</strong> when completed, or{" "}
-        <strong>Got stuck</strong> with a short note if something blocked you.
-      </p>
+      <div className="p-steps-head">
+        <div>
+          <h2>Campaign steps</h2>
+          <p className="p-muted">
+            Complete each step below, or choose <strong>Got stuck</strong> with
+            a short note if something blocked you.
+          </p>
+        </div>
+        {tasks.length > 0 && (
+          <div className="p-progress-wrap" aria-live="polite">
+            <div className="p-progress-meta">
+              <span>
+                {completedCount} of {tasks.length} steps addressed
+              </span>
+              <strong>{progressPct}%</strong>
+            </div>
+            <div className="p-progress-track" aria-hidden="true">
+              <div
+                className="p-progress-fill"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
       {tasks.length === 0 && (
         <p className="p-muted">Add a task to see it here.</p>
       )}
       {tasks.map((task, index) => {
         const outcome = resolveOutcome(task.id);
+        const cfg = task.config || {};
+        const options = Array.isArray(cfg.options) && cfg.options.length >= 2
+          ? cfg.options
+          : task.kind === "quiz" || task.kind === "poll"
+            ? ["Option A", "Option B"]
+            : [];
+        const scale = cfg.scale === 10 ? 10 : 5;
+        const selectedAnswer = interactiveAnswers[task.id] || "";
+        const isInteractive =
+          task.kind === "quiz" || task.kind === "poll" || task.kind === "rating";
+        const correctIdx =
+          typeof cfg.correctOptionIndex === "number"
+            ? cfg.correctOptionIndex
+            : 0;
+        const selectedQuizIdx =
+          task.kind === "quiz" && selectedAnswer !== ""
+            ? Number(selectedAnswer)
+            : -1;
+
         return (
           <div
             key={task.id}
@@ -214,6 +404,13 @@ export function CampaignSteps({
                 value={outcome}
               />
             )}
+            {!preview && isInteractive && outcome !== "stuck" && notes[task.id] && (
+              <input
+                type="hidden"
+                name={`taskResponse:${task.id}`}
+                value={notes[task.id]}
+              />
+            )}
             <div className="p-task-body">
               <div className="p-task-meta">
                 <span className="p-badge">{task.kind}</span>
@@ -225,21 +422,150 @@ export function CampaignSteps({
                 )}
               </div>
               <strong>{task.title || "Untitled step"}</strong>
-              {task.instruction && <p>{task.instruction}</p>}
+              {task.instruction && (
+                <p>
+                  <RichText text={task.instruction} />
+                </p>
+              )}
+              {Array.isArray(cfg.links) &&
+                cfg.links.some(
+                  (l) => l.label.trim() && /^https:\/\/[^\s]+$/i.test(l.url.trim()),
+                ) && (
+                  <div className="p-task-links">
+                    {cfg.links
+                      .filter(
+                        (l) =>
+                          l.label.trim() &&
+                          /^https:\/\/[^\s]+$/i.test(l.url.trim()),
+                      )
+                      .map((btn, btnIdx) => {
+                        const openNew = btn.newTab !== false;
+                        const cls = `p-task-link-btn ${btn.style === "primary" ? "primary" : "secondary"}`;
+                        return (
+                          <a
+                            key={btnIdx}
+                            href={btn.url.trim()}
+                            className={cls}
+                            target={openNew ? "_blank" : undefined}
+                            rel={openNew ? "noopener noreferrer" : undefined}
+                          >
+                            <span>{btn.label.trim()}</span>
+                            {openNew && <ArrowUpRight size={13} />}
+                          </a>
+                        );
+                      })}
+                  </div>
+                )}
+
+              {(task.kind === "quiz" || task.kind === "poll") && (
+                <div
+                  className="p-choice-list"
+                  role="group"
+                  aria-label={`${task.kind} options for step ${index + 1}`}
+                >
+                  {options.map((option, optIdx) => {
+                    const isSelected =
+                      task.kind === "quiz"
+                        ? selectedQuizIdx === optIdx
+                        : selectedAnswer === option;
+                    const isCorrect =
+                      task.kind === "quiz" && isSelected && optIdx === correctIdx;
+                    const isWrong =
+                      task.kind === "quiz" && isSelected && optIdx !== correctIdx;
+                    return (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        disabled={preview}
+                        aria-pressed={isSelected}
+                        className={`p-choice-btn ${isSelected ? "selected" : ""} ${isCorrect ? "correct" : ""} ${isWrong ? "wrong" : ""}`}
+                        onClick={() => {
+                          if (preview) return;
+                          const val =
+                            task.kind === "quiz" ? String(optIdx) : option;
+                          const noteText =
+                            task.kind === "quiz"
+                              ? `Quiz: ${option} (${optIdx === correctIdx ? "Correct" : "Incorrect"})`
+                              : `Poll: ${option}`;
+                          onInteractiveAnswer?.(task.id, val, noteText);
+                        }}
+                      >
+                        <span className="p-choice-letter">
+                          {String.fromCharCode(65 + optIdx)}
+                        </span>
+                        <span>{option}</span>
+                      </button>
+                    );
+                  })}
+                  {task.kind === "quiz" && selectedQuizIdx >= 0 && (
+                    <p
+                      className={`p-quiz-result ${selectedQuizIdx === correctIdx ? "ok" : "miss"}`}
+                    >
+                      {selectedQuizIdx === correctIdx
+                        ? "Correct answer!"
+                        : "Not quite — you can pick another option or continue."}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {task.kind === "rating" && (
+                <div className="p-rating-block">
+                  <div
+                    className="p-rating-row"
+                    role="group"
+                    aria-label={`Rating scale for step ${index + 1}`}
+                  >
+                    {Array.from({ length: scale }, (_, idx) => idx + 1).map(
+                      (score) => {
+                        const active = selectedAnswer === String(score);
+                        return (
+                          <button
+                            key={score}
+                            type="button"
+                            disabled={preview}
+                            aria-pressed={active}
+                            className={`p-rating-btn ${active ? "active" : ""}`}
+                            onClick={() => {
+                              if (preview) return;
+                              onInteractiveAnswer?.(
+                                task.id,
+                                String(score),
+                                `Rating: ${score}/${scale}`,
+                              );
+                            }}
+                          >
+                            {score}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                  {(cfg.lowLabel || cfg.highLabel) && (
+                    <div className="p-rating-labels">
+                      <span>{cfg.lowLabel || ""}</span>
+                      <span>{cfg.highLabel || ""}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div
                 className="p-outcome-group"
                 role="group"
                 aria-label={`Outcome for step ${index + 1}`}
               >
-                <button
-                  type="button"
-                  disabled={preview}
-                  aria-pressed={outcome === "done"}
-                  className={`p-outcome-btn done ${outcome === "done" ? "active" : ""}`}
-                  onClick={() => handleSelect(task.id, "done")}
-                >
-                  <Check size={14} /> Done
-                </button>
+                {!isInteractive && (
+                  <button
+                    type="button"
+                    disabled={preview}
+                    aria-pressed={outcome === "done"}
+                    className={`p-outcome-btn done ${outcome === "done" ? "active" : ""}`}
+                    onClick={() => handleSelect(task.id, "done")}
+                  >
+                    <Check size={14} /> Done
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={preview}

@@ -143,7 +143,7 @@ export function AiCampaignForm({
               name="goal"
               id="campaign-goal"
               aria-describedby="campaign-goal-count"
-              maxLength={500}
+              maxLength={2000}
               rows={3}
               placeholder="e.g. Help new users complete onboarding and share feedback."
               value={values.goal}
@@ -153,7 +153,7 @@ export function AiCampaignForm({
             />
           </label>
           <p id="campaign-goal-count" className="a-builder-character-count">
-            {values.goal.length} / 500 characters
+            {values.goal.length} / 2000 characters
           </p>
           <label className="a-task-required a-builder-consent">
             <input
@@ -169,8 +169,8 @@ export function AiCampaignForm({
             to generate this draft. Participant responses are not included.
           </label>
           <p className="a-form-note a-builder-usage-note">
-            Each draft uses one workspace unit, including failed attempts.
-            Requests are not retried automatically.
+            Each generated draft uses one workspace unit. Failed provider
+            attempts are refunded automatically.
           </p>
         </ActionForm>
       </div>

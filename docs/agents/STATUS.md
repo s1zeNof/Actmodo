@@ -1,6 +1,18 @@
-﻿# Current state
+# Current state
 
-Updated: 2026-12-12 (Europe/Kyiv).
+Updated: 2026-12-13 (Europe/Kyiv).
+
+## 2026-12-13 — P2.5 polish, P2.6 Interactive Campaign Engine & Studio UX
+
+- Completed **P2.5 polish** and **P2.6 Interactive Campaign Engine** (`supabase/migrations/202612130001_interactive_blocks.sql`, migration 16):
+  - Added typed interactive campaign blocks (`quiz` with auto-check, `poll` vote, `rating` 1–5 / 1–10 scale) with participant progress bar and `localStorage` resume on `/p/...`.
+  - Enabled automatic Workspace Brand Kit inheritance for newly created campaigns and raised limits (`goal` up to 2,000 chars, up to 25 tasks per campaign).
+  - Implemented automatic AI workspace unit refund on failed provider attempts (`usage_event_id` on `ai_draft_requests`).
+  - Added safe Telegram-style inline rich text formatting (`RichText` / `RichTextarea`: bold, italic, code, `[label](https://...)`, auto-linked `https://` URLs) and per-task Action Buttons (`Add button / link`, up to 10 per step, configurable style/new-tab/order) stored in `campaign_tasks.config`.
+  - Upgraded Hero Banner upload (`bodySizeLimit: "6mb"`, up to 5 MB upload, `fit: "inside"` up to `1600×1200` WebP) with custom Actmodo sliders + direct `Drag on preview` (LMB pan, wheel zoom 50–200%, RMB reset, floating HUD) and automatic `localStorage` draft recovery in `CampaignEditor`.
+  - Replaced native HTML `datetime-local` schedule inputs with a custom Actmodo `UtcDateTimePicker` (calendar popover, UTC time selects, quick presets, live local-time hint), replaced the raw ISO deadline text with a lime-outlined live `CountdownBanner`, upgraded the unavailable/scheduled campaign screen (`not-found.tsx`) with an animated vector SVG scene, and styled global custom scrollbars.
+  - Fixed Live Preview typography/color specificity against `.app-surface`, Pill-mode `textarea` border-radius, `.p-task-notes` theme inheritance, Quick Links / FAQ reordering, and Thank-You CTA `https://` inline notice.
+- Owner must apply migration 16 (`202612130001_interactive_blocks.sql`) in hosted Supabase SQL Editor before relying on interactive blocks, 25-task limit, 2000-char goal, or AI unit refunds in production.
 
 ## 2026-12-12 — Admin control plane and cross-agent handoff
 
@@ -154,4 +166,9 @@ Responsive `/app` workspace chooser: action buttons stack vertically at `<= 850p
 - P2: Implemented migration 13 (`202612120003_insights_analytics.sql`) with `workspace_campaign_insights_filtered`, UTC date presets/custom ranges (max 365d), campaign filter, period-over-period comparison, per-task review-status breakdown, and role-checked filtered CSV export (`/app/w/[workspaceId]/insights/export`) with graceful fallback. 85 Playwright tests (including PGlite migration 13), TypeScript and production build pass locally; migration 13 is now live on hosted Supabase (`insights_analytics: true`).
 - P2.5 (Honest Task Outcomes + Campaign Page Customizer):
   - Honest task outcomes (`Done` / `Got stuck` with inline blocker note / `Skip`, migration 14 `202612120004_task_outcomes.sql`) verified end-to-end by owner and pushed (`475abf5`).
-  - Campaign Page Customizer & 5 Web3 Themes implemented locally (migration 15 `202612120005_campaign_themes.sql`): 5 presets (`Clean Light`, `Dark Protocol`, `Soft Glass`, `Bold Acid`, `Warm Editorial`), custom colors/fonts/radius/surface with Contrast Guard, Hero banner (gradient or HTTPS image), Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen with CTA, and Workspace Brand Kit. Frozen into `published_snapshot` on publish. 89 Playwright/PGlite tests, TypeScript and production build pass locally; awaiting owner local test and hosted migration 15 apply.
+  - Campaign Page Customizer & 5 Web3 Themes implemented locally (migration 15 `202612120005_campaign_themes.sql`): 5 presets (`Clean Light`, `Dark Protocol`, `Soft Glass`, `Bold Acid`, `Warm Editorial`), custom colors/fonts/radius/surface with Contrast Guard, Hero banner (gradient, HTTPS image, or direct PNG/JPEG/WebP upload), Quick Links, Info Callout, Mini FAQ, Custom Thank-You Screen with CTA, and Workspace Brand Kit. Final P2.5 polish applied (internal `goal` never exposed publicly, improved dark-theme muted contrast `#b8c4d6`, accurate `16:5` banner label).
+- P2.6 (Interactive Campaign Engine): Implemented locally (migration 16 `202612130001_interactive_blocks.sql`): typed `quiz` (auto-check), `poll` (single-choice vote), and `rating` (1–5 / 1–10 scale) blocks with `campaign_tasks.config` JSONB, automatic Workspace Brand Kit inheritance on new campaigns, live Participant Progress Bar + localStorage progress resume, and AI interactive block generation. 91 Playwright/PGlite tests (through migration 16), TypeScript and production build pass locally; awaiting owner testing and hosted migration 16 apply.
+
+## 13 December 2026 ? Agent context reconciliation
+
+Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998ad3b and 5366a62. Updated docs/AGENT-HANDOFF.md with implemented P2.5 scope, owner-reported Gemini use, pending hosted checks, intro privacy discrepancy and proposed P2.6/P2.6b scope. External service and competitor claims remain unverified in this review.

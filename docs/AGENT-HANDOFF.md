@@ -2,6 +2,23 @@
 
 **Start here when changing agents.** Repository: `https://github.com/s1zeNof/Actmodo`, branch `main`. Local project: `D:\My IT Projects\Actmodo`.
 
+
+## Context reconciliation ? 13 December 2026
+
+Read this update before older provider and P2.5 status notes.
+
+- Repository commits confirm task outcomes (475abf5), campaign themes/tabbed editor/sidebar/provider changes (998ad3b), and direct banner upload plus intro changes (5366a62).
+- P2.5 is implemented in code. Finish hosted verification of migration 15, theme persistence, publish snapshots, banner uploads, contrast, mobile layouts and Brand Kit. Migration 14 also requires hosted confirmation. The earlier schema-version-13 readiness result does not verify migrations 14 or 15.
+- The owner reports using Gemini Flash 3.5 Lite. This is a reported configuration, not a model availability or production acceptance check. Never inspect local secrets to infer configuration.
+- The OpenRouter adapter now supports explicitly configured AI_FALLBACK_MODELS. Older notes saying all model fallback is disabled are stale. Review lib/ai/http-provider.ts before changes and preserve zero-price restrictions, consent and account-limit handling.
+- CampaignIntro currently uses summary.trim() || goal.trim(). The supplied strategy discussion recommends keeping the internal goal private even when summary is empty. This difference needs review before treating the public intro work as complete.
+- P2.6 Interactive Campaign Studio and P2.6b Feedback & Evidence are proposals from the supplied discussions. Candidate work includes typed blocks, Quiz/Poll/Rating, drag-and-drop, bug reports/evidence, saved progress and block insights. They are not implemented or approved releases by implication.
+- P3 billing remains planned. Proposed partner access duration and promotional prices are hypotheses awaiting owner decisions.
+- Positioning should explain the customer outcome: Web3 teams guide people through onboarding or product tests, collect useful observations and use them to improve the product. Lead with that workflow. Use the ACT manifesto sparingly.
+- Supplied ChatGPT notes report a Notion Operating Dashboard, CRM, roadmap and partner research updates. Notion changes and prospective leads were not independently inspected during this handoff.
+- SellWithBoost design partnership, Help Shape Actmodo research campaign, discovery, XP and Senzo Studio component reuse are proposals. Partner outreach, source verification and architecture assessment remain separate work.
+- Claims in the pasted discussions about competitor shutdown dates, current AI models and competitor capabilities require fresh official-source verification before publication or implementation.
+
 ## Read first
 
 1. `AGENTS.md` — mandatory repository rules and current owner decisions.

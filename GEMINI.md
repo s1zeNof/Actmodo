@@ -56,3 +56,7 @@ For local run: `npm run dev`, then `http://127.0.0.1:3000/app`. Do not use `/app
 - Next active engineering item: admin account active/suspended control plus recent account activity. Migration 12 (`202612120002_admin_account_controls.sql`) is under local development and is not hosted. It blocks suspended accounts through `has_early_access`; never deploy the matching UI until the owner/operator applies that migration.
 - The user asked for a portable handoff for switching AI agents. `docs/AGENT-HANDOFF.md` is the primary file to provide, `docs/roadmap.md` is the current ordered product plan, and `AGENTS.md` remains repository instruction. See the handoff's exact reading list and security rules.
 - Continue after account controls with: investigate missing OpenRouter transactions (without exposing keys or sending unsolicited calls), deepen campaign analytics, define paid plans before implementing billing, then build Knowledge Engine, Community Activation and Testnet Lab. See roadmap for acceptance boundaries.
+
+## 13 December 2026 ? Agent context reconciliation
+
+Reviewed owner-supplied ChatGPT/Gemini discussions against commits 475abf5, 998ad3b and 5366a62. Updated docs/AGENT-HANDOFF.md with implemented P2.5 scope, owner-reported Gemini use, pending hosted checks, intro privacy discrepancy and proposed P2.6/P2.6b scope. External service and competitor claims remain unverified in this review.
