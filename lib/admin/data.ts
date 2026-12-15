@@ -16,9 +16,10 @@ export type AdminSection =
   "users" | "workspaces" | "plans" | "campaigns" | "audit";
 export async function adminData(section: AdminSection, page: number) {
   const { db } = await requirePlatformAdmin();
-  const [overview, directory] = await Promise.all([
+  const [overview, directory, referralsRes] = await Promise.all([
     db.rpc("admin_overview"),
     db.rpc("admin_directory", { p_section: section, p_page: page }),
+    db.rpc("admin_referral_overview"),
   ]);
   if (overview.error || directory.error || !overview.data || !directory.data)
     throw new Error("Administration data is temporarily unavailable.");
@@ -40,7 +41,17 @@ export async function adminData(section: AdminSection, page: number) {
       ...detailsById.get(String(row.id)),
     }));
   }
+  const referrals =
+    !referralsRes.error && referralsRes.data && typeof referralsRes.data === "object"
+      ? (referralsRes.data as {
+          total_clicks: number;
+          total_registered: number;
+          total_activated: number;
+          total_bonus_units: number;
+        })
+      : null;
   return {
+    referrals,
     overview: overview.data as {
       users: number;
       approved_users: number;

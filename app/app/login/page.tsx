@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { applicationConfig } from "../../../lib/application/config";
 import { AppGate } from "../../../components/application/ui";
 import { ActionForm } from "../../../components/application/forms";
 import { SocialSignIn } from "../../../components/application/social-sign-in";
 import { requestSignIn } from "../../../lib/application/actions";
+import {
+  REFERRAL_COOKIE,
+  normalizeReferralCode,
+} from "../../../lib/application/referrals";
 export default async function Login({
   searchParams,
 }: {
@@ -11,7 +16,11 @@ export default async function Login({
 }) {
   const config = applicationConfig();
   if (!config.enabled || !config.configured) return <AppGate />;
-  const status = (await searchParams).status;
+  const [params, cookieStore] = await Promise.all([searchParams, cookies()]);
+  const status = params.status;
+  const referralCode = normalizeReferralCode(
+    cookieStore.get(REFERRAL_COOKIE)?.value,
+  );
   return (
     <main className="a-login-layout" id="app-content">
       <div className="a-login-story">
@@ -43,6 +52,12 @@ export default async function Login({
           Choose Google, Discord or an email link. Use the email linked to your
           approved account. Public registration is not open.
         </p>
+        {referralCode && (
+          <p className="a-message success" role="status">
+            Invited via referral code <strong>{referralCode}</strong> — sign in
+            and publish your first campaign to unlock +3 welcome AI units.
+          </p>
+        )}
         {status &&
           ["expired", "cancelled", "failed", "unavailable"].includes(
             status,
@@ -82,7 +97,7 @@ export default async function Login({
           Open the link in the same browser. Need help?{" "}
           <a href="mailto:hello@actmodo.xyz">Contact the team.</a>
         </p>
-        <p className="a-form-note"><Link href="/privacy">Privacy Policy</Link> ? <Link href="/terms">Terms of Service</Link></p>
+        <p className="a-form-note"><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link></p>
         <Link className="a-text-link" href="/">
           Back to the website
         </Link>

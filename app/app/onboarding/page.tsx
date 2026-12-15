@@ -1,16 +1,25 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { requireUser } from "../../../lib/application/data";
 import { OnboardingForm } from "../../../components/application/forms";
+import {
+  REFERRAL_COOKIE,
+  normalizeReferralCode,
+} from "../../../lib/application/referrals";
 export default async function Onboarding() {
   const { db, user } = await requireUser();
-  const [workspacesRes, profileRes] = await Promise.all([
+  const [workspacesRes, profileRes, cookieStore] = await Promise.all([
     db.from("workspaces").select("slug"),
     db
       .from("profiles")
       .select("display_name")
       .eq("id", user.id)
       .maybeSingle(),
+    cookies(),
   ]);
+  const referralCode = normalizeReferralCode(
+    cookieStore.get(REFERRAL_COOKIE)?.value,
+  );
   const existingSlugs = (
     (workspacesRes.data || []) as { slug: string }[]
   ).map((w) => w.slug);
@@ -26,6 +35,14 @@ export default async function Onboarding() {
         Set up a workspace and your first project. You can invite your team
         next.
       </p>
+      {referralCode && (
+        <p className="a-message success" role="status">
+          Referral code <strong>{referralCode}</strong> detected — finish
+          onboarding and publish your first campaign (or confirm the code in{" "}
+          <Link href="/app/profile#referrals">Profile → Invite &amp; earn</Link>
+          ) to unlock +3 welcome AI units.
+        </p>
+      )}
       <OnboardingForm
         existingSlugs={existingSlugs}
         defaultDisplayName={defaultDisplayName}

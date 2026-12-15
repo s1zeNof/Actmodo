@@ -403,16 +403,16 @@
 }
 .p-task-card.done,
 .p-task-card.outcome-done {
-  border-color: #9dc24a;
-  background: #f5f9eb;
+  border-color: color-mix(in srgb, var(--p-accent) 72%, var(--p-border));
+  background: color-mix(in srgb, var(--p-accent) 10%, var(--p-card));
 }
 .p-task-card.outcome-stuck {
-  border-color: #e6a84c;
-  background: #fffaf0;
+  border-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 12%, var(--p-card));
 }
 .p-task-card.outcome-skipped {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: var(--p-border);
+  background: color-mix(in srgb, var(--p-muted) 8%, var(--p-card));
 }
 .p-task-body {
   width: 100%;
@@ -473,7 +473,7 @@
   margin-top: 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #92400e;
+  color: color-mix(in srgb, #f59e0b 72%, var(--p-ink));
 }
 .p-stuck-required {
   font-style: normal;
@@ -481,8 +481,8 @@
 }
 .p-stuck-note textarea {
   width: 100%;
-  background: #fff;
-  border: 1px solid #e6b86a;
+  background: color-mix(in srgb, var(--p-bg) 55%, var(--p-card));
+  border: 1px solid #d97706;
   border-radius: 9px;
   padding: 10px 12px;
   font-size: 13px;

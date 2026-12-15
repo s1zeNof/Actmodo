@@ -88,7 +88,15 @@ Public Solutions navigation now connects campaign management, testnet feedback, 
 
 P2.5 polish and P2.6 Quiz/Poll/Rating, AI generation and participant resume are implemented in c08e24d. Release acceptance remains pending against hosted schema and production. Next engineering scope is Refine with AI, followed by P2.6b evidence/bug reports and block insights. Drag-and-drop remains unconfirmed. See the latest handoff for code, working-tree and hosted-status distinctions.
 
-### P2.7a — Account Profile & Identity Foundation (Implemented locally; migration 17 pending hosted apply)
+### P2.7a — Account Profile & Identity Foundation (Implemented, pushed in `7a14cb2`; migrations 17–19 pending hosted apply)
 
-- Single Supabase Auth account extended with workspace-independent `/app/profile` (`username`, `bio`, `language`, `timezone`, lightweight `256×256` WebP avatar), real My Workspaces with roles, real Connected Accounts, Preferences, Security & Privacy, and sidebar/topbar account dropdown menu.
-- Prepared cleanly for future `P2.7b` (Participant Profile / My Campaigns, private by default), `P2.7c` (Referral Program & one-time workspace AI unit rewards), and `P3` (Billing, Subscriptions & Admin Promo Codes).
+- Single Supabase Auth account extended with workspace-independent `/app/profile` (`username`, `bio`, `language`, `timezone`, lightweight `256×256` WebP avatar), real My Workspaces with roles, real Connected Accounts, Preferences, Security & Privacy (`/privacy`, `/terms`, personal JSON export, controlled account closure requests), and sidebar/topbar account dropdown menu.
+
+### P2.7b — Participant Profile, My Campaigns & Cross-Device Progress (Implemented, pushed in `4855ebd`; migration 21 pending hosted apply)
+
+- Curated Web3 interests (up to 8 tags), optional signed-in submission attribution (`participant_user_id`), RLS-protected `participant_campaign_progress` cross-device sync, and **My campaigns & participation** dashboard on `/app/profile` while preserving 100% open anonymous `/p/...` participation.
+
+### P2.7c — Referral Program & AI Unit Rewards (Implemented locally; migration 22 pending hosted apply)
+
+- Server-enforced `/r/[code]` links, HttpOnly `actmodo_ref` cookie + `/auth/callback` attribution, strict anti-abuse (no self-referrals, no signup-only rewards, no retroactive claims after publishing), one-time AI unit bonuses granted to a single owned workspace (`+5` referrer, `+3` welcome, `+10` at 3 activations, `+20` at 5 activations), **Invite & earn** dashboard on `/app/profile`, and read-only admin referral metrics.
+- Next engineering milestone: **P3 — Billing, Subscriptions & Admin Promo Codes**.

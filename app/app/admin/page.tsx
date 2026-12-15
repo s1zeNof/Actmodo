@@ -47,7 +47,7 @@ export default async function Administration({
   const rawPage = Number(query.page || 1);
   const page =
     Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 10000) : 1;
-  const { overview, directory } = await adminData(section, page);
+  const { overview, directory, referrals } = await adminData(section, page);
   const app = applicationConfig(),
     ai = aiConfiguration();
   const metrics = [
@@ -92,6 +92,34 @@ export default async function Administration({
           </article>
         ))}
       </div>
+      {referrals && (
+        <section className="a-card">
+          <h2>Referral program</h2>
+          <div className="a-admin-metrics">
+            <article className="a-card">
+              <span>Referral clicks</span>
+              <strong>{Number(referrals.total_clicks).toLocaleString("en-GB")}</strong>
+            </article>
+            <article className="a-card">
+              <span>Registered referrals</span>
+              <strong>{Number(referrals.total_registered).toLocaleString("en-GB")}</strong>
+            </article>
+            <article className="a-card">
+              <span>Activated referrals</span>
+              <strong>{Number(referrals.total_activated).toLocaleString("en-GB")}</strong>
+            </article>
+            <article className="a-card">
+              <span>Bonus AI units granted</span>
+              <strong>+{Number(referrals.total_bonus_units).toLocaleString("en-GB")}</strong>
+            </article>
+          </div>
+          <p className="a-form-note">
+            Read-only aggregate metrics. Rewards are one-time AI unit grants
+            unlocked only after an invited builder publishes a campaign in a
+            workspace they own.
+          </p>
+        </section>
+      )}
       <section className="a-card">
         <h2>Configuration</h2>
         <dl className="a-admin-integrations">

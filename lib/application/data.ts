@@ -6,6 +6,7 @@ import {
   type ProfileInterestKey,
   type ProfileLanguageCode,
 } from "./profile-validation";
+import type { ReferralSummary } from "./referrals";
 import { responseQuery } from "./responses";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -484,11 +485,12 @@ export type AccountProfile = {
   hasPasswordAuth: boolean;
   migrationReady: boolean;
   participantActivity: ParticipantActivity;
+  referralSummary: ReferralSummary;
 };
 
 export const accountProfile = cache(async (): Promise<AccountProfile> => {
   const { db, user } = await requireUser();
-  const [profileRes, workspacesRes, membershipsRes, activityRes] =
+  const [profileRes, workspacesRes, membershipsRes, activityRes, referralRes] =
     await Promise.all([
       db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       db.from("workspaces").select("*").order("created_at"),
@@ -497,6 +499,7 @@ export const accountProfile = cache(async (): Promise<AccountProfile> => {
         .select("workspace_id,role")
         .eq("user_id", user.id),
       db.rpc("get_my_participant_activity"),
+      db.rpc("get_my_referral_summary"),
     ]);
 
   const roleByWorkspace = new Map<string, string>(
@@ -589,6 +592,25 @@ export const accountProfile = cache(async (): Promise<AccountProfile> => {
             },
             in_progress: [],
             completed: [],
+          },
+    referralSummary:
+      !referralRes.error && referralRes.data
+        ? {
+            available: true,
+            ...(referralRes.data as Omit<ReferralSummary, "available">),
+          }
+        : {
+            available: false,
+            referral_code: "",
+            username: null,
+            referral_workspace_id: null,
+            clicks: 0,
+            registered_count: 0,
+            activated_count: 0,
+            ai_units_earned: 0,
+            invited_by_code: null,
+            invited_status: null,
+            rewards: [],
           },
   };
 });

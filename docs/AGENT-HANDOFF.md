@@ -17,6 +17,25 @@ Implemented locally, awaiting owner review before commit/push:
 - Verified npx tsc --noEmit, production build and npm test (97 passing tests). New Playwright browser/loopback tests cover legal routes/canonical/sitemap and private authenticated export headers; PGlite executes migrations 1?19 and verifies cross-user export isolation, bounded audit history, owner blocking, request idempotency, own cancellation and admin/anon boundaries.
 - Hosted migration was not applied. Production behavior remains unverified. Legal text is prepared for owner review. Confirm the operator's legal identity/contact address, applicable jurisdictions, actual processor regions and retention schedule before treating it as the final legal notice.
 
+## Latest update — 15 December 2026 (P2.7c Release, Public Footer Social Links & Dark-Theme Contrast Fix)
+
+- Ready to commit & push to `main` (verified locally: `npx tsc --noEmit`, **104/104** Playwright + PGlite tests, `npm run build`):
+  - **P2.7c Referral Program** (migration 22: `supabase/migrations/202612140002_referral_program.sql`, `schema_version: 22`): `/r/[code]` redirect + HttpOnly cookie, `/auth/callback` attribution, Invite & Earn dashboard in `/app/profile#referrals`, activation-gated one-time AI unit bonuses (`+5 / +3 / +10 / +20`) scoped to ONE owned active workspace, read-only `/app/admin` referral metrics, and `tests/referral-program.spec.ts`.
+  - **Official social links in public footer** (`components/social-links.tsx`, `components/landing.tsx`, `components/legal-page.tsx`, `app/globals.css`, `tests/social-links.spec.ts`): X (`https://x.com/actmodo/`), Telegram (`https://t.me/actmodo`), Instagram (`https://www.instagram.com/actmodo/`), and Threads (`https://www.threads.com/@actmodo`) with `aria-label`, `:focus-visible`, and `target="_blank" rel="noopener noreferrer"`, verified on desktop (1440px) and mobile (390px) with zero horizontal overflow.
+  - **UI polish:** Fixed Dark-theme (`Dark Protocol`) contrast on `.p-task-card.outcome-done` / `.outcome-stuck` / `.outcome-skipped` and `.p-stuck-note textarea` (`app/p/campaign.css`), and fixed `·` separators in legal footers.
+- Local marketing film productions in `marketing/product-launch-film/` (Codex) and `marketing/product-launch-film-antigravity/` (Antigravity) remain untracked local assets alongside `marketing/2026-12-14-feedback/`, `src/`, and `supabase/.temp/`.
+- **Hosted status:** Migrations through migration 22 and live `www.actmodo.com` QA remain owner-verified steps.
+- **Next active roadmap phase:** **P3 — Billing, Subscriptions & Admin Promo Codes** (align tiers, payment provider, monthly quota reset, and promo-code rules with owner before implementing live checkout).
+
+## Latest update — 14 December 2026 (P2.7c Referral Program & AI Unit Rewards)
+
+- Pushed `4855ebd` to `main`: P2.7b Participant Profile, My Campaigns & Cross-Device Progress (migration 21).
+- Implemented **P2.7c — Referral Program & AI Unit Rewards** (migration 22: `supabase/migrations/202612140002_referral_program.sql`, currently local awaiting owner review):
+  - **Database & anti-abuse (`migration 22`):** Adds `referral_code`, `referral_workspace_id`, and `referral_clicks` on `public.profiles`; adds RLS-protected `public.referrals` and idempotent `public.referral_rewards` tables; blocks self-referrals, duplicate attribution, and retroactive claims after publishing a campaign; triggers activation automatically inside `public.set_campaign_status(..., 'published')` ONLY when an invited user publishes a real campaign in a workspace they own.
+  - **One-time workspace rewards:** Grants `+5 AI units` to the referrer's chosen (or earliest) owned active workspace, `+3 welcome AI units` to the invited user's activated workspace, plus idempotent milestone bonuses (`3 activated → +10 AI units`, `5 activated → +20 AI units`) via `private.grant_workspace_ai_bonus` + `audit_events`. Never rewards signup alone and never increases limits across all workspaces.
+  - **Attribution & UI:** Public `/r/[code]` redirect route (`app/r/[code]/route.ts`) increments `referral_clicks` and sets HttpOnly 30-day `actmodo_ref` cookie; `/auth/callback` auto-claims attribution on sign-in without blocking login; `/app/profile#referrals` adds Invite & Earn dashboard (copy link, click/registered/activated/bonus stats, 1/3/5 milestone bars, owned reward destination workspace selector, reward history, and manual invite code entry); `/app/login` and `/app/onboarding` show referral cookie hints; `/app/admin` shows read-only aggregate referral metrics via `admin_referral_overview()`.
+  - Next roadmap phase after P2.7c review & commit: **P3 — Billing, Subscriptions & Admin Promo Codes**.
+
 ## Latest update — 14 December 2026 (P2.7b Participant Profile, My Campaigns & Cross-Device Progress)
 
 - Pushed `0d459b7` to `main`: Refine with AI, P2.6b Proof of Action / Bug Report / Block-level Insights (migration 20), Topbar AI Quota pill, derived-dirty Publish fix, stale onboarding draft fix, and safe SVG-to-WebP workspace logo rasterization.

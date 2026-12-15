@@ -14,7 +14,10 @@ import {
   ArrowUpRight,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
+  Copy,
+  Gift,
   Globe,
   KeyRound,
   Link2,
@@ -24,6 +27,7 @@ import {
   Plus,
   Shield,
   Sliders,
+  Sparkles,
   Trash2,
   Upload,
   User,
@@ -31,6 +35,7 @@ import {
   Bug,
 } from "lucide-react";
 import type { AccountProfile } from "../../lib/application/data";
+import { REFERRAL_MILESTONES } from "../../lib/application/referrals";
 import {
   COMMON_TIMEZONES,
   PROFILE_INTERESTS,
@@ -40,11 +45,13 @@ import {
 } from "../../lib/application/profile-validation";
 import { BioText } from "./rich-text";
 import {
+  claimReferralCode,
   removeProfileAvatar,
   requestEmailChange,
   signOutAllSessions,
   updatePassword,
   updateProfile,
+  updateReferralWorkspace,
   uploadProfileAvatar,
 } from "../../lib/application/profile-actions";
 import { signOut } from "../../lib/application/actions";
@@ -71,10 +78,14 @@ export function ProfileView({
   profile,
   isPlatformAdmin,
   closure,
+  siteOrigin,
+  pendingReferralCookie,
 }: {
   closure: ClosureState;
   profile: AccountProfile;
   isPlatformAdmin: boolean;
+  siteOrigin: string;
+  pendingReferralCookie: string;
 }) {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [username, setUsername] = useState(profile.username);
@@ -114,6 +125,37 @@ export function ProfileView({
     updatePassword,
     {},
   );
+  const [claimState, dispatchClaim, claimingReferral] = useActionState(
+    claimReferralCode,
+    {},
+  );
+  const [refWsState, dispatchRefWs, savingRefWs] = useActionState(
+    updateReferralWorkspace,
+    {},
+  );
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  const ownedWorkspaces = profile.workspaces.filter((ws) => ws.role === "owner");
+  const referralSummary = profile.referralSummary;
+  const referralHandle =
+    referralSummary.username || referralSummary.referral_code || "";
+  const referralUrl = referralHandle
+    ? `${siteOrigin.replace(/\/+$/, "")}/r/${referralHandle}`
+    : "";
+  const workspaceNameById = new Map(
+    profile.workspaces.map((ws) => [ws.id, ws.name]),
+  );
+
+  const handleCopyReferral = async () => {
+    if (!referralUrl) return;
+    try {
+      await navigator.clipboard.writeText(referralUrl);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      /* Clipboard unavailable in restricted contexts */
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -288,6 +330,9 @@ export function ProfileView({
           </a>
           <a href="#campaigns">
             <Compass size={15} /> My campaigns
+          </a>
+          <a href="#referrals">
+            <Gift size={15} /> Invite &amp; earn
           </a>
           <a href="#workspaces">
             <Building2 size={15} /> My workspaces
@@ -708,6 +753,293 @@ export function ProfileView({
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Invite & Earn / Referrals (P2.7c) */}
+          <section className="a-profile-card" id="referrals">
+            <div className="a-profile-card-head">
+              <div>
+                <h2>Invite &amp; earn</h2>
+                <p>
+                  Share your personal referral link. When an invited builder
+                  creates a workspace and publishes their first campaign, you
+                  earn <strong>+5 bonus AI units</strong> and they unlock{" "}
+                  <strong>+3 welcome AI units</strong>.
+                </p>
+              </div>
+              {referralSummary.available && (
+                <span className="a-profile-meta-pill">
+                  <Sparkles size={12} /> +{referralSummary.ai_units_earned} AI
+                  units earned
+                </span>
+              )}
+            </div>
+
+            {!referralSummary.available ? (
+              <p className="a-profile-hint">
+                Apply migration 22 (
+                <code>202612140002_referral_program.sql</code>) in Supabase to
+                activate referral links, activation tracking, and bonus AI unit
+                rewards.
+              </p>
+            ) : (
+              <>
+                <div className="a-ref-link-box">
+                  <div className="a-ref-link-copy">
+                    <span className="a-interests-label">
+                      Your personal referral link
+                    </span>
+                    <div className="a-ref-url-row">
+                      <code className="a-ref-url">{referralUrl}</code>
+                      <button
+                        type="button"
+                        className="a-button"
+                        onClick={handleCopyReferral}
+                      >
+                        {copiedRef ? (
+                          <>
+                            <Check size={14} /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} /> Copy link
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <span className="a-profile-hint">
+                      {referralSummary.username &&
+                      referralSummary.referral_code &&
+                      referralSummary.username !== referralSummary.referral_code
+                        ? `Code: ${referralSummary.referral_code} (both /r/${referralSummary.username} and /r/${referralSummary.referral_code} work). Rewards unlock only after an invited builder publishes a real campaign.`
+                        : `Code: ${referralSummary.referral_code}. Rewards unlock only after an invited builder publishes a real campaign — never on signup alone.`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="a-participant-stats">
+                  <div className="a-pstat">
+                    <strong>{referralSummary.clicks}</strong>
+                    <span>Link clicks</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>{referralSummary.registered_count}</strong>
+                    <span>Registered</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>{referralSummary.activated_count}</strong>
+                    <span>Activated</span>
+                  </div>
+                  <div className="a-pstat">
+                    <strong>+{referralSummary.ai_units_earned}</strong>
+                    <span>Bonus AI units</span>
+                  </div>
+                </div>
+
+                <div className="a-participant-subblock">
+                  <h3>Activation milestones</h3>
+                  <div className="a-ref-milestones">
+                    {REFERRAL_MILESTONES.map((milestone) => {
+                      const unlocked =
+                        referralSummary.activated_count >= milestone.target;
+                      const pct = Math.min(
+                        100,
+                        Math.round(
+                          (referralSummary.activated_count / milestone.target) *
+                            100,
+                        ),
+                      );
+                      return (
+                        <div
+                          key={milestone.target}
+                          className={`a-ref-milestone ${unlocked ? "unlocked" : ""}`}
+                        >
+                          <div className="a-ref-milestone-head">
+                            <strong>
+                              {milestone.target}{" "}
+                              {milestone.target === 1
+                                ? "activated referral"
+                                : "activated referrals"}
+                            </strong>
+                            <span className="a-role-pill">
+                              {unlocked
+                                ? "Unlocked"
+                                : `${Math.min(referralSummary.activated_count, milestone.target)}/${milestone.target}`}
+                            </span>
+                          </div>
+                          <span className="a-profile-hint">
+                            {milestone.reward}
+                          </span>
+                          <div className="a-ref-bar" aria-hidden="true">
+                            <span style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <hr className="a-profile-divider" />
+
+                <div className="a-participant-subblock">
+                  <h3>Reward destination workspace</h3>
+                  {ownedWorkspaces.length > 0 ? (
+                    <form
+                      className="a-profile-form"
+                      action={dispatchRefWs}
+                      aria-busy={savingRefWs}
+                    >
+                      <div className="a-ref-inline-form">
+                        <label style={{ flex: 1, minWidth: 220 }}>
+                          Target owned workspace
+                          <select
+                            name="workspaceId"
+                            defaultValue={
+                              referralSummary.referral_workspace_id ||
+                              ownedWorkspaces[0].id
+                            }
+                          >
+                            {ownedWorkspaces.map((ws) => (
+                              <option key={ws.id} value={ws.id}>
+                                {ws.name} ({ws.slug})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="submit"
+                          className="a-button secondary"
+                          disabled={savingRefWs}
+                        >
+                          {savingRefWs ? "Saving…" : "Save destination"}
+                        </button>
+                      </div>
+                      <span className="a-profile-hint">
+                        Bonus AI units are one-time grants added to this single
+                        active workspace you own — they do not change your
+                        monthly plan limits across other workspaces.
+                      </span>
+                      {refWsState.error && (
+                        <p className="a-message error" role="status">
+                          {refWsState.error}
+                        </p>
+                      )}
+                      {refWsState.success && (
+                        <p className="a-message success" role="status">
+                          {refWsState.success}
+                        </p>
+                      )}
+                    </form>
+                  ) : (
+                    <div className="a-privacy-box">
+                      <strong>No owned workspace yet</strong>
+                      <p>
+                        Bonus AI units are granted to a workspace you own.
+                        Create a workspace first so future referral rewards can
+                        be delivered automatically.
+                      </p>
+                      <div className="a-profile-actions-row" style={{ marginTop: 4 }}>
+                        <Link className="a-button secondary" href="/app/onboarding">
+                          <Plus size={14} /> Create workspace
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="a-participant-subblock">
+                  <h3>Reward history ({referralSummary.rewards.length})</h3>
+                  {referralSummary.rewards.length === 0 ? (
+                    <p className="a-profile-hint">
+                      No bonus AI units awarded yet. Rewards appear here
+                      automatically when an invited builder publishes their
+                      first campaign.
+                    </p>
+                  ) : (
+                    <div className="a-profile-ws-list">
+                      {referralSummary.rewards.map((reward) => (
+                        <div className="a-profile-ws-row" key={reward.id}>
+                          <div className="a-profile-ws-copy">
+                            <strong>{reward.label}</strong>
+                            <small>
+                              {(reward.workspace_id &&
+                                workspaceNameById.get(reward.workspace_id)) ||
+                                "Workspace"}{" "}
+                              ·{" "}
+                              {new Date(reward.created_at).toLocaleDateString(
+                                "en-GB",
+                                { timeZone: "UTC" },
+                              )}
+                            </small>
+                          </div>
+                          <span className="a-profile-meta-pill">
+                            +{reward.ai_units} AI units
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <hr className="a-profile-divider" />
+
+                <div className="a-participant-subblock">
+                  <h3>Invited by someone?</h3>
+                  {referralSummary.invited_by_code ? (
+                    <div className="a-privacy-box">
+                      <strong>
+                        Linked referral code:{" "}
+                        <code>{referralSummary.invited_by_code}</code>
+                      </strong>
+                      <p>
+                        {referralSummary.invited_status === "activated"
+                          ? "Status: Activated — your +3 welcome AI units bonus has been unlocked."
+                          : "Status: Registered — publish your first campaign in a workspace you own to unlock +3 welcome AI units for your workspace (and +5 for your inviter)."}
+                      </p>
+                    </div>
+                  ) : (
+                    <form
+                      className="a-profile-form"
+                      action={dispatchClaim}
+                      aria-busy={claimingReferral}
+                    >
+                      <div className="a-ref-inline-form">
+                        <label style={{ flex: 1, minWidth: 220 }}>
+                          Referral code
+                          <input
+                            name="referralCode"
+                            maxLength={30}
+                            defaultValue={pendingReferralCookie}
+                            placeholder="e.g. alex_builder or 8a4f2c9b10"
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          className="a-button secondary"
+                          disabled={claimingReferral}
+                        >
+                          {claimingReferral ? "Applying…" : "Apply code"}
+                        </button>
+                      </div>
+                      <span className="a-profile-hint">
+                        Can be applied once before you publish your first
+                        campaign. Self-referrals are not allowed.
+                      </span>
+                      {claimState.error && (
+                        <p className="a-message error" role="status">
+                          {claimState.error}
+                        </p>
+                      )}
+                      {claimState.success && (
+                        <p className="a-message success" role="status">
+                          {claimState.success}
+                        </p>
+                      )}
+                    </form>
                   )}
                 </div>
               </>

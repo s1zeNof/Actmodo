@@ -390,7 +390,7 @@ export function PublicCampaignForm({
               are optional.
             </span>
           </label>
-          <p className="p-form-note"><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> ? <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a></p>
+          <p className="p-form-note"><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> · <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a></p>
           <button className="p-button" type="submit" disabled={!requestId}>
             {pending ? <LoaderCircle className="p-spin" size={16} /> : null}
             {pending ? "Submitting…" : "Submit participation & feedback"}

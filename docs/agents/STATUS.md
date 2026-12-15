@@ -1,8 +1,19 @@
 # Current state
 
-Updated: 2026-12-14 (Europe/Kyiv).
+Updated: 2026-12-15 (Europe/Kyiv).
 
-## 2026-12-14 — P2.7b Participant Profile, My Campaigns & Cross-Device Progress (local, awaiting review)
+## 2026-12-15 — P2.7c Referrals, Public Social Footer & Dark-Theme Contrast Fix (pushed to `main`)
+
+- Pushed `4855ebd` to `main` (P2.7b Participant Profile, My Campaigns & Cross-Device Progress; migration 21).
+- Implemented **P2.7c** (`supabase/migrations/202612140002_referral_program.sql`, migration 22, `schema_version: 22`):
+  - Unique `referral_code`, `referral_workspace_id`, `referral_clicks` on `public.profiles`; RLS-protected `public.referrals` and idempotent `public.referral_rewards` ledger.
+  - Server-enforced anti-abuse: zero rewards on signup alone, self-referral blocked, duplicate attribution blocked, retroactive attribution after publishing blocked.
+  - Activation hook in `set_campaign_status(..., 'published')`: grants one-time `+5 AI units` to referrer's single designated owned active workspace, `+3 welcome AI units` to invited builder's workspace, plus `3 → +10` and `5 → +20` activation milestones.
+  - Public `/r/[code]` redirect + HttpOnly `actmodo_ref` cookie, automatic attribution in `/auth/callback`, **Invite & earn** (`#referrals`) UI in `/app/profile`, referral cookie notices in `/app/login` and `/app/onboarding`, and read-only aggregate referral overview in `/app/admin`.
+  - Added official social links (`components/social-links.tsx`: X, Telegram, Instagram, Threads) to the public landing and legal footers with accessible labels, focus rings, and safe external-link attributes (`tests/social-links.spec.ts`), plus fixed Dark-theme `Got stuck` / `Done` card contrast (`app/p/campaign.css`) and legal footer `·` separators.
+- Verified `npx tsc --noEmit`, **104/104** Playwright + PGlite tests (including `tests/referral-program.spec.ts` and `tests/social-links.spec.ts`), `npm run build`, and desktop/mobile (1440px / 390px) public footer checks. Local launch films (`marketing/product-launch-film/`, `marketing/product-launch-film-antigravity/`) remain untracked local assets. Hosted migration 22 and production QA on `www.actmodo.com` remain pending owner verification. Next phase: **P3 — Billing, Subscriptions & Admin Promo Codes**.
+
+## 2026-12-14 — P2.7b Participant Profile, My Campaigns & Cross-Device Progress (pushed in 4855ebd)
 
 - Pushed `0d459b7` to `main` (Refine with AI, P2.6b Proof/Bug Report/Block-level Insights, AI Quota topbar pill, derived-dirty Publish fix, stale onboarding fix, safe SVG-to-WebP logos; migration 20).
 - Implemented **P2.7b** (`supabase/migrations/202612140001_participant_profile.sql`, migration 21, `schema_version: 21`):
@@ -219,3 +230,7 @@ Terms closure wording clarified: requests made by email may require confirmation
 ## 2026-12-14 — Marketing demonstration
 
 Git confirms 0d459b7 includes Refine with AI, evidence blocks and block insights. Participant-profile work is uncommitted and in progress. Prepared marketing/2026-12-14-feedback with platform PNGs, editable render source, English copy, audience-development plan and Reel storyboard. The real Got stuck component was captured at 3x using synthetic loopback data. No social posts or outreach were sent; production acceptance was not checked.
+
+## 2026-12-14 — Orbit product film
+
+The isolated actmodo-orbit-film Docker stack runs real Auth, mail, Postgres/PostgREST and Storage with migrations through participant profile. Orbit Demo's author is an approved early-access workspace owner. A separate local operator set a 30-unit AI override in /app/admin. Three free-provider requests failed and consumed zero units. The edited demonstration uses an explicitly labeled Testnet exploration scenario, a custom uploaded hero, a published snapshot and one actual local participant response. The marketing sources, capture ledger, audio and renders live under marketing/product-launch-film. The outstanding shot is a successful provider completion. No production writes or social publication.

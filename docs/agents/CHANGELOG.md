@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14 - Public footer social links & Dark-theme outcome contrast fix
+
+- Add official social channel links (`components/social-links.tsx`: X, Telegram, Instagram, Threads) with accessible `aria-label`, visible focus states, and `target="_blank" rel="noopener noreferrer"` to the public landing footer (`components/landing.tsx`, replacing the "Social channels coming soon" placeholder) and legal footer (`components/legal-page.tsx`), plus `tests/social-links.spec.ts`.
+- Fix Dark-theme (`Dark Protocol`) contrast on `.p-task-card.outcome-done`, `.outcome-stuck`, `.outcome-skipped`, and `.p-stuck-note textarea` using `color-mix` against theme CSS variables in `app/p/campaign.css`, and restore `·` separator glyphs in legal footers.
+
+## 2026-12-14 - P2.7c Referral Program & AI Unit Rewards
+
+- Add migration 22 (`202612140002_referral_program.sql`): add `referral_code`, `referral_workspace_id`, `referral_clicks` on `public.profiles`; create RLS-protected `public.referrals` and idempotent `public.referral_rewards` tables; enforce anti-abuse and activation-gated one-time AI unit bonuses (`+5` referrer / `+3` welcome / `+10` at 3 / `+20` at 5) inside `set_campaign_status(..., 'published')`; add referral RPCs and bump `mvp_readiness()` to `schema_version: 22`.
+- Add public `/r/[code]` redirect handler with HttpOnly `actmodo_ref` cookie and best-effort attribution inside `/auth/callback`.
+- Add **Invite & earn** (`#referrals`) dashboard in `/app/profile` (copyable link, real metrics, milestone bars, owned reward destination workspace selector, reward history, manual code claim), referral cookie notices in `/app/login` and `/app/onboarding`, read-only referral overview in `/app/admin`, and `tests/referral-program.spec.ts`.
+
 ## 2026-12-14 - P2.7b Participant Profile, My Campaigns & Cross-Device Progress
 
 - Add migration 21 (`202612140001_participant_profile.sql`): add `interests` array to `public.profiles`, add optional `participant_user_id` to `public.campaign_submissions`, add RLS-protected `participant_campaign_progress` table, cross-device progress RPCs (`save_my_campaign_progress`, `get_my_campaign_progress`), `get_my_participant_activity`, and bump `mvp_readiness()` to `schema_version: 21`.
@@ -261,3 +272,7 @@ Terms closure wording clarified: requests made by email may require confirmation
 ## 2026-12-14 — Marketing demonstration
 
 Git confirms 0d459b7 includes Refine with AI, evidence blocks and block insights. Participant-profile work is uncommitted and in progress. Prepared marketing/2026-12-14-feedback with platform PNGs, editable render source, English copy, audience-development plan and Reel storyboard. The real Got stuck component was captured at 3x using synthetic loopback data. No social posts or outreach were sent; production acceptance was not checked.
+
+## 2026-12-14 — Orbit product film
+
+The isolated actmodo-orbit-film Docker stack runs real Auth, mail, Postgres/PostgREST and Storage with migrations through participant profile. Orbit Demo's author is an approved early-access workspace owner. A separate local operator set a 30-unit AI override in /app/admin. Three free-provider requests failed and consumed zero units. The edited demonstration uses an explicitly labeled Testnet exploration scenario, a custom uploaded hero, a published snapshot and one actual local participant response. The marketing sources, capture ledger, audio and renders live under marketing/product-launch-film. The outstanding shot is a successful provider completion. No production writes or social publication.

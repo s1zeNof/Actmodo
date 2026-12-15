@@ -487,3 +487,81 @@
   font-size: 14px;
   color: #111827;
 }
+
+/* P2.7c Invite & Earn / Referrals */
+.a-ref-link-box {
+  padding: 15px 16px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #f7fbe9 0%, #fbfcf8 100%);
+  border: 1px solid #d5e6ac;
+}
+.a-ref-link-copy {
+  display: grid;
+  gap: 8px;
+}
+.a-ref-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.a-ref-url {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #d8e2c7;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #111827;
+  word-break: break-all;
+}
+.a-ref-milestones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.a-ref-milestone {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: #fbfcf9;
+  border: 1px solid #e3e9db;
+  display: grid;
+  gap: 6px;
+}
+.a-ref-milestone.unlocked {
+  background: #f4fbe2;
+  border-color: #c2de7a;
+}
+.a-ref-milestone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #111827;
+}
+.a-ref-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #e7ede0;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.a-ref-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #9ec822;
+  transition: width 0.25s ease;
+}
+.a-ref-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.a-ref-inline-form > button {
+  height: 40px;
+}

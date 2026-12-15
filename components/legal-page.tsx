@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import Image from "next/image";
 import { publicWordmark } from "../lib/brand";
+import { SocialLinks } from "./social-links";
 import styles from "./legal-page.module.css";
 export function LegalPage({
   title,
@@ -26,6 +27,7 @@ export function LegalPage({
         <Link href="/privacy">Privacy Policy</Link>
         <Link href="/terms">Terms of Service</Link>
         <a href="mailto:hello@actmodo.xyz">hello@actmodo.xyz</a>
+        <SocialLinks />
       </footer>
     </div>
   );

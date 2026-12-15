@@ -1,5 +1,6 @@
 "use client";
 import { SolutionsMenu } from "./solution-links";
+import { SocialLinks } from "./social-links";
 import {
   CONTACT_EMAIL,
   WINTER_BRANDING,
@@ -1098,15 +1099,15 @@ export default function Landing() {
             <strong>Stay in the loop</strong>
             <a href="/web3-campaign-management">Web3 campaign management</a>
             <a href="#waitlist">Get early access</a>
-            <span>Social channels coming soon</span>
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            <SocialLinks />
           </div>
         </div>
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} Actmodo. Built for what’s next.
           </span>
-          <span><a href="/privacy">Privacy Policy</a> ? <a href="/terms">Terms of Service</a></span>
+          <span><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></span>
           <span className="footer-status">
             <span className="live-dot" /> Building in progress
           </span>
